@@ -59,7 +59,9 @@ Each run ends as one JSON line in `bots/<tag>.jsonl` under the app's persistent 
 Android, `/sdcard/Android/data/<app id>/files/bots/`): the skill, the device, the outcome
 (`gameover`, `timeout`, or `stopped` when the app closed mid-run), the time, score, kills, rounds,
 hits taken, lives lost, peak weapon level, every level with its outcome, time and losses, and
-every death with what was nearest the ship (`bullet`, `worm` or `ram`) and how crowded it was.
+every death with an estimate of what was nearest the ship (`bullet`, `worm`, `ram` or `unknown`)
+and how crowded it was. The bot checks the death position after the simulation step, so the
+projectile that hit the ship may already be gone. Hits count damage to the ship, excluding shields.
 
 ## Many runs on the Legion tablet
 

@@ -1,8 +1,14 @@
 using System.Collections.Generic;
 using System.IO;
 using LunarDeploy.Bots;
+using LunarDeploy.Combat;
+using LunarDeploy.Pickups;
+using LunarDeploy.Simulation;
+using LunarDeploy.Worms;
 using NUnit.Framework;
+using Unity.Entities;
 using Unity.Mathematics;
+using Unity.Transforms;
 using UnityEngine;
 
 namespace LunarDeploy.Tests.Bots
@@ -167,6 +173,33 @@ namespace LunarDeploy.Tests.Bots
         }
 
         [Test]
+        public void Sight_SeesAWormOnlyOnceItEmerges()
+        {
+            using var world = new World("BotSight");
+            var manager = world.EntityManager;
+            var link = manager.CreateEntity(typeof(WormLink), typeof(LocalTransform), typeof(CircleCollider));
+            Assert.That(BotDirector.TrySeeEnemy(manager, link, out _), Is.False);
+            manager.SetComponentData(link, new CircleCollider { Radius = 0.2f });
+            Assert.That(BotDirector.TrySeeEnemy(manager, link, out var threat), Is.True);
+            Assert.That(threat.Radius, Is.EqualTo(0.2f));
+        }
+
+        [Test]
+        public void Report_NewLifeFromAHeart_IsNotAHit()
+        {
+            BotLaunch.TryParse("skill=average", out var launch);
+            var report = new BotReport(Path.GetTempPath(), launch);
+            report.BeginRun(0f);
+            var health = new Health { Max = 3, Value = 3 };
+            var state = new GameState { MaxLives = 3, Lives = 2, PlayerHits = 3 };
+            report.ObserveHits(state.PlayerHits);
+            PickupSystem.Heal(ref health, ref state, 1);
+            report.ObserveHits(state.PlayerHits);
+            Assert.That(health.Value, Is.EqualTo(1));
+            Assert.That(report.Run.hitsTaken, Is.EqualTo(3));
+        }
+
+        [Test]
         public void Report_WritesOneLinePerRun_WithItsLevelsAndDeaths()
         {
             var folder = Path.Combine(Path.GetTempPath(), "bot-report-test");
@@ -178,11 +211,12 @@ namespace LunarDeploy.Tests.Bots
             BotLaunch.TryParse("skill=average tag=t1", out var launch);
             var report = new BotReport(folder, launch);
             report.BeginRun(0f);
-            report.Hit();
+            report.ObserveHits(1);
             report.Power(2);
             report.EndLevel("cleared", 60f, 5000, 40, 5);
             report.BeginLevel(60f, 5000, 40, 5);
-            report.Hit();
+            report.ObserveHits(2);
+            report.ObserveHits(2);
             report.LifeLost(75f, "worm", 3, 2);
             report.EndRun("gameover", 90f, 6500, 52, 6);
             report.BeginRun(0f);
@@ -200,6 +234,7 @@ namespace LunarDeploy.Tests.Bots
             Assert.That(run.peakPower, Is.EqualTo(2));
             Assert.That(run.levels, Has.Length.EqualTo(2));
             Assert.That(run.levels[1].outcome, Is.EqualTo("died"));
+            Assert.That(run.levels[1].hitsTaken, Is.EqualTo(1));
             Assert.That(run.levels[1].seconds, Is.EqualTo(30f));
             Assert.That(run.levels[1].score, Is.EqualTo(1500));
             Assert.That(run.levels[1].rounds, Is.EqualTo(1));

@@ -70,6 +70,27 @@ namespace LunarDeploy.Tests.Presentation
         }
 
         [Test]
+        public void Load_FullBoardWithTies_EarlierRunSurvivesAtTheCutoff()
+        {
+            var scores = new HighScores(Key);
+            for (var rank = 1; rank <= HighScores.Capacity; rank++)
+            {
+                var score = rank == 10 ? 91 : 100 - rank;
+                scores.Record(new HighScoreEntry(score, rank, false));
+            }
+
+            var loaded = new HighScores(Key);
+            Assert.That(loaded.Entries[8].Rounds, Is.EqualTo(9));
+            Assert.That(loaded.Entries[9].Rounds, Is.EqualTo(10));
+            for (var i = 0; i < HighScores.Capacity - 9; i++)
+            {
+                loaded.Record(Entry(200 + i));
+            }
+
+            Assert.That(new HighScores(Key).Entries[^1].Rounds, Is.EqualTo(9));
+        }
+
+        [Test]
         public void Record_ZeroScore_NotRanked()
         {
             var scores = new HighScores(Key);

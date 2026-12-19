@@ -407,6 +407,11 @@ namespace LunarDeploy.Combat
                     return;
                 }
 
+                DamageTarget(hit, gameState);
+            }
+
+            private void DamageTarget(Hit hit, RefRW<GameState> gameState)
+            {
                 var target = hit.Target;
                 if (!Health.HasComponent(target) || IsImmune(target))
                 {
@@ -414,6 +419,11 @@ namespace LunarDeploy.Combat
                 }
 
                 var health = Health.GetRefRW(target);
+                if (target == Player && hit.Damage > 0 && health.ValueRO.Value > 0)
+                {
+                    gameState.ValueRW.PlayerHits++;
+                }
+
                 health.ValueRW.Value -= hit.Damage;
                 if (health.ValueRO.Value > 0)
                 {

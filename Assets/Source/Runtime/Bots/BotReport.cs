@@ -59,11 +59,11 @@ namespace LunarDeploy.Bots
             };
         }
 
-        /// <summary>A hit that cost health, or a life.</summary>
-        internal void Hit()
+        // A heart can start a new life with a smaller health bar. Only combat counts hits.
+        internal void ObserveHits(int runTotal)
         {
-            run.hitsTaken++;
-            level.hitsTaken++;
+            level.hitsTaken += runTotal - run.hitsTaken;
+            run.hitsTaken = runTotal;
         }
 
         internal void LifeLost(float seconds, string cause, int bulletsNear, int enemiesNear)

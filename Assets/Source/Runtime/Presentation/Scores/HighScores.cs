@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace LunarDeploy.Presentation.Scores
@@ -151,12 +152,8 @@ namespace LunarDeploy.Presentation.Scores
             }
 
             Wins = Mathf.Max(0, board.wins);
-            entries.AddRange(board.entries);
-            entries.Sort((a, b) => b.Score.CompareTo(a.Score));
-            if (entries.Count > Capacity)
-            {
-                entries.RemoveRange(Capacity, entries.Count - Capacity);
-            }
+            // Stable ordering keeps the first run to reach a tied score ahead after reload.
+            entries.AddRange(board.entries.OrderByDescending(entry => entry.Score).Take(Capacity));
         }
 
         // JsonUtility cannot serialize a bare array or list; it needs a wrapper object.

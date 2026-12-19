@@ -47,8 +47,6 @@ namespace LunarDeploy.Bots
         private float2 halfExtents;
         private float clock;
         private float roundOverAt = -1f;
-        private int lastHealth;
-        private int lastLosses;
         private int runsPlayed;
         private bool requested;
 
@@ -124,6 +122,20 @@ namespace LunarDeploy.Bots
             return director;
         }
 
+        internal static bool TrySeeEnemy(EntityManager manager, Entity enemy, out BotThreat threat)
+        {
+            var radius = manager.HasComponent<CircleCollider>(enemy) ? manager.GetComponentData<CircleCollider>(enemy).Radius : UnknownRadius;
+            if (radius <= 0f)
+            {
+                threat = default;
+                return false;
+            }
+
+            var velocity = manager.HasComponent<Velocity>(enemy) ? manager.GetComponentData<Velocity>(enemy).Value : float2.zero;
+            threat = new BotThreat(manager.GetComponentData<LocalTransform>(enemy).Position.xy, velocity, radius, false);
+            return true;
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void InstallAtLaunch()
         {
@@ -170,7 +182,7 @@ namespace LunarDeploy.Bots
             var player = playerQuery.GetSingletonEntity();
             if (report.Run == null)
             {
-                BeginRun(state, player);
+                BeginRun(state);
             }
 
             Watch(state, player);
@@ -184,7 +196,7 @@ namespace LunarDeploy.Bots
             Steer();
         }
 
-        private void BeginRun(in GameState state, Entity player)
+        private void BeginRun(in GameState state)
         {
             using (var playfield = entityManager.CreateEntityQuery(typeof(Playfield)))
             {
@@ -193,26 +205,17 @@ namespace LunarDeploy.Bots
 
             sight.Clear();
             report.BeginRun(state.ElapsedSeconds);
-            lastHealth = entityManager.GetComponentData<Health>(player).Value;
-            lastLosses = state.LifeLosses;
         }
 
         // Hits, lives and power, as the game counts them.
         private void Watch(in GameState state, Entity player)
         {
-            var health = entityManager.GetComponentData<Health>(player).Value;
-            if (state.LifeLosses > lastLosses)
+            report.ObserveHits(state.PlayerHits);
+            if (state.LifeLosses > report.Run.livesLost)
             {
-                report.Hit();
                 LifeLost(state);
             }
-            else if (health < lastHealth)
-            {
-                report.Hit();
-            }
 
-            lastHealth = health;
-            lastLosses = state.LifeLosses;
             report.Power(entityManager.GetComponentData<WeaponLevel>(player).Level);
         }
 
@@ -242,7 +245,12 @@ namespace LunarDeploy.Bots
             {
                 foreach (var enemy in enemies)
                 {
-                    var distance = math.distance(ship, entityManager.GetComponentData<LocalTransform>(enemy).Position.xy);
+                    if (!TrySeeEnemy(entityManager, enemy, out var threat))
+                    {
+                        continue;
+                    }
+
+                    var distance = math.distance(ship, threat.Position);
                     enemiesNear += distance < CrowdRadius ? 1 : 0;
                     if (distance < nearest)
                     {
@@ -293,9 +301,10 @@ namespace LunarDeploy.Bots
             using var enemies = enemyQuery.ToEntityArray(Allocator.Temp);
             foreach (var enemy in enemies)
             {
-                var velocity = entityManager.HasComponent<Velocity>(enemy) ? entityManager.GetComponentData<Velocity>(enemy).Value : float2.zero;
-                var radius = entityManager.HasComponent<CircleCollider>(enemy) ? entityManager.GetComponentData<CircleCollider>(enemy).Radius : UnknownRadius;
-                threats.Add(new BotThreat(entityManager.GetComponentData<LocalTransform>(enemy).Position.xy, velocity, radius, false));
+                if (TrySeeEnemy(entityManager, enemy, out var threat))
+                {
+                    threats.Add(threat);
+                }
             }
         }
 

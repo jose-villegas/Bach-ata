@@ -52,6 +52,7 @@ namespace LunarDeploy.Simulation
         // Worms reserve slots before collision; the new pickups aren't visible to DropSystem until playback.
         internal int WormDropsThisStep;
 
+        internal int PlayerHits;
         internal int LifeLosses;
         internal float2 LastLossPosition;
         internal float LastLossSeconds;

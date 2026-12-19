@@ -253,6 +253,16 @@ namespace LunarDeploy.Tests.Combat
         }
 
         [Test]
+        public void Update_TwoSimultaneousLethalBullets_CountOnePlayerHit()
+        {
+            CreatePlayer(float2.zero, health: 1, invulnerabilityRemaining: 0f, onHit: 1f);
+            CreateEnemyBullet(float2.zero, damage: 1);
+            CreateEnemyBullet(float2.zero, damage: 1);
+            Step();
+            Assert.That(GetGameState().PlayerHits, Is.EqualTo(1));
+        }
+
+        [Test]
         public void Update_EnemyBulletHitsPlayer_SetsInvulnerabilityRemainingToOnHit()
         {
             var player = CreatePlayer(float2.zero, health: 10, invulnerabilityRemaining: 0f, onHit: 2f);
@@ -261,6 +271,7 @@ namespace LunarDeploy.Tests.Combat
             Step();
 
             Assert.That(entityManager.GetComponentData<Health>(player).Value, Is.EqualTo(7));
+            Assert.That(GetGameState().PlayerHits, Is.EqualTo(1));
             Assert.That(entityManager.GetComponentData<Invulnerability>(player).Remaining, Is.EqualTo(2f));
         }
 
@@ -318,6 +329,7 @@ namespace LunarDeploy.Tests.Combat
             Step();
 
             Assert.That(entityManager.GetComponentData<Shield>(player).Points, Is.EqualTo(49));
+            Assert.That(GetGameState().PlayerHits, Is.Zero);
             Assert.That(entityManager.GetComponentData<Health>(player).Value, Is.EqualTo(3));
             Assert.That(entityManager.IsComponentEnabled<Dead>(bullet), Is.True);
             Assert.That(entityManager.GetComponentData<Invulnerability>(player).Remaining, Is.Zero, "no i-frames: the ship wasn't hit");
