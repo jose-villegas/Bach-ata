@@ -19,6 +19,12 @@ namespace LunarDeploy.Presentation.Audio
 
         /// <summary>A player bullet landing on an enemy that survives it.</summary>
         EnemyHit,
+
+        /// <summary>A hit the shield takes for the ship: muffled, as it does no damage.</summary>
+        ShieldHit,
+
+        /// <summary>The shield running dry.</summary>
+        ShieldBreak,
     }
 
     /// <summary>
@@ -32,6 +38,7 @@ namespace LunarDeploy.Presentation.Audio
             public GamePhase Phase;
             public int Lives;
             public int Health;
+            public int ShieldPoints;
         }
 
         /// <summary>At most one sound per interval: the shot while firing, and kills when a wave dies at once.</summary>
@@ -76,6 +83,15 @@ namespace LunarDeploy.Presentation.Audio
                     cues.Add(cue);
                 }
             }
+        }
+
+        /// <summary>
+        /// Whether the gun sounds: the round is on, fire is held, and the ship is the player's. Flying itself home
+        /// after START it doesn't fire, though the touch that pressed START still holds fire.
+        /// </summary>
+        public static bool Firing(bool playing, bool fireHeld, bool cruising)
+        {
+            return playing && fireHeld && !cruising;
         }
 
         /// <summary>
@@ -150,6 +166,12 @@ namespace LunarDeploy.Presentation.Audio
             {
                 cues.Add(SoundCue.Hit);
             }
+
+            // Pickups raise it silently: they have their own sound.
+            if (after.ShieldPoints < before.ShieldPoints)
+            {
+                cues.Add(after.ShieldPoints <= 0 ? SoundCue.ShieldBreak : SoundCue.ShieldHit);
+            }
         }
 
         public static SoundCue ForPopup(PopupKind kind)
@@ -160,6 +182,8 @@ namespace LunarDeploy.Presentation.Audio
                     return SoundCue.Heal;
                 case PopupKind.PowerUp:
                 case PopupKind.MaxPower:
+                case PopupKind.ShieldUp:
+                case PopupKind.MaxShield:
                     return SoundCue.PowerUp;
                 default:
                     return SoundCue.Kill;

@@ -5,6 +5,7 @@ using LunarDeploy.Pickups;
 using LunarDeploy.Player;
 using LunarDeploy.Simulation;
 using LunarDeploy.Weapons;
+using LunarDeploy.Worms;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Entities;
@@ -29,7 +30,7 @@ namespace LunarDeploy.Rules
         [BurstCompile]
         public void OnCreate(ref SystemState state)
         {
-            transientQuery = SystemAPI.QueryBuilder().WithAny<EnemyTag, PlayerBulletTag, EnemyBulletTag, Spark, Pickup>().Build();
+            transientQuery = SystemAPI.QueryBuilder().WithAny<EnemyTag, PlayerBulletTag, EnemyBulletTag, Spark, Pickup, WormHole>().Build();
             requestQuery = SystemAPI.QueryBuilder().WithAll<RestartRequest>().Build();
             state.RequireForUpdate(requestQuery);
         }
@@ -71,17 +72,25 @@ namespace LunarDeploy.Rules
                 spawner.ValueRW = initial.ValueRO.Value;
             }
 
-            foreach (var (health, transform, invulnerability, spawn) in
-                     SystemAPI.Query<RefRW<Health>, RefRW<LocalTransform>, RefRW<Invulnerability>, RefRO<PlayerSpawn>>()
-                         .WithAll<PlayerTag>())
+            foreach (var (spawner, initial) in SystemAPI.Query<RefRW<WormSpawner>, RefRO<InitialWormSpawner>>())
+            {
+                spawner.ValueRW = initial.ValueRO.Value;
+            }
+
+            foreach (var (health, invulnerability) in SystemAPI.Query<RefRW<Health>, RefRW<Invulnerability>>().WithAll<PlayerTag>())
             {
                 health.ValueRW.Value = health.ValueRO.Max;
-                transform.ValueRW.Position = spawn.ValueRO.Position;
-                transform.ValueRW.Rotation = quaternion.identity;
                 invulnerability.ValueRW.Remaining = invulnerability.ValueRO.OnRespawn;
             }
 
-            foreach (var movement in SystemAPI.Query<RefRW<PlayerMovement>>())
+            // A ship still cruising behind the menu flies itself home (ShipCruiseSystem); the rest jump there.
+            foreach (var (transform, spawn) in SystemAPI.Query<RefRW<LocalTransform>, RefRO<PlayerSpawn>>().WithAll<PlayerTag>().WithNone<Cruising>())
+            {
+                transform.ValueRW.Position = spawn.ValueRO.Position;
+                transform.ValueRW.Rotation = quaternion.identity;
+            }
+
+            foreach (var movement in SystemAPI.Query<RefRW<PlayerMovement>>().WithNone<Cruising>())
             {
                 movement.ValueRW.Lean = 0f;
             }
@@ -94,6 +103,16 @@ namespace LunarDeploy.Rules
             foreach (var level in SystemAPI.Query<RefRW<WeaponLevel>>())
             {
                 level.ValueRW.Level = 0;
+            }
+
+            foreach (var shield in SystemAPI.Query<RefRW<Shield>>())
+            {
+                shield.ValueRW.Points = 0;
+                shield.ValueRW.Level = 0;
+                shield.ValueRW.LastHitAt = Shield.Never;
+                shield.ValueRW.NextScarAt = 0f;
+                shield.ValueRW.BrokeAt = Shield.Never;
+                shield.ValueRW.BreakScarsLeft = 0;
             }
 
             commands.Playback(state.EntityManager);

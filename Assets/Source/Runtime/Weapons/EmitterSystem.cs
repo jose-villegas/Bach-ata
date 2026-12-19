@@ -77,6 +77,7 @@ namespace LunarDeploy.Weapons
                 Options = options,
                 DeltaTime = SystemAPI.Time.DeltaTime,
             }.Schedule(setup);
+            var links = new StationaryThreatJob { Options = options }.Schedule(filtered);
             state.Dependency = new DecideJob
             {
                 Volleys = held,
@@ -85,7 +86,7 @@ namespace LunarDeploy.Weapons
                 Transforms = SystemAPI.GetComponentLookup<LocalTransform>(true),
                 Colliders = SystemAPI.GetComponentLookup<CircleCollider>(true),
                 Player = player,
-            }.Schedule(filtered);
+            }.Schedule(links);
         }
 
         [BurstCompile]
@@ -148,6 +149,36 @@ namespace LunarDeploy.Weapons
             {
                 // Existing threats move this tick; new bullets only appear at end-of-step playback.
                 remaining.Exclude(transform.Position.xy + velocity.Value * DeltaTime, velocity.Value, collider.Radius);
+            }
+        }
+
+        [BurstCompile]
+        [WithAll(typeof(EnemyTag))]
+        [WithNone(typeof(Velocity))]
+        [WithDisabled(typeof(Dead))]
+        private partial struct StationaryThreatJob : IJobEntity, IJobEntityChunkBeginEnd
+        {
+            public NativeReference<DodgeOptions> Options;
+            private DodgeOptions remaining;
+
+            public bool OnChunkBegin(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
+            {
+                remaining = Options.Value;
+                return remaining.Mask != 0;
+            }
+
+            public void OnChunkEnd(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask, bool chunkWasExecuted)
+            {
+                Options.Value = remaining;
+            }
+
+            private void Execute(in LocalTransform transform, in CircleCollider collider)
+            {
+                // Worm links follow a curved trail. Only their current visible footprint is known here.
+                if (collider.Radius > 0f)
+                {
+                    remaining.Exclude(transform.Position.xy, float2.zero, collider.Radius);
+                }
             }
         }
 

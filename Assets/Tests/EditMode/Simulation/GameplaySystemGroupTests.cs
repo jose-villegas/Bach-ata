@@ -61,6 +61,19 @@ namespace LunarDeploy.Tests.Simulation
             Assert.That(PositionX(), Is.EqualTo(0f));
         }
 
+        [Test]
+        public void Update_PausedMidRound_FreezesGameplaySystems_UntilResumed()
+        {
+            var pause = entityManager.CreateEntity(typeof(GamePause));
+
+            Step();
+            Assert.That(PositionX(), Is.EqualTo(0f), "held still while paused");
+
+            entityManager.DestroyEntity(pause);
+            Step();
+            Assert.That(PositionX(), Is.EqualTo(DeltaTime).Within(1e-5f), "moving again once resumed");
+        }
+
         // The grid lives in this group so it freezes behind the result dialog; pin that membership.
         [Test]
         public void Update_NotPlaying_FreezesTheGrid()

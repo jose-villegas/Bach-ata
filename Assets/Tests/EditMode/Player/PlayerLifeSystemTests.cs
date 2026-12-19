@@ -51,6 +51,8 @@ namespace LunarDeploy.Tests.Player
             Step();
 
             Assert.That(GetGameState().Lives, Is.EqualTo(2));
+            Assert.That(GetGameState().LifeLosses, Is.EqualTo(1));
+            Assert.That(GetGameState().LastLossPosition, Is.EqualTo(new float2(3f, 3f)));
             Assert.That(GetGameState().Phase, Is.EqualTo(GamePhase.Playing));
             Assert.That(entityManager.GetComponentData<Health>(player).Value, Is.EqualTo(5));
             Assert.That(entityManager.GetComponentData<LocalTransform>(player).Position, Is.EqualTo(SpawnPosition));
@@ -92,6 +94,9 @@ namespace LunarDeploy.Tests.Player
 
             Assert.That(GetGameState().Lives, Is.EqualTo(0));
             Assert.That(GetGameState().Phase, Is.EqualTo(GamePhase.GameOver));
+            Step();
+            Assert.That(GetGameState().LifeLosses, Is.EqualTo(1));
+            Assert.That(GetGameState().LastLossPosition, Is.EqualTo(new float2(3f, 3f)));
         }
 
         [Test]

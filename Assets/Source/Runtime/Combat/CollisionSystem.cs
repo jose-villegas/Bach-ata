@@ -16,6 +16,8 @@ namespace LunarDeploy.Combat
     /// Circle-vs-circle collision on a uniform spatial hash. Targets (enemies, a few dozen) are hashed;
     /// bullets (thousands) each read the 3x3 cells around them in parallel. Hits are queued and applied
     /// by one job, so no two threads ever write the same entity and every kill scores exactly once.
+    /// The player's <see cref="Shield"/>, while it holds points, is met first: enemy bullets and
+    /// bodies inside its radius hit it instead of the ship.
     /// </summary>
     [BurstCompile]
     [UpdateInGroup(typeof(GameplaySystemGroup))]
@@ -52,6 +54,7 @@ namespace LunarDeploy.Combat
             var transforms = SystemAPI.GetComponentLookup<LocalTransform>(true);
             var colliders = SystemAPI.GetComponentLookup<CircleCollider>(true);
             var invulnerability = SystemAPI.GetComponentLookup<Invulnerability>(true);
+            var shields = SystemAPI.GetComponentLookup<Shield>(true);
 
             var hashed = new HashTargetsJob { Grid = grid.AsParallelWriter() }
                 .ScheduleParallel(enemyQuery, state.Dependency);
@@ -67,6 +70,7 @@ namespace LunarDeploy.Combat
                 Transforms = transforms,
                 Colliders = colliders,
                 Invulnerability = invulnerability,
+                Shields = shields,
                 Snapshot = playerSnapshot,
             }.Schedule(state.Dependency);
 
@@ -86,6 +90,7 @@ namespace LunarDeploy.Combat
                 Hits = hits,
                 ResolveDamage = !stress.IsActive,
                 Health = SystemAPI.GetComponentLookup<Health>(),
+                Owners = SystemAPI.GetComponentLookup<HealthOwner>(true),
                 Dead = SystemAPI.GetComponentLookup<Dead>(),
                 Scores = SystemAPI.GetComponentLookup<ScoreValue>(true),
                 Invulnerability = SystemAPI.GetComponentLookup<Invulnerability>(),
@@ -98,6 +103,9 @@ namespace LunarDeploy.Combat
                 Scars = SystemAPI.GetComponentLookup<DeathScar>(true),
                 ScarMarks = SystemAPI.GetBufferLookup<ScarMark>(),
                 Effects = SystemAPI.TryGetSingletonEntity<ScreenShake>(out var effects) ? effects : Entity.Null,
+                Player = player,
+                Shields = SystemAPI.GetComponentLookup<Shield>(),
+                ShieldScars = SystemAPI.GetComponentLookup<ShieldScar>(true),
             }.Schedule(rams);
         }
 
@@ -111,6 +119,11 @@ namespace LunarDeploy.Combat
             return (int2)math.floor(position / CellSize);
         }
 
+        private static bool Within(float2 a, float2 b, float reach)
+        {
+            return math.distancesq(a, b) <= reach * reach;
+        }
+
         private struct Target
         {
             public Entity Entity;
@@ -118,11 +131,18 @@ namespace LunarDeploy.Combat
             public float Radius;
         }
 
-        /// <summary>The player as this step's collision target; <see cref="Valid"/> is false when absent or invulnerable.</summary>
+        /// <summary>
+        /// The player as this step's collision target: <see cref="Valid"/> is false when absent or
+        /// invulnerable, <see cref="Shielded"/> while its shield holds points (invulnerable or not).
+        /// </summary>
         private struct PlayerSnapshot
         {
             public bool Valid;
+            public bool Shielded;
+            public float ShieldRadius;
             public Target Target;
+
+            public readonly bool InPlay => Valid || Shielded;
         }
 
         /// <summary>Reads the player through lookups inside a job, so nothing waits on the main thread.</summary>
@@ -133,6 +153,7 @@ namespace LunarDeploy.Combat
             [ReadOnly] public ComponentLookup<LocalTransform> Transforms;
             [ReadOnly] public ComponentLookup<CircleCollider> Colliders;
             [ReadOnly] public ComponentLookup<Invulnerability> Invulnerability;
+            [ReadOnly] public ComponentLookup<Shield> Shields;
             public NativeReference<PlayerSnapshot> Snapshot;
 
             public void Execute()
@@ -143,16 +164,15 @@ namespace LunarDeploy.Combat
                     return;
                 }
 
-                // Invulnerable players are ghosts: bullets and enemy bodies pass through, nothing is spent.
-                if (Invulnerability.HasComponent(Player) && Invulnerability[Player].Remaining > 0f)
-                {
-                    Snapshot.Value = default;
-                    return;
-                }
-
+                // Invulnerable players are ghosts: bullets and enemy bodies pass through the ship,
+                // nothing is spent. A shield still takes what reaches it.
+                var ghost = Invulnerability.HasComponent(Player) && Invulnerability[Player].Remaining > 0f;
+                var shielded = Shields.HasComponent(Player) && Shields[Player].Points > 0;
                 Snapshot.Value = new PlayerSnapshot
                 {
-                    Valid = true,
+                    Valid = !ghost,
+                    Shielded = shielded,
+                    ShieldRadius = shielded ? Shields[Player].Radius : 0f,
                     Target = new Target
                     {
                         Entity = Player,
@@ -170,6 +190,12 @@ namespace LunarDeploy.Combat
 
             private void Execute(Entity entity, in LocalTransform transform, in CircleCollider collider)
             {
+                // A worm link can exist below the surface before it has a hitbox.
+                if (collider.Radius <= 0f)
+                {
+                    return;
+                }
+
                 var position = transform.Position.xy;
                 Grid.Add(CellKey(CellOf(position)), new Target { Entity = entity, Position = position, Radius = collider.Radius });
             }
@@ -248,7 +274,7 @@ namespace LunarDeploy.Combat
             // No hittable player: skip whole chunks instead of visiting every bullet.
             public bool OnChunkBegin(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
             {
-                return Player.Value.Valid;
+                return Player.Value.InPlay;
             }
 
             public void OnChunkEnd(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask, bool chunkWasExecuted)
@@ -262,12 +288,18 @@ namespace LunarDeploy.Combat
                     return;
                 }
 
-                var player = Player.Value.Target;
-
-                var reach = player.Radius + collider.Radius;
-                if (math.distancesq(player.Position, transform.Position.xy) <= reach * reach)
+                var player = Player.Value;
+                var position = transform.Position.xy;
+                if (player.Shielded && Within(player.Target.Position, position, player.ShieldRadius + collider.Radius))
                 {
-                    Hits.Enqueue(new Hit { Target = player.Entity, Damage = damage.Value, Position = transform.Position.xy });
+                    Hits.Enqueue(new Hit { Target = player.Target.Entity, Damage = 1, Position = position, Kind = HitKind.ShieldBullet });
+                    dead.ValueRW = true;
+                    return;
+                }
+
+                if (player.Valid && Within(player.Target.Position, position, player.Target.Radius + collider.Radius))
+                {
+                    Hits.Enqueue(new Hit { Target = player.Target.Entity, Damage = damage.Value, Position = position });
                     dead.ValueRW = true;
                 }
             }
@@ -283,7 +315,7 @@ namespace LunarDeploy.Combat
 
             public bool OnChunkBegin(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
             {
-                return Player.Value.Valid;
+                return Player.Value.InPlay;
             }
 
             public void OnChunkEnd(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask, bool chunkWasExecuted)
@@ -292,13 +324,23 @@ namespace LunarDeploy.Combat
 
             private void Execute(Entity entity, in LocalTransform transform, in CircleCollider collider, in ContactDamage damage)
             {
-                var player = Player.Value.Target;
-
-                var reach = player.Radius + collider.Radius;
-                if (math.distancesq(player.Position, transform.Position.xy) <= reach * reach)
+                if (collider.Radius <= 0f)
                 {
-                    Hits.Enqueue(new Hit { Target = player.Entity, Damage = damage.Value, Position = player.Position });
-                    Hits.Enqueue(new Hit { Target = entity, Damage = RamDamage, Position = transform.Position.xy });
+                    return;
+                }
+
+                var player = Player.Value;
+                var position = transform.Position.xy;
+                if (player.Shielded && Within(player.Target.Position, position, player.ShieldRadius + collider.Radius))
+                {
+                    Hits.Enqueue(new Hit { Target = entity, Position = position, Kind = HitKind.ShieldRam });
+                    return;
+                }
+
+                if (player.Valid && Within(player.Target.Position, position, player.Target.Radius + collider.Radius))
+                {
+                    Hits.Enqueue(new Hit { Target = player.Target.Entity, Damage = damage.Value, Position = player.Target.Position });
+                    Hits.Enqueue(new Hit { Target = entity, Damage = RamDamage, Position = position });
                 }
             }
         }
@@ -311,6 +353,7 @@ namespace LunarDeploy.Combat
             public float ScoreBonusPerRound;
             public int ScoreStep;
             public ComponentLookup<Health> Health;
+            [ReadOnly] public ComponentLookup<HealthOwner> Owners;
             public ComponentLookup<Dead> Dead;
             [ReadOnly] public ComponentLookup<ScoreValue> Scores;
             public ComponentLookup<Invulnerability> Invulnerability;
@@ -323,6 +366,9 @@ namespace LunarDeploy.Combat
             [ReadOnly] public ComponentLookup<DeathScar> Scars;
             public BufferLookup<ScarMark> ScarMarks;
             public Entity Effects;
+            public Entity Player;
+            public ComponentLookup<Shield> Shields;
+            [ReadOnly] public ComponentLookup<ShieldScar> ShieldScars;
 
             public void Execute()
             {
@@ -343,6 +389,24 @@ namespace LunarDeploy.Combat
 
             private void Apply(Hit hit, RefRW<GameState> gameState)
             {
+                if (hit.Kind == HitKind.ShieldBullet)
+                {
+                    SpendShield(1, gameState);
+                    return;
+                }
+
+                if (hit.Kind == HitKind.ShieldRam)
+                {
+                    RamShield(hit, gameState);
+                    return;
+                }
+
+                if (Owners.HasComponent(hit.Target))
+                {
+                    ApplyToOwner(hit, Owners[hit.Target].Value, gameState);
+                    return;
+                }
+
                 var target = hit.Target;
                 if (!Health.HasComponent(target) || IsImmune(target))
                 {
@@ -372,11 +436,96 @@ namespace LunarDeploy.Combat
                 Explode(target);
                 if (Scores.HasComponent(target))
                 {
-                    var score = WinConditions.KillScore(Scores[target].Value, gameState.ValueRO.RoundsCleared, ScoreBonusPerRound, ScoreStep);
-                    gameState.ValueRW.Score += score;
-                    Popup(target, score);
-                    gameState.ValueRW.Kills++;
+                    Score(Scores[target].Value, Transforms[target].Position.xy, gameState);
                 }
+            }
+
+            // A part's hit lands on its owner (a worm's link on the worm), whose own system plays
+            // the death out, so here it is only damage, sparks and the score. A ram kills a lone
+            // enemy outright but not a body of many parts: it only hurts the player.
+            private void ApplyToOwner(Hit hit, Entity owner, RefRW<GameState> gameState)
+            {
+                if (hit.Damage >= RamDamage || !Health.HasComponent(owner) || Health[owner].Value <= 0)
+                {
+                    return;
+                }
+
+                var health = Health.GetRefRW(owner);
+                health.ValueRW.Value -= hit.Damage;
+                Spark(hit);
+                if (health.ValueRO.Value > 0)
+                {
+                    gameState.ValueRW.EnemyHits++;
+                    return;
+                }
+
+                Score(Scores.HasComponent(owner) ? Scores[owner].Value : 0, hit.Position, gameState);
+            }
+
+            // An enemy body against the shield: each side loses what they hold in common, the
+            // shield its points and the enemy (or the body it is part of) as much health, which
+            // kills it when the shield held as much.
+            private void RamShield(Hit hit, RefRW<GameState> gameState)
+            {
+                var body = Owners.HasComponent(hit.Target) ? Owners[hit.Target].Value : hit.Target;
+                if (!Health.HasComponent(body) || (Dead.HasComponent(body) && Dead.IsComponentEnabled(body)))
+                {
+                    return;
+                }
+
+                var spent = SpendShield(Health[body].Value, gameState);
+                if (spent > 0)
+                {
+                    Apply(new Hit { Target = hit.Target, Damage = spent, Position = hit.Position }, gameState);
+                }
+            }
+
+            // Takes up to that many points off the shield (what it has, at most) and returns how many
+            // it took; a hit leaves the shield's outline on the grid, at most once a ScarInterval.
+            private int SpendShield(int points, RefRW<GameState> gameState)
+            {
+                if (!Shields.HasComponent(Player))
+                {
+                    return 0;
+                }
+
+                var shield = Shields.GetRefRW(Player);
+                var spent = ShieldMath.Spend(ref shield.ValueRW, points);
+                if (spent <= 0)
+                {
+                    return 0;
+                }
+
+                var now = gameState.ValueRO.ElapsedSeconds;
+                shield.ValueRW.LastHitAt = now;
+
+                // Run dry: ShieldBreakSystem leaves its outlines, growing, where the ship was.
+                if (shield.ValueRO.Level == 0 && Transforms.HasComponent(Player))
+                {
+                    shield.ValueRW.BrokeAt = now;
+                    shield.ValueRW.BrokeWhere = Transforms[Player].Position.xy;
+                    shield.ValueRW.BrokeRotation = Transforms[Player].Rotation;
+                    shield.ValueRW.BreakScarsLeft = shield.ValueRO.BreakScars;
+                }
+
+                if (now >= shield.ValueRO.NextScarAt && ShieldScars.HasComponent(Player) && Transforms.HasComponent(Player) && ScarMarks.HasBuffer(Effects))
+                {
+                    shield.ValueRW.NextScarAt = now + shield.ValueRO.ScarInterval;
+                    var scar = ShieldScars[Player];
+                    var transform = Transforms[Player];
+                    transform.Scale = shield.ValueRO.Size;
+                    ScarMark.Post(ScarMarks[Effects], new DeathScar { Shape = scar.Shape, Color = scar.Color }, transform);
+                }
+
+                return spent;
+            }
+
+            private void Score(int value, float2 position, RefRW<GameState> gameState)
+            {
+                var score = WinConditions.KillScore(value, gameState.ValueRO.RoundsCleared, ScoreBonusPerRound, ScoreStep);
+                gameState.ValueRW.Score += score;
+                Popup(position, score);
+                gameState.ValueRW.Kills++;
             }
 
             // Kills only: a culled enemy leaves quietly, and stress mode resolves no hits at all.
@@ -402,11 +551,11 @@ namespace LunarDeploy.Combat
                 }
             }
 
-            private void Popup(Entity target, int score)
+            private void Popup(float2 position, int score)
             {
                 if (Popups.HasBuffer(Effects))
                 {
-                    ScorePopup.Post(Popups[Effects], Transforms[target].Position.xy, score, PopupKind.Score);
+                    ScorePopup.Post(Popups[Effects], position, score, PopupKind.Score);
                 }
             }
 

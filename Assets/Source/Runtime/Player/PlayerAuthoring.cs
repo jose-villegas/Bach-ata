@@ -39,6 +39,25 @@ namespace LunarDeploy.Player
         [Tooltip("The ship flashes at this period (seconds) while invulnerable.")]
         [SerializeField, Min(0.01f)] private float blinkInterval = 0.08f;
 
+        [Header("Behind the start menu")]
+        [Tooltip("How fast the ship cruises while the menu is up.")]
+        [SerializeField, Min(0.1f)] private float cruiseSpeed = 4.5f;
+
+        [Tooltip("How fast it flies back to its spawn when the round starts.")]
+        [SerializeField, Min(0.1f)] private float returnSpeed = 9f;
+
+        [Tooltip("The middle of the area it cruises, in playfield units.")]
+        [SerializeField] private Vector2 cruiseCentre = new(0f, -2f);
+
+        [Tooltip("How far it strays from the middle, side to side and up and down.")]
+        [SerializeField] private Vector2 cruiseReach = new(3f, 4f);
+
+        [Tooltip("Seconds for one sweep side to side, and one up and down.")]
+        [SerializeField] private Vector2 cruisePeriods = new(7f, 11f);
+
+        [Tooltip("Seconds after QUIT TO MENU for the ship to reach its cruising speed again.")]
+        [SerializeField, Min(0.01f)] private float cruiseWarmupSeconds = 3f;
+
         private class Baker : Baker<PlayerAuthoring>
         {
             public override void Bake(PlayerAuthoring authoring)
@@ -69,6 +88,17 @@ namespace LunarDeploy.Player
                 AddComponent<SpriteHidden>(entity);
                 SetComponentEnabled<SpriteHidden>(entity, false);
                 AddComponent(entity, new PlayerSpawn { Position = authoring.transform.position });
+                AddComponent(entity, new ShipCruise
+                {
+                    Speed = authoring.cruiseSpeed,
+                    ReturnSpeed = authoring.returnSpeed,
+                    Centre = authoring.cruiseCentre,
+                    Reach = authoring.cruiseReach,
+                    Periods = authoring.cruisePeriods,
+                    WarmupSeconds = authoring.cruiseWarmupSeconds,
+                    Warmup = 1f,
+                });
+                AddComponent<Cruising>(entity);
             }
         }
     }

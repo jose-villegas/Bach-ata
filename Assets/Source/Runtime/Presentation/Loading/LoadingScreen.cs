@@ -1,10 +1,14 @@
-using System.Globalization;
+using LunarDeploy.Presentation.Localization;
+using Shared.Localization;
 using TMPro;
 using UnityEngine;
 
 namespace LunarDeploy.Presentation.Loading
 {
-    /// <summary>uGUI loading overlay, present in the scene from the first frame (it is not loaded itself).</summary>
+    /// <summary>
+    /// uGUI loading overlay, present in the scene from the first frame (it is not loaded itself). Its lines are
+    /// written in the player's language: the game's language is set up as the scene starts, before this shows.
+    /// </summary>
     [RequireComponent(typeof(CanvasGroup))]
     public class LoadingScreen : MonoBehaviour
     {
@@ -36,14 +40,17 @@ namespace LunarDeploy.Presentation.Loading
             if (percent != shownPercent)
             {
                 shownPercent = percent;
-                statusText.SetText("LOADING  " + percent.ToString(CultureInfo.InvariantCulture) + "%");
+                statusText.SetText(LocalizerHost.Current?.Format(LocalizationKeys.Loading.Progress, LocalizationArgs.Percent, percent)
+                                   ?? percent + "%");
             }
         }
 
         internal void ShowError(string message)
         {
             statusText.color = errorColor;
-            statusText.SetText("Failed to load. Reload the page.\n<size=60%>" + message + "</size>");
+            // The reason under the headline is the exception's own, in English: it is for a bug report.
+            var headline = LocalizerHost.Current?.Get(LocalizationKeys.Loading.Failed) ?? string.Empty;
+            statusText.SetText(headline + "\n<size=60%>" + message + "</size>");
         }
 
         internal void Hide()

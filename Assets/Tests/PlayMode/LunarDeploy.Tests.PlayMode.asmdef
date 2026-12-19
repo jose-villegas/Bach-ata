@@ -3,8 +3,10 @@
     "rootNamespace": "LunarDeploy.Tests",
     "references": [
         "LunarDeploy.Runtime",
+        "Shared.Localization",
         "Unity.Collections",
         "Unity.Entities",
+        "Unity.TextMeshPro",
         "UnityEditor.TestRunner",
         "UnityEngine.TestRunner",
         "UnityEngine.UI"

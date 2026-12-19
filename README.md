@@ -17,7 +17,7 @@ on **ECS + Burst + Jobs** for everything numerous, with a Geometry Wars neon loo
 | Assets loaded asynchronously | `GameLoader`: subscene streaming + Addressables HUD |
 | Win conditions configurable in the editor | `Assets/Settings/Levels/Level01.asset` (`LevelRules`): survive, score, kills, rounds; any or all |
 | Health bar that blinks when low | HUD health bar |
-| Saved high scores | `HighScores`: top 5 in PlayerPrefs, on the result dialog |
+| Saved high scores | `HighScores`: top 20 in PlayerPrefs, the top 5 on the result screen, all with MORE |
 
 ## Highlights
 
@@ -28,7 +28,7 @@ on **ECS + Burst + Jobs** for everything numerous, with a Geometry Wars neon loo
 | **Progression** | Endless rounds; win targets grow with each win; kills score more each round; health and power pickups (5 weapon levels, a lost life costs one) |
 | **Enemies** | Each shape moves its own way (the kite aims, the pinwheel spins, the square pulses); from round 2, flank waves stop bottom-centre camping |
 | **Feel** | Hit sparks, score pop-ups, i-frame flashing, ship lean, synthesized sound effects |
-| **Platforms** | WebGL (desktop and mobile: drag to move) and Windows; portrait 9:16 everywhere |
+| **Platforms** | WebGL (desktop and mobile: drag to move), Windows and Android (64-bit, Android 8 and later, at the screen's refresh rate up to 120 fps); portrait 9:16 everywhere. Android and Windows open with the studio logo Balloon Party shares |
 
 The sprites are drawn as unlit instanced quads by a small custom renderer, not `SpriteRenderer`,
 so tens of thousands of bullets cost one draw call per 1,023 (see [Rendering](Docs/DESIGN.md#rendering)).
@@ -42,6 +42,7 @@ so tens of thousands of bullets cost one draw call per 1,023 (see [Rendering](Do
 | Space / Z | fire |
 | Shift / X | focus (slow, precise) |
 | Enter | play again |
+| Esc | pause / options |
 | M | mute |
 
 Dev tools: **I** stats overlay, **B** stress (multiply every volley), **P** benchmark every stress level.
@@ -66,4 +67,7 @@ Dev tools: **I** stats overlay, **B** stress (multiply every volley), **P** benc
 ## License
 
 Code: [MIT](LICENSE). Fonts: Orbitron and Liberation Sans, both under the SIL Open Font License 1.1
-(`Assets/Art/Fonts/OFL.txt`, `Assets/TextMesh Pro/Fonts/LiberationSans - OFL.txt`).
+(`Assets/Art/Fonts/OFL.txt`, `Assets/TextMesh Pro/Fonts/LiberationSans - OFL.txt`). Country flags:
+flag-icons, MIT (`Assets/Art/UI/Flags/LICENSE-flag-icons.txt`). The Play Games plugin for Unity
+(the package `com.google.play.games`, from `jose-villegas/unity-shared`): Google, Apache 2.0, as each of its
+files states; its post-build hook is changed to log a warning in place of its dialog.

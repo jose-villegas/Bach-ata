@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.IO;
 using LunarDeploy.Combat;
@@ -34,8 +33,6 @@ namespace LunarDeploy.Showcase
     public class ShowcaseDirector : MonoBehaviour
     {
         private const string FolderArgument = "-showcase";
-        private const string SuperSizeArgument = "-showcaseSuperSize";
-        private const int FrameRate = 60;
 
         // Formations stream in and the fight is under way before the camera rolls.
         private const float WarmUpSeconds = 6f;
@@ -120,7 +117,6 @@ namespace LunarDeploy.Showcase
         private readonly List<ShowcasePlacement> placements = new();
         private readonly Entity[] rolePrefabs = new Entity[3];
         private string folder;
-        private int superSize;
         private World world;
         private EntityManager entityManager;
         private EntityQuery gameStateQuery;
@@ -149,9 +145,7 @@ namespace LunarDeploy.Showcase
         private int lastHealth;
         private int lastLives;
         private float lifeLostAt = -1f;
-        private int frame;
-        private WavWriter audio;
-        private NativeArray<float> samples;
+        private TakeCapture capture;
 
         private enum Beat
         {
@@ -160,7 +154,7 @@ namespace LunarDeploy.Showcase
         }
 
         /// <summary>Whether this run films the showcase: the loader then skips the start menu.</summary>
-        public static bool IsRequested => !Application.isEditor && Array.IndexOf(Environment.GetCommandLineArgs(), FolderArgument) >= 0;
+        public static bool IsRequested => TakeCapture.IsRequested(FolderArgument);
 
         private void Update()
         {
@@ -170,7 +164,7 @@ namespace LunarDeploy.Showcase
             }
 
             clock += Time.deltaTime;
-            RecordAudio();
+            capture.Listen(clock >= WarmUpSeconds);
             FreezeSpawner();
             TopUpCrowd();
             UpdateDrops();
@@ -180,7 +174,7 @@ namespace LunarDeploy.Showcase
             PlayBeats();
             if (clock >= WarmUpSeconds)
             {
-                ScreenCapture.CaptureScreenshot(Path.Combine(folder, $"frame_{frame++:D5}.png"), superSize);
+                capture.Frame();
             }
 
             if (clock >= WarmUpSeconds + TakeSeconds)
@@ -191,7 +185,7 @@ namespace LunarDeploy.Showcase
 
         private void LateUpdate()
         {
-            if (!samples.IsCreated)
+            if (capture == null)
             {
                 return;
             }
@@ -212,7 +206,7 @@ namespace LunarDeploy.Showcase
         private void OnDestroy()
         {
             // Queries belong to their world; only dispose while it still exists (it's torn down at quit).
-            StopCapture();
+            capture?.Dispose();
             if (world == null || !world.IsCreated)
             {
                 return;
@@ -225,6 +219,30 @@ namespace LunarDeploy.Showcase
             }
         }
 
+        /// <summary>
+        /// The spawner's enemy prefabs by speed, one per <see cref="ShowcaseRole"/>: scouts are the
+        /// fastest, gunships the slowest. Shared with <see cref="WormShotDirector"/>.
+        /// </summary>
+        internal static void RankPrefabs(EntityManager entityManager, Entity spawner, Entity[] into)
+        {
+            var prefabs = entityManager.GetBuffer<EnemyPrefabElement>(spawner, true);
+            var ranked = new List<(float Speed, Entity Prefab)>();
+            foreach (var element in prefabs)
+            {
+                var speed = math.length(entityManager.GetComponentData<Velocity>(element.Prefab).Value);
+                if (!ranked.Exists(entry => entry.Prefab == element.Prefab))
+                {
+                    ranked.Add((speed, element.Prefab));
+                }
+            }
+
+            ranked.Sort((a, b) => b.Speed.CompareTo(a.Speed));
+            for (var role = 0; role < into.Length; role++)
+            {
+                into[role] = ranked[math.min(role, ranked.Count - 1)].Prefab;
+            }
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Install()
         {
@@ -233,28 +251,17 @@ namespace LunarDeploy.Showcase
                 return;
             }
 
-            // Game time advances a fixed step per frame, so a slow capture still plays back at full speed.
-            // A player pauses without focus (the shipped setting); the take must not.
-            Time.captureFramerate = FrameRate;
-            Application.runInBackground = true;
+            TakeCapture.Prepare();
             var director = new GameObject(nameof(ShowcaseDirector)).AddComponent<ShowcaseDirector>();
             DontDestroyOnLoad(director.gameObject);
-            director.folder = Path.GetFullPath(Argument(FolderArgument, "Showcase"));
-            director.superSize = int.TryParse(Argument(SuperSizeArgument, "1"), out var size) ? size : 1;
+            director.folder = Path.GetFullPath(TakeCapture.Argument(FolderArgument, "Showcase"));
             Directory.CreateDirectory(director.folder);
-        }
-
-        private static string Argument(string name, string fallback)
-        {
-            var args = Environment.GetCommandLineArgs();
-            var index = Array.IndexOf(args, name);
-            return index >= 0 && index + 1 < args.Length && !args[index + 1].StartsWith("-") ? args[index + 1] : fallback;
         }
 
         // Waits for the round to start, then caches the queries and starts capturing the audio.
         private bool TryBind()
         {
-            if (samples.IsCreated)
+            if (capture != null)
             {
                 return true;
             }
@@ -293,56 +300,13 @@ namespace LunarDeploy.Showcase
             }
 
             blinkInterval = entityManager.GetComponentData<Invulnerability>(playerQuery.GetSingletonEntity()).BlinkInterval;
-            RankPrefabs();
+            RankPrefabs(entityManager, spawnerQuery.GetSingletonEntity(), rolePrefabs);
             Veteran();
             lastHealth = entityManager.GetComponentData<Health>(playerQuery.GetSingletonEntity()).Value;
             lastLives = gameStateQuery.GetSingleton<GameState>().Lives;
             SetDrops(0f, HealthChance, PowerCooldown);
-            StartAudio();
+            capture = new TakeCapture(folder);
             return true;
-        }
-
-        // The mixer's output goes to the renderer instead of the speakers, a frame's worth at a time,
-        // so the sound stays in step with the frames.
-        private void StartAudio()
-        {
-            var channels = AudioSettings.speakerMode == AudioSpeakerMode.Mono ? 1 : 2;
-            audio = new WavWriter(Path.Combine(folder, "audio.wav"), AudioSettings.outputSampleRate, channels);
-            samples = new NativeArray<float>(AudioSettings.outputSampleRate * channels, Allocator.Persistent);
-            AudioRenderer.Start();
-        }
-
-        private void RecordAudio()
-        {
-            var channels = AudioSettings.speakerMode == AudioSpeakerMode.Mono ? 1 : 2;
-            var count = math.min(AudioRenderer.GetSampleCountForCaptureFrame() * channels, samples.Length);
-            var slice = samples.GetSubArray(0, count);
-            AudioRenderer.Render(slice);
-            if (clock >= WarmUpSeconds)
-            {
-                audio.Write(slice);
-            }
-        }
-
-        // The enemy prefabs by speed: scouts are the fastest, gunships the slowest (see ShowcaseRole).
-        private void RankPrefabs()
-        {
-            var prefabs = entityManager.GetBuffer<EnemyPrefabElement>(spawnerQuery.GetSingletonEntity(), true);
-            var ranked = new List<(float Speed, Entity Prefab)>();
-            foreach (var element in prefabs)
-            {
-                var speed = math.length(entityManager.GetComponentData<Velocity>(element.Prefab).Value);
-                if (!ranked.Exists(entry => entry.Prefab == element.Prefab))
-                {
-                    ranked.Add((speed, element.Prefab));
-                }
-            }
-
-            ranked.Sort((a, b) => b.Speed.CompareTo(a.Speed));
-            for (var role = 0; role < rolePrefabs.Length; role++)
-            {
-                rolePrefabs[role] = ranked[math.min(role, ranked.Count - 1)].Prefab;
-            }
         }
 
         // A veteran's run: the score, rounds (which scale every kill's score) and wins. The gun starts
@@ -678,24 +642,12 @@ namespace LunarDeploy.Showcase
             shockwaveQuery.Dispose();
         }
 
-        // Safe to call twice: at the end of the take, and again when the director is destroyed.
-        private void StopCapture()
-        {
-            if (samples.IsCreated)
-            {
-                AudioRenderer.Stop();
-                samples.Dispose();
-            }
-
-            audio?.Dispose();
-            audio = null;
-        }
-
         private void Finish()
         {
             enabled = false;
-            StopCapture();
-            Debug.Log($"[Showcase] {frame} frames at {FrameRate} fps written to {folder}");
+            var frames = capture.Frames;
+            capture.Dispose();
+            Debug.Log($"[Showcase] {frames} frames at {TakeCapture.FrameRate} fps written to {folder}");
             Application.Quit();
         }
     }

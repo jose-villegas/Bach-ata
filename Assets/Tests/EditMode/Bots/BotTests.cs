@@ -1,0 +1,258 @@
+using System.Collections.Generic;
+using System.IO;
+using LunarDeploy.Bots;
+using NUnit.Framework;
+using Unity.Mathematics;
+using UnityEngine;
+
+namespace LunarDeploy.Tests.Bots
+{
+    internal class BotTests
+    {
+        private static readonly float2 Field = new(4.5f, 8f);
+        private const float BulletRadius = 0.09f;
+        private const float ShipRadius = 0.12f;
+        private const float ShipSpeed = 9f;
+        private static readonly BotPickup[] NoPickups = new BotPickup[0];
+        private static readonly float2 Limit = Field - 0.5f;
+        private static readonly float2 Home = new(0f, -5.76f);
+
+        [Test]
+        public void TryParse_ReadsTheSpec_AndKnowsBothSkills()
+        {
+            Assert.That(BotLaunch.TryParse("skill=expert runs=20 minutes=12.5 tag=n1", out var launch), Is.True);
+            Assert.That(launch.Skill.Name, Is.EqualTo("expert"));
+            Assert.That(launch.Runs, Is.EqualTo(20));
+            Assert.That(launch.Minutes, Is.EqualTo(12.5f));
+            Assert.That(launch.Tag, Is.EqualTo("n1"));
+
+            Assert.That(BotLaunch.TryParse("skill=Average", out launch), Is.True);
+            Assert.That(launch.Skill.Name, Is.EqualTo("average"));
+            Assert.That(launch.Runs, Is.EqualTo(0), "endless");
+            Assert.That(launch.Minutes, Is.EqualTo(30f));
+            Assert.That(launch.Tag, Is.EqualTo("average"), "the skill names the report");
+        }
+
+        [Test]
+        public void TryParse_WithoutAKnownSkill_IsNoBot()
+        {
+            Assert.That(BotLaunch.TryParse(null, out _), Is.False);
+            Assert.That(BotLaunch.TryParse("runs=3", out _), Is.False);
+            Assert.That(BotLaunch.TryParse("skill=godlike", out _), Is.False);
+        }
+
+        [Test]
+        public void TheExpert_ReactsFaster_AndSeesFurther()
+        {
+            Assert.That(BotSkill.Expert.ReactionTime, Is.LessThan(BotSkill.Average.ReactionTime));
+            Assert.That(BotSkill.Expert.SightRadius, Is.GreaterThan(BotSkill.Average.SightRadius));
+            Assert.That(BotSkill.Expert.Wobble, Is.EqualTo(0f));
+            Assert.That(BotSkill.Expert.LapseInterval, Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void Recall_SeesNothingUntilAReactionTimeHasPassed()
+        {
+            var sight = new BotSight();
+            var recalled = new List<BotThreat>();
+            sight.Look(0f).Add(new BotThreat(new float2(0f, 3f), float2.zero, BulletRadius, true));
+            sight.Recall(0.1f, 0.25f, recalled);
+            Assert.That(recalled, Is.Empty);
+
+            sight.Look(0.1f);
+            sight.Recall(0.3f, 0.25f, recalled);
+            Assert.That(recalled, Has.Count.EqualTo(1));
+        }
+
+        [Test]
+        public void Recall_CarriesWhatItSawOnAlongItsVelocity()
+        {
+            var sight = new BotSight();
+            var recalled = new List<BotThreat>();
+            sight.Look(0f).Add(new BotThreat(new float2(0f, 3f), new float2(0f, -4f), BulletRadius, true));
+            sight.Recall(0.5f, 0.3f, recalled);
+            Assert.That(recalled[0].Position.y, Is.EqualTo(1f).Within(1e-5f), "3 - 4 * 0.5");
+        }
+
+        [Test]
+        public void Recall_MissesWhatAppearedWithinTheReactionTime()
+        {
+            var sight = new BotSight();
+            var recalled = new List<BotThreat>();
+            sight.Look(0f);
+            sight.Look(0.2f).Add(new BotThreat(new float2(0f, 1f), float2.zero, BulletRadius, true));
+            sight.Recall(0.3f, 0.3f, recalled);
+            Assert.That(recalled, Is.Empty, "the bullet fired at 0.2 s is not seen until 0.5 s");
+            sight.Recall(0.55f, 0.3f, recalled);
+            Assert.That(recalled, Has.Count.EqualTo(1));
+        }
+
+        [Test]
+        public void Cost_AMoveIntoABulletsPath_CostsMoreThanOneOutOfIt()
+        {
+            var ship = Ship(Home);
+            var bullet = new[] { new BotThreat(Home + new float2(1f, 2f), new float2(0f, -5f), BulletRadius, true) };
+            var into = BotPilot.Cost(ship, new float2(1f, 0f), 0.12f, Home, bullet, 0.8f, 0.3f);
+            var away = BotPilot.Cost(ship, new float2(-1f, 0f), 0.12f, Home, bullet, 0.8f, 0.3f);
+            Assert.That(into, Is.GreaterThan(away + 10f), "a hit");
+        }
+
+        [Test]
+        public void TheExpert_SlipsABulletAimedStraightAtIt()
+        {
+            var bullet = new[] { new BotThreat(Home + new float2(0f, 4f), new float2(0f, -6f), BulletRadius, true) };
+            Assert.That(Fly(BotSkill.Expert, Home, bullet, 1.5f), Is.GreaterThan(0f));
+        }
+
+        [Test]
+        public void TheExpert_ThreadsAFanOfBullets()
+        {
+            // Seven bullets fanned from above at the ship, 0.6 units apart at its height.
+            var threats = new List<BotThreat>();
+            var source = Home + new float2(0f, 5f);
+            for (var i = -3; i <= 3; i++)
+            {
+                var velocity = math.normalize(Home + new float2(i * 0.6f, 0f) - source) * 6f;
+                threats.Add(new BotThreat(source, velocity, BulletRadius, true));
+            }
+
+            Assert.That(Fly(BotSkill.Expert, Home, threats, 2f), Is.GreaterThan(0f));
+        }
+
+        [Test]
+        public void TheExpert_KeepsClearOfARam()
+        {
+            var ram = new[] { new BotThreat(Home + new float2(0.2f, 3f), new float2(0f, -3f), 0.35f, false) };
+            Assert.That(Fly(BotSkill.Expert, Home, ram, 2f), Is.GreaterThan(0f));
+        }
+
+        [Test]
+        public void Steer_IgnoresABulletBeyondItsSight()
+        {
+            var far = new[] { new BotThreat(Home + new float2(0f, BotSkill.Average.SightRadius + 0.5f), new float2(0f, -0.01f), BulletRadius, true) };
+            Assert.That(
+                Settled(BotSkill.Average, Home, far, 3),
+                Is.EqualTo(Settled(BotSkill.Average, Home, new BotThreat[0], 3)));
+        }
+
+        [Test]
+        public void Steer_GoesForAPickupInReach_ButNotOneTooFar()
+        {
+            var ship = Home;
+            var near = new[] { new BotPickup(ship + new float2(2f, 0.5f), false) };
+            var far = new[] { new BotPickup(ship + new float2(4f, 4f), false) };
+            var pilot = new BotPilot(BotSkill.Average, 1);
+            Assert.That(pilot.Steer(Ship(ship), Field, new BotThreat[0], near, 0.5f).x, Is.GreaterThan(ship.x + 0.5f));
+            Assert.That(BotSkill.Average.PickupReach, Is.LessThan(math.length(far[0].Position - ship)));
+            Assert.That(BotSkill.Expert.PickupReach, Is.GreaterThan(math.length(far[0].Position - ship)));
+        }
+
+        [Test]
+        public void Steer_ALapse_CarriesTheHeadingOnUnchanged()
+        {
+            var ship = Ship(Home);
+            var pilot = new BotPilot(BotSkill.Average, 3);
+            var none = new BotThreat[0];
+            var lapses = 0;
+            var last = pilot.Steer(ship, Field, none, NoPickups, 0.02f) - ship.Position;
+            for (var i = 0; i < 6000; i++)
+            {
+                var heading = pilot.Steer(ship, Field, none, NoPickups, 0.02f) - ship.Position;
+                lapses += math.all(heading == last) ? 1 : 0;
+                last = heading;
+            }
+
+            // About one 0.5 s lapse per 10 s: 120 s of frames hold about 6 s still.
+            Assert.That(lapses * 0.02f, Is.InRange(2f, 15f));
+        }
+
+        [Test]
+        public void Report_WritesOneLinePerRun_WithItsLevelsAndDeaths()
+        {
+            var folder = Path.Combine(Path.GetTempPath(), "bot-report-test");
+            if (Directory.Exists(folder))
+            {
+                Directory.Delete(folder, true);
+            }
+
+            BotLaunch.TryParse("skill=average tag=t1", out var launch);
+            var report = new BotReport(folder, launch);
+            report.BeginRun(0f);
+            report.Hit();
+            report.Power(2);
+            report.EndLevel("cleared", 60f, 5000, 40, 5);
+            report.BeginLevel(60f, 5000, 40, 5);
+            report.Hit();
+            report.LifeLost(75f, "worm", 3, 2);
+            report.EndRun("gameover", 90f, 6500, 52, 6);
+            report.BeginRun(0f);
+            report.EndRun("timeout", 1800f, 100, 1, 0);
+
+            var lines = File.ReadAllLines(Path.Combine(folder, "t1.jsonl"));
+            Assert.That(lines, Has.Length.EqualTo(2));
+            var run = JsonUtility.FromJson<BotRunRecord>(lines[0]);
+            Assert.That(run.skill, Is.EqualTo("average"));
+            Assert.That(run.run, Is.EqualTo(1));
+            Assert.That(run.outcome, Is.EqualTo("gameover"));
+            Assert.That(run.levelsCleared, Is.EqualTo(1));
+            Assert.That(run.hitsTaken, Is.EqualTo(2));
+            Assert.That(run.livesLost, Is.EqualTo(1));
+            Assert.That(run.peakPower, Is.EqualTo(2));
+            Assert.That(run.levels, Has.Length.EqualTo(2));
+            Assert.That(run.levels[1].outcome, Is.EqualTo("died"));
+            Assert.That(run.levels[1].seconds, Is.EqualTo(30f));
+            Assert.That(run.levels[1].score, Is.EqualTo(1500));
+            Assert.That(run.levels[1].rounds, Is.EqualTo(1));
+            Assert.That(run.deaths[0].cause, Is.EqualTo("worm"));
+            Assert.That(run.deaths[0].level, Is.EqualTo(2));
+            Assert.That(JsonUtility.FromJson<BotRunRecord>(lines[1]).run, Is.EqualTo(2));
+            Assert.That(lines[0], Does.Not.Contain("startScore"), "bookkeeping stays out of the report");
+            Directory.Delete(folder, true);
+        }
+
+        // Where the pilot's target ends up after a second of the same view.
+        private static float2 Settled(BotSkill skill, float2 ship, IReadOnlyList<BotThreat> threats, uint seed = 1)
+        {
+            var pilot = new BotPilot(skill, seed);
+            var target = ship;
+            for (var i = 0; i < 50; i++)
+            {
+                target = pilot.Steer(Ship(ship), Field, threats, NoPickups, 0.02f);
+            }
+
+            return target;
+        }
+
+        private static BotShip Ship(float2 position)
+        {
+            return new BotShip(position, ShipSpeed, Limit, ShipRadius);
+        }
+
+        // Flies the ship as the game does (to the bot's target at full speed) while the threats move
+        // on; the least room there ever was between hitboxes, below zero for a hit.
+        private static float Fly(BotSkill skill, float2 start, IReadOnlyList<BotThreat> threats, float seconds)
+        {
+            const float Step = 1f / 60f;
+            var pilot = new BotPilot(skill, 1);
+            var ship = start;
+            var seen = new List<BotThreat>();
+            var least = float.MaxValue;
+            for (var time = 0f; time < seconds; time += Step)
+            {
+                seen.Clear();
+                foreach (var threat in threats)
+                {
+                    var position = threat.Position + threat.Velocity * time;
+                    seen.Add(new BotThreat(position, threat.Velocity, threat.Radius, threat.IsBullet));
+                    least = math.min(least, math.distance(ship, position) - ShipRadius - threat.Radius);
+                }
+
+                var target = math.clamp(pilot.Steer(Ship(ship), Field, seen, NoPickups, Step), -Limit, Limit);
+                var offset = target - ship;
+                ship += math.length(offset) <= ShipSpeed * Step ? offset : math.normalize(offset) * ShipSpeed * Step;
+            }
+
+            return least;
+        }
+    }
+}

@@ -2,8 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
+using LunarDeploy.Presentation.Localization;
 using LunarDeploy.Presentation.Scores;
 using LunarDeploy.Simulation;
+using Shared.Localization;
 
 namespace LunarDeploy.Presentation.Hud
 {
@@ -26,29 +28,37 @@ namespace LunarDeploy.Presentation.Hud
         }
     }
 
-    /// <summary>One line of the high-score table, formatted for display.</summary>
+    /// <summary>One run of the high-score table, formatted for display.</summary>
     public readonly struct HighScoreRow
     {
         public readonly string Rank;
         public readonly string Score;
         public readonly string Detail;
 
-        public HighScoreRow(string rank, string score, string detail)
+        /// <summary>The expanded board's second line: kills, time and date, each when known; else empty.</summary>
+        public readonly string More;
+
+        public HighScoreRow(string rank, string score, string detail, string more = "")
         {
             Rank = rank;
             Score = score;
             Detail = detail;
+            More = more;
         }
     }
 
     /// <summary>
     /// The HUD's state. Plain C# with the standard .NET change interface: no UI framework types, so
     /// it is unit-testable and survives a UI technology swap. Raises a change only when a value
-    /// actually changes, so strings are formatted once per change, not once per frame.
+    /// actually changes, so strings are formatted once per change, not once per frame. Its words come
+    /// from the string tables in the player's language (<see cref="ILocalizer"/>), its numbers and dates in that
+    /// language's culture; a change of language writes every line again.
     /// </summary>
-    public sealed class HudModel : INotifyPropertyChanged
+    public sealed class HudModel : INotifyPropertyChanged, IDisposable
     {
+        private readonly ILocalizer localizer;
         private readonly List<HighScoreRow> highScoreRows = new();
+        private readonly List<HighScoreEntry> highScoreEntries = new();
 
         private bool hasSnapshot;
         private HudSnapshot current;
@@ -69,7 +79,7 @@ namespace LunarDeploy.Presentation.Hud
 
         public bool IsHealthLow { get; private set; }
 
-        public string RoundText { get; private set; } = "ROUND 1";
+        public string RoundText { get; private set; }
 
         public string ObjectiveText { get; private set; } = string.Empty;
 
@@ -90,6 +100,20 @@ namespace LunarDeploy.Presentation.Hud
         /// <summary>At or below this fraction of max health, the bar turns red and blinks.</summary>
         public float LowHealthFraction { get; set; } = 0.34f;
 
+        private CultureInfo Culture => localizer.Language.Culture;
+
+        public HudModel(ILocalizer localizer)
+        {
+            this.localizer = localizer;
+            RoundText = localizer.Format(LocalizationKeys.Hud.Round, LocalizationArgs.Round, 1);
+            this.localizer.LanguageChanged += OnLanguageChanged;
+        }
+
+        public void Dispose()
+        {
+            localizer.LanguageChanged -= OnLanguageChanged;
+        }
+
         /// <summary>Returns true on the one snapshot where the round ends, to record its score once.</summary>
         public bool Apply(in HudSnapshot snapshot)
         {
@@ -100,7 +124,7 @@ namespace LunarDeploy.Presentation.Hud
 
             if (first || state.Score != previous.Score)
             {
-                ScoreText = FormatNumber(state.Score);
+                ScoreText = state.Score.ToString("N0", Culture);
                 Notify(nameof(ScoreText));
                 RefreshBest(state.Score);
             }
@@ -109,8 +133,7 @@ namespace LunarDeploy.Presentation.Hud
 
             if (first || state.RoundsCleared != previous.RoundsCleared)
             {
-                RoundText = "ROUND " + (state.RoundsCleared + 1).ToString(CultureInfo.InvariantCulture);
-                Notify(nameof(RoundText));
+                WriteRound(state);
             }
 
             if (first || snapshot.ObjectiveText != current.ObjectiveText)
@@ -138,31 +161,67 @@ namespace LunarDeploy.Presentation.Hud
         /// <summary>Shows the saved board; <paramref name="newRank"/> marks the round that just made it.</summary>
         public void SetHighScores(IReadOnlyList<HighScoreEntry> entries, int newRank)
         {
-            highScoreRows.Clear();
-            for (var i = 0; i < entries.Count; i++)
-            {
-                var entry = entries[i];
-                highScoreRows.Add(new HighScoreRow(
-                    (i + 1).ToString(CultureInfo.InvariantCulture),
-                    FormatNumber(entry.Score),
-                    entry.Victory ? "VICTORY" : "ROUNDS " + entry.Rounds.ToString(CultureInfo.InvariantCulture)));
-            }
-
+            highScoreEntries.Clear();
+            highScoreEntries.AddRange(entries);
             NewHighScoreRank = newRank;
             storedBest = entries.Count > 0 ? entries[0].Score : 0;
-            Notify(nameof(HighScoreRows));
+            WriteHighScores();
             RefreshBest(current.State.Score);
         }
 
-        internal static string FormatNumber(int value)
-        {
-            return value.ToString("N0", CultureInfo.InvariantCulture);
-        }
-
+        /// <summary>A time of play as minutes and seconds (<c>2:05</c>), the same in every language.</summary>
         internal static string FormatTime(float seconds)
         {
             var whole = (int)seconds;
             return (whole / 60).ToString(CultureInfo.InvariantCulture) + ":" + (whole % 60).ToString("00", CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>A date kept as <c>yyyy-MM-dd</c>, written in the table's format; as kept if it doesn't read as one.</summary>
+        internal static string FormatDate(ILocalizer localizer, string date)
+        {
+            return DateTime.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day)
+                ? localizer.Format(LocalizationKeys.Board.Date, LocalizationArgs.Date, day)
+                : date;
+        }
+
+        private void WriteHighScores()
+        {
+            highScoreRows.Clear();
+            for (var i = 0; i < highScoreEntries.Count; i++)
+            {
+                var entry = highScoreEntries[i];
+                highScoreRows.Add(new HighScoreRow(
+                    (i + 1).ToString(Culture),
+                    entry.Score.ToString("N0", Culture),
+                    entry.Victory
+                        ? localizer.Get(LocalizationKeys.Board.Victory)
+                        : localizer.Format(LocalizationKeys.Board.Rounds, LocalizationArgs.Rounds, entry.Rounds),
+                    FormatMore(entry)));
+            }
+
+            Notify(nameof(HighScoreRows));
+        }
+
+        // Entries saved before kills, time and date were kept have none of them: leave each out, not "0".
+        private string FormatMore(in HighScoreEntry entry)
+        {
+            var parts = new List<string>(3);
+            if (entry.Kills > 0)
+            {
+                parts.Add(localizer.Format(LocalizationKeys.Board.Kills, LocalizationArgs.Kills, entry.Kills));
+            }
+
+            if (entry.Seconds > 0)
+            {
+                parts.Add(localizer.Format(LocalizationKeys.Board.Time, LocalizationArgs.Time, FormatTime(entry.Seconds)));
+            }
+
+            if (entry.Date.Length > 0)
+            {
+                parts.Add(FormatDate(localizer, entry.Date));
+            }
+
+            return string.Join("  ", parts);
         }
 
         private void ApplyLives(in HudSnapshot snapshot, bool first)
@@ -196,21 +255,34 @@ namespace LunarDeploy.Presentation.Hud
             }
         }
 
-        // The result text is built once, when the round ends, from the final stats.
         private void ApplyPhase(in GameState state)
         {
             Phase = state.Phase;
-            ResultTitle = state.Phase == GamePhase.Victory ? "VICTORY" : state.Phase == GamePhase.GameOver ? "GAME OVER" : string.Empty;
+            WriteResult(state);
+            Notify(nameof(Phase));
+        }
+
+        // The result text is built once, when the round ends, from the final stats.
+        private void WriteResult(in GameState state)
+        {
+            ResultTitle = state.Phase == GamePhase.Victory ? localizer.Get(LocalizationKeys.Result.Victory)
+                : state.Phase == GamePhase.GameOver ? localizer.Get(LocalizationKeys.Result.GameOver)
+                : string.Empty;
             ResultDetail = !state.Phase.IsRoundOver()
                 ? string.Empty
-                : "SCORE " + FormatNumber(state.Score)
-                    + "   TIME " + FormatTime(state.ElapsedSeconds)
-                    + "\nKILLS " + FormatNumber(state.Kills)
-                    + "   ROUNDS " + state.RoundsCleared.ToString(CultureInfo.InvariantCulture);
+                : localizer.Format(LocalizationKeys.Result.ScoreTime, LocalizationArgs.Score, state.Score,
+                      LocalizationArgs.Time, FormatTime(state.ElapsedSeconds))
+                  + "\n" + localizer.Format(LocalizationKeys.Result.KillsRounds, LocalizationArgs.Kills, state.Kills,
+                      LocalizationArgs.Rounds, state.RoundsCleared);
 
             Notify(nameof(ResultTitle));
             Notify(nameof(ResultDetail));
-            Notify(nameof(Phase));
+        }
+
+        private void WriteRound(in GameState state)
+        {
+            RoundText = localizer.Format(LocalizationKeys.Hud.Round, LocalizationArgs.Round, state.RoundsCleared + 1);
+            Notify(nameof(RoundText));
         }
 
         private void RefreshBest(int score)
@@ -222,8 +294,35 @@ namespace LunarDeploy.Presentation.Hud
             }
 
             shownBest = best;
-            BestText = "HI " + FormatNumber(best);
+            WriteBest();
+        }
+
+        private void WriteBest()
+        {
+            BestText = localizer.Format(LocalizationKeys.Hud.Best, LocalizationArgs.Score, shownBest);
             Notify(nameof(BestText));
+        }
+
+        // Every line from the tables is written again in the new language, its numbers in its culture.
+        private void OnLanguageChanged(Language language)
+        {
+            WriteHighScores();
+            if (shownBest >= 0)
+            {
+                WriteBest();
+            }
+
+            if (!hasSnapshot)
+            {
+                RoundText = localizer.Format(LocalizationKeys.Hud.Round, LocalizationArgs.Round, 1);
+                Notify(nameof(RoundText));
+                return;
+            }
+
+            ScoreText = current.State.Score.ToString("N0", Culture);
+            Notify(nameof(ScoreText));
+            WriteRound(current.State);
+            WriteResult(current.State);
         }
 
         private void Notify(string property)

@@ -52,6 +52,8 @@ Use the `unity-cli` skill (Unity plugin, project-local). `unity status` first.
 | `unity command lunardeploy_project_setup` | `unity run --command lunardeploy_project_setup` |
 | `unity command lunardeploy_build_webgl --detach` + `unity job wait <id>` | — (batch can't open the project while the editor has it) |
 | `unity command lunardeploy_build_windows --detach` (target Windows first) | — |
+| `unity command lunardeploy_build_android --detach` (target Android first) | — |
+| `unity command lunardeploy_build_studio_intro` | rebuilds the studio logo into Game.unity |
 | `Tools/benchmark-windows.sh`: ECS vs classic GameObjects, 2 runs of the Windows build, one merged table (`--merge` re-merges) | same |
 | `Tools/publish-webgl.sh` (build → public Pages repo) | same |
 | `unity command capture_game_view` / `editor_play` | — |

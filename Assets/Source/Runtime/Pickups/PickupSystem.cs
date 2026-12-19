@@ -16,7 +16,8 @@ namespace LunarDeploy.Pickups
     /// Ages every pickup (flashing near the end, gone at zero) and applies the ones the player
     /// touches: health heals up to full, and past full starts a new life with what's left (lives
     /// are stacked health bars; the bar shows the top one), power raises the weapon level, and the
-    /// pickup's outline is stamped on the grid where it was taken. A handful of pickups at a
+    /// shield adds a level to the shield, and the pickup's outline is stamped on the grid where it
+    /// was taken. A handful of pickups at a
     /// time, so one single-threaded job. Runs before <see cref="CollisionSystem"/>, so a heal grabbed
     /// on the same step as a fatal hit lands first and saves the ship. Only runs while a pickup exists.
     /// </summary>
@@ -38,6 +39,7 @@ namespace LunarDeploy.Pickups
                 Health = SystemAPI.GetComponentLookup<Health>(),
                 Levels = SystemAPI.GetComponentLookup<WeaponLevel>(),
                 LevelStats = SystemAPI.GetBufferLookup<WeaponLevelStats>(true),
+                Shields = SystemAPI.GetComponentLookup<Shield>(),
                 Popups = SystemAPI.GetBufferLookup<ScorePopup>(),
                 Scars = SystemAPI.GetComponentLookup<DeathScar>(true),
                 ScarMarks = SystemAPI.GetBufferLookup<ScarMark>(),
@@ -74,6 +76,7 @@ namespace LunarDeploy.Pickups
             public ComponentLookup<Health> Health;
             public ComponentLookup<WeaponLevel> Levels;
             [ReadOnly] public BufferLookup<WeaponLevelStats> LevelStats;
+            public ComponentLookup<Shield> Shields;
             public BufferLookup<ScorePopup> Popups;
             [ReadOnly] public ComponentLookup<DeathScar> Scars;
             public BufferLookup<ScarMark> ScarMarks;
@@ -144,6 +147,15 @@ namespace LunarDeploy.Pickups
                     var raised = level.ValueRO.Level < top;
                     level.ValueRW.Level = math.min(top, level.ValueRO.Level + 1);
                     Post(position, level.ValueRO.Level, raised ? PopupKind.PowerUp : PopupKind.MaxPower);
+                    return;
+                }
+
+                // Reaching the top level is announced as such, as is any pickup taken there.
+                if (pickup.Kind == PickupKind.Shield && Shields.HasComponent(Player))
+                {
+                    var shield = Shields.GetRefRW(Player);
+                    ShieldMath.Gain(ref shield.ValueRW);
+                    Post(position, shield.ValueRO.Level, ShieldMath.AtTop(shield.ValueRO) ? PopupKind.MaxShield : PopupKind.ShieldUp);
                 }
             }
 

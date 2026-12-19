@@ -120,7 +120,9 @@ flowchart LR
 | Canvas scales with height, 540×960 reference | same HUD size inside the 9:16 column |
 | Canvas in Screen Space - Camera | it fills the camera's portrait viewport, and the game's Bloom lights it too |
 | Glow by brightness: `UIGlow` / `Orbitron SDF Glow` materials (×5 / ×3 HDR) | frames, bars and headings bloom like the ships; body text stays crisp. No per-colour materials |
+| Every panel and button frame runs capsules of light round its line (`UINeonRim` shader, fed by `NeonRim`): soft, about 110 units long, one per 420 units of line, at 120 units a second, adding the frame's own tint around the line so the bloom swells as they pass | the frames feel live; the same pace and spacing on a small tab as on a big panel |
 | Orbitron font (OFL) | geometric, matches the vector art |
+| Every word from a string table (`Assets/Settings/Localization/en.txt`), through the shared package `com.sharedkit.localization`; keys named in `LocalizationKeys`, each label tagged with where its text comes from | a language is a table, not a code change; tests fail on a word written in code or a label left untagged ([Localization](LOCALIZATION.md)) |
 | Blink via `CanvasRenderer.SetAlpha` | no canvas mesh rebuild per blink |
 
 ## Game flow
@@ -157,7 +159,7 @@ flowchart LR
 | A hit that doesn't kill reuses the event: `Explosion.Hit()`, fewer and slower sparks | one path for every burst; the target's own sparks, so a hit reads in the victim's colour |
 | `ExplosionSystem` is a scheduled job, outside the gameplay group, after the grid | reading events never stalls the main thread; it only consumes events, so running every step is safe |
 | Death scars: a dying enemy (shot or waved) posts a `ScarMark`; `GridScarSystem` maps its outline (traced vertex lines, `DeathScar` blob) into the grid's mesh space exactly as drawn that frame (the displaced triangle under each point, blended by barycentric weights) and paints it into a render texture in mesh space (16 texels a square, scrolling with the grid's wraps); the grid's triangle surface shows it through the mesh-space Bayer cells while a fade pass lowers it over 2/3 s (everything the shockwave touches is painted at 1.5 strength, so it lasts 1.5x). Enemy bullets it clears leave their ring, pickups it crosses are stamped once and stay collectible, and a collected pickup stamps its outline at the usual strength; bullet scars queue from the parallel clear job, and at most 512 marks land per step. Segments off the grid are skipped (the map repeats vertically, so a kill above the screen would alias onto a visible row). With no scar alive, the fade and the surface are skipped | a shape is glued to its patch of grid: it bends with later ripples and keeps the stretch it was mapped with; it dissolves cell by cell, and a new death repaints at full strength |
-| Showcase (`-showcase <folder>`, Windows player only): `ShowcaseDirector` stages a veteran's run (about 500,000 points, round 46): the spawner is frozen and `ShowcaseWaves` formations open calm (up to 6 alive, one every 1.8 s), surge 7.5 s into the take and refill to 16 after the shockwave, kills drop pickups often, and a steering autopilot holds the bottom, weaving through predicted bullet paths and darting up for pickups; camera shake is held low, and ends on a lost life's shockwave, capturing frames at a fixed 60 fps (`captureFramerate`) and the mix through `AudioRenderer`; `Tools/record-showcase.sh` encodes the 20 s MP4 | a filming rig, not gameplay: it writes simulation state directly (input, health, shield, score, spawner, drops, shake), the one exception to the UI's request-entity rule, and never runs in the editor or WebGL |
+| Showcase (`-showcase <folder>`, Windows player only): `ShowcaseDirector` stages a veteran's run (about 500,000 points, round 46): the spawner is frozen and `ShowcaseWaves` formations open calm (up to 6 alive, one every 1.8 s), surge 7.5 s into the take and refill to 16 after the shockwave, kills drop pickups often, and a steering autopilot holds the bottom, weaving through predicted bullet paths and darting up for pickups; camera shake is held low, and ends on a lost life's shockwave, capturing frames at a fixed 60 fps (`captureFramerate`) and the mix through `AudioRenderer` (`TakeCapture`); `Tools/record-showcase.sh` encodes the 20 s MP4. The worm take (`-wormshot <folder>`, `WormShotDirector`, `Tools/record-wormshot.sh`) films about 5 s the same way on a quiet board, rolling as the first of three worm holes opens, each opening where the take places it: the shielded ship lines up under the first worm, high up on the left, where no other worm is in the way, and shoots it down; the other two grow on through its burst, then the wave ends and they go back down; a stream of scouts down the far side keeps the ship firing until the last hole's bulge eases flat | a filming rig, not gameplay: it writes simulation state directly (input, health, shield, score, spawner, drops, shake), the one exception to the UI's request-entity rule, and never runs in the editor or WebGL |
 | Board-clearing shockwave on a lost life (from the wreck) and on continuing (from the ship): `ShockwaveSystem` grows one ring; enemies and enemy bullets it reaches are marked Dead, enemies burst in their own sparks, no score, no shake; the grid is shoved along the ring; `ShockwaveRenderSystem` draws the ring (one line mesh, fading) | the wave front is visible and is exactly what kills; chunks skip in one check while no wave runs |
 | Sparks carry their own velocity and run outside the gameplay group | a final death plays out over the result screen instead of freezing |
 | Sparks draw with `LunarDeploy/DitheredSprite`: pixels kept or dropped by a Bayer pattern that lives in the warped grid's space (one uniform tiling, 8 cells per grid square), looked up by inverting the warp per corner (`_GridWarpTex`, written by `GridRenderSystem`) and interpolated across the quad; the quads ride the displacement too; player sparks tinted the ship's cyan | smoke reads as painted on the rippling grid, bending and scrolling with it; see-through without blending order issues; falls back to screen-space cells without a grid |
@@ -174,10 +176,23 @@ flowchart LR
 | Music follows the player's flow (`MusicFlow`, pure): kills raise it, the weapon level floors it, hits knock it down, a lost life keeps a third, it drains when idle; volume follows it, the tempo edges up at the top, a hit dips the pitch, game over is a tape stop | one mixed track, so volume and playback rate are the levers (WebGL audio has no mixer effects or filters; its pitch is playback rate); pitch only for moments, so it never drifts out of tune |
 | Shockwave flanger: a second copy of the track at the music's level (started with `PlayScheduled`, in step to the sample), its delay swept from 0.3 to 10 ms by the ring's progress (a playback-rate change) with a decaying train of 4 swells riding it, like a ripple's rings, plus copies at 2x and 3x the delay (0.7, 0.49: a feedback loop's first echoes), fading over the ring's last quarter | WebGL audio has no effects, but a signal plus a slightly delayed copy is exactly a flanger; driven by the ring, the whoosh ripples out with the wave |
 | Enemies the shockwave destroys pop (`GameState.WaveKills`, at most every 70 ms) with the kill crunch lowered by the ring's progress (a stylised Doppler, to 0.7 at its reach) and 2 echoes 140 ms apart, each quieter and lower, on their own voices | the wave rolls away audibly and its explosions trail off; before, they were silent (no score, no popup) |
-| The track is its own Addressable (`Audio/Music`, default group), loaded after the round starts, looping | the start never waits on ~3 MB of music |
-| Start menu: the result dialog with the top 5, MUSIC and SFX sliders (saved in PlayerPrefs) and START | START is also the tap browsers need before audio plays; `-benchmark` skips it |
+| The track is its own Addressable (`Audio/Music`, default group), loaded after the round starts or as the options pop-up opens, played only in a round, looping | the start never waits on ~3 MB of music |
+| A press on any HUD button taps: `Tap.wav` (a soft sine tick at 1.6 kHz with its overtones, 45 ms, made by `Tools/audio/ui_sounds.py`) on the one-off voices, at half volume | every press answers; no square wave, so it is never heard as a shot; quiet and short, so it never covers the game, and the shots never cut it off |
+| A volume slider sounds the level it sets as it moves (`VolumePreview`, pure): SFX ticks the kill crunch at most every 0.12 s; MUSIC, when no track plays (the start menu, after a game over), plays the track at its mid-flow level, held 0.8 s after the slider last moved, then faded over 0.6 s. In a round the playing track follows the slider | the player hears the volume they set without leaving the menu; a drag is a patter, not a buzz |
+| The gun sounds only while the ship is the player's (`CueRules.Firing`): not while it flies itself home after START, though the touch that pressed START still holds fire | a press on START is a tap, not a shot |
+| Haptics follow the sound cues (`HapticCues`, over the shared Haptics package): a light tick per kill (a shockwave's cascade included), a click for a hit, a thud for a lost life and a game over, a swell for a pickup or a victory, a tick for a button; shots and bullets landing on enemies play none. A pulse weaker than one still running is dropped. The VIBRATION slider scales them all, 0 turning them off, and plays a hit's pulse at the new strength as it moves | the player feels what matters without a constant buzz; a lost life is never cut short by the kills around it |
+| Start menu: the result screen with the title panel, the top 5 and the big START button, the title, board and button equally spaced; the volumes (MUSIC, SFX), the haptics' intensity (VIBRATION, hidden where the device can't vibrate), all saved in PlayerPrefs, and the language are in the options pop-up behind the cog | START is also the tap browsers need before audio plays; `-benchmark` skips it |
+| The cog at the end of the top bar opens the options pop-up on every screen; during a round it is the pause (PAUSED, RESUME, QUIT TO MENU), Escape too | one button for the volumes, the language, the pause and the way out of a run, reachable by touch |
+| The pop-up's dim is an ordered dither (`UIDither` shader, a 4x4 Bayer pattern of opaque and clear pixels) whose density follows the fade | the neon look has no soft blends; the dim thickens in dots |
+| The result dialog (start menu, game over, victory) dims the same way: its dim is drawn with `UIDither` | the dim thickens and thins in dots, as the pop-up's does |
+| The pop-up's card, the result dialog's panels and buttons, and the language list's card open as a CRT screen powers on (`VerticalReveal`): a 2-unit line across the element's full width for 0.06 s, then growing to full height over 0.15 s, easing out; closing runs it back, collapsing to the line before it goes. Only the height scales, from the element's middle, so the layout around it stays put. MORE and LESS switch the scoreboard the same way: it collapses to its line (the title with it on MORE), the layout changes while it is a line, and it opens again at its new size | a screen switching on and off suits the neon look; each element opens where it stands, and a close cut short turns back from where it is; the board's switch happens while it is a line, so the jump of the layout never shows |
+| Behind the start menu the ship cruises (`ShipCruiseSystem`, while it is `Cruising`): it chases a point sweeping the lower playfield, and `GameplaySystemGroup` runs only the cruise, the trail and the grid while the phase is `Ready` | the menu shows the ship flying, not a still scene; nothing spawns or scores before START |
+| START flies the ship home to its spawn (the restart leaves a cruising ship where it is) and hands it over when it lands; until then the player's input neither moves it nor fires | the run starts from the usual place without a jump |
+| Pausing adds the `GamePause` singleton, which holds `GameplaySystemGroup` still as the end of a round does | one check freezes all of gameplay; nothing else reads it |
+| QUIT TO MENU, in the pause or under the result screen's big button, returns the game to its intro behind the start menu (`QuitSystem`), leaving a run in play unrecorded: every enemy dies as the shockwave kills (its scar and sparks, no shake), bullets and pickups go, the phase is `Ready`, and the ship, whole with its starting lives, cruises again from where it is; its speed warms up over 3 s and the grid gathers its menu speed and wake over 4 s; START begins a new run | quitting isn't a result; the board keeps only finished runs. The menu looks the same however it was reached, and the change eases in rather than cutting |
 | A bullet that hits an enemy without killing it bumps `GameState.EnemyHits`; the cues play a chip of the kill sound (its first 70 ms, pitched up, fast fade) quietly, at most every 60 ms, on the shared shot/kill voices | a hit sounds like a smaller kill, so the kill reads as its finish; the simulation stays audio-free |
 | Effects synthesized by a script (`Assets/Art/Audio`) | like the sprites: consistent, no licensing, tiny |
+| The shield's points ride the snapshot: a drop in play is a muffled hit (on the shared voices, at most every 60 ms), a drop to zero the break; a pickup or a restart raising or emptying it is silent | a hit the shield takes for the ship must not sound like one the ship takes |
 
 ## Pickups and weapon levels
 
@@ -188,6 +203,7 @@ flowchart LR
     Pickup --> Collect[PickupSystem: touches player?]
     Collect -->|Health| Heal[heal up to Max]
     Collect -->|Power| Level[(WeaponLevel.Level + 1)]
+    Collect -->|Shield| Shield[(Shield.Points + a level)]
     Life[PlayerLifeSystem: life lost] -->|Level - 1| Level
     Level --> Apply[WeaponLevelSystem: on change, copy level stats into Weapon]
 ```
@@ -196,12 +212,55 @@ flowchart LR
 |---|---|
 | Kill vs. cull by health | both set `Dead`; only a kill leaves health at or below zero, so enemies flying off never drop |
 | Per-enemy random stream (`hash(seed, entity)`); one small single-threaded job | rolls are independent of iteration order; the job is single-threaded because the power-drop cooldown is one shared gate. Unlike spawns, drops don't replay from a seed |
-| Health drops cap at `MaxHealthPickups` (3; 0 = no cap) on the board: a small job counts them first, and the drop job counts its own | healing can't pile up on a busy board |
+| Pickups of every kind cap at `MaxPickups` (3; 0 = no cap) on the board, worms' drops too: a small job counts them first (`CountPickupsJob`), and each dropper counts its own (`PickupsOnBoard.TryTake`). A full board refuses a power drop before its cooldown starts | pickups can't pile up on a busy board, and a refused power drop doesn't hold back the next |
 | Drop pity (`DropPity`): health chances rise by up to `HealthPity` (15%) of themselves with the health missing across every life; power chances by up to `PowerPity` (30%) with how far the gun trails a pace that expects max power after `PowerPaceRounds` (10) rounds; health keeps first claim on the roll | self-balancing: a struggling player gets more of what they lack, a strong one gets nothing extra. Power still waits out its cooldown, so its pity speeds the next upgrade only once the cooldown has passed |
+| Full pity: `FullTimeSystem` counts the seconds the gun has been at max power and the player at full health on every life; the longer either is held, the more of that pickup's chance goes to the other (`DropPity.FullShare`, rising evenly to `FullPity`, 50%, over `FullPitySeconds`, 60 s), and back to none once it isn't full | a pickup that can't help gives way to one that can, softly and growing with time; the cap (at most 90%) keeps some of each, so neither ever replaces the other |
 | Spawn scaling by power: each round rolls a multiplier in [1, cap], cap rising evenly from 1 (starting gun) to `MaxMultiplier` (3, max power); the round holds `EnemiesPerRound` x multiplier enemies, spread over the same ticks with a fractional carry (2.7x spawns 2, 3, 3, 2, ...), each drawing its own type and lane | a stronger gun meets a denser board; rolled so rounds vary, spread to the decimal so the scaling never jumps. At a cap of 1 nothing is drawn, so seeds replay as before |
 | Level stats copied only when the level changes | anything that sets `Weapon` directly (the benchmark) keeps its values |
 | Pickups reuse `Velocity`, `Dead`, `SpriteHidden` and the popup ring | falling, culling, flashing and "+1" / "POWER n" labels come for free |
 | Chances on `DropAuthoring`, levels on `WeaponAuthoring`, lifetime and fall speed on `PickupAuthoring` | tuned in the Inspector |
+
+## Shield
+
+The player's `Shield` is one pool of points. A shield pickup adds 10 to it (`PerLevel`, on
+`ShieldAuthoring`) and raises its level by one, up to 4, as many as the gun's upgrades. The level
+only sets the most the pool can hold, level × 10: what it would hold had it lost none. So two
+pickups make level 2, at most 20, though the pool may hold 17 if the first had lost 3 before the
+second came. Run dry, the shield is gone, level and all; it never drops a level while it holds
+points. As it goes, `ShieldBreakSystem` leaves its outline on the grid where the ship was, four
+times 0.07 s apart, each 1.35 times bigger than the last, so the loss spreads out from the ship. "SHIELD n" shows the new level; reaching the top level, or taking a pickup there, shows
+"MAX SHIELD". The enemies drop it at half their power chance (Scout 2.5%, Turret 6%,
+Gunship 12%), rolled after health and power.
+
+While it holds points, `CollisionSystem` meets it before the ship, inside its radius (0.65, the
+ship's hitbox is 0.12). An enemy bullet that reaches it costs a point. An enemy body that touches
+it trades with it (`ShieldMath.Exchange`): each side loses what the two hold in common, the shield
+points and the enemy as much health. A stronger shield kills the enemy, which scores and drops as
+if shot; a weaker one breaks and the enemy keeps the rest, and rams the ship if it reaches it. A
+worm's link trades with the whole worm. Each hit stamps the shield's outline on the grid, at most
+once every 0.12 s. A hit on it sounds muffled, a soft thump at most every 60 ms, as it does the
+ship no harm; its running dry has a sound of its own, the power-up's notes falling and breaking up
+over a crackle (`ShieldHit`, `ShieldBreak`, made by `Tools/audio/shield_sounds.py`).
+
+`ShieldRenderSystem` draws it as one quad on the ship, turning and leaning with it, in
+`LunarDeploy/Shield`: the ship's outline 0.26 of the ship out from it, worked out in the shader
+from the ship's polygon as a distance field. Each level makes the line thicker. A glitch runs over
+it (sliding slices, split colours, static, flicker, a rolling scanline) and flares for a moment
+after each hit. Inside the outline a faint, tight grid covers the ship, glitches running along a
+few of its rows. How far it covers says how much of its most the pool holds (`ShieldMath.Left`):
+a full pool covers all of it, and as the pool runs down the cover's inner edge draws back from the
+centre toward the outline, until at a tenth left (`_Bare`) only the outline remains, a sign the
+shield is about to go. Its colour stays blue until the pool runs low, then jumps through danger
+colours: amber at 30% left, orange at 20%, and a reddish orange at 10%, where only the outline is
+left. At each of those steps it also fades, an ordered dither
+keeping three pixels in four, then half, then about a third.
+
+| Choice | Why |
+|---|---|
+| Hits on it go through the hit queue as `HitKind.ShieldBullet` and `ShieldRam`, applied by the one job that applies every hit | a contact and the kill it makes score once, and the shield's points are only ever written there |
+| It works through the ship's i-frames | it is its own object; only the ship is a ghost |
+| Its outline comes from the ship's polygon, not a texture | the line's distance and thickness are shader values, and there is no art to keep in step with the ship |
+| Its scar is that outline as segments on `ShieldAuthoring`, worked out once from the same polygon | the grid's scars take segments, like every enemy's |
 
 ## Enemy body language
 
@@ -237,6 +296,7 @@ flowchart LR
 | Displacement and velocity in separate buffers | the spring job reads one and writes the other: no data races across threads |
 | Freezes when the round is over | the whole scene holds still behind the result dialog |
 | Scrolls down, and shifts rows on wrap | 1942's vertical flight; ripples ride the scroll instead of jumping |
+| Behind the start menu it scrolls faster (`GridCruise`), and the ship leaves a wake: the top gun's volley fired backward from its tail with no shots, each point pushing the grid as a bullet does, at a share of the top gun's push; START stops the volleys and eases the scroll back over the settle time while the wake fades | the ship reads as cruising fast; the wake is the shots' own ripple, so it looks like the game's; it fires only before the round, so the ship flying home never meets it |
 | One line mesh, vertex brightness from displacement, additive HDR shader | one draw call; ripples glow through Bloom; WebGL 2 safe |
 | Bullets nudge the four points around them (bilinear), in one Burst job | the grid ripples along bullet streams; a few operations per bullet, so tens of thousands stay under a millisecond |
 | Player bullets push `PlayerBulletGrowth`^weapon level harder, set once per chunk | every power-up visibly deepens the warp; no per-bullet cost |
@@ -307,7 +367,15 @@ flowchart LR
 
 | Choice | Why |
 |---|---|
-| Top 5, highest first; a tie ranks below the older score | fits the dialog; first to reach a score keeps it |
+| Top 20 kept, highest first; a tie ranks below the older score | first to reach a score keeps it |
+| The board panel shows the top 5; MORE hides the title and spreads the panel down to the button, a scrolling list of all 20 with a second line each (kills, time, the date the run ended); LESS folds it back | the screen stays uncluttered; the details are a tap away |
+| Entries saved before kills, time and date were kept load with none, and their details line leaves each out | an old board keeps working rather than showing zeros |
+| With an online board, two tabs over the board, WORLD and the player's country (its flag and code) when it has a board, opening on WORLD; without one (web, Windows) no tabs, and the board is the saved runs | one board per screen: the world's where there is one, the device's own where there isn't |
+| Online boards behind `ILeaderboardService` (sign-in, send, load a page), from the shared package `com.sharedkit.leaderboards`; `Scoreboard` (plain C#) drives the tabs, `HudView` draws them | the Play Games service plugs in without the HUD changing; the tab logic is unit-tested with a fake |
+| `NoLeaderboardService` until Play Games: a made-up board in the Editor and builds with checks (`LeaderboardSetup.SamplePage`), none in a release | the tabs can be seen and tried on any platform; a release shows only what is real |
+| Each recorded round's score goes to the world's board and the country's (`LeaderboardSubmitter`), kept as the best unsent per board (`PlayerPrefsUnsentScoreStore`) until the service has it | the service keeps each player's best; an offline round still counts once the player signs in |
+| Builds with checks send to a test board; bots never send | dev tools can inflate a score; a bot's runs aren't the player's |
+| The country from the SIM, else the network, else the locale (`DeviceCountry`); a board per country listed in `LeaderboardSettings` with its flag | Play Games can't split one board by country |
 | PlayerPrefs, not a file in `persistentDataPath` | IndexedDB on WebGL with no manual filesystem sync |
 | Plain C# with a PlayerPrefs key | ranking, persistence and corrupt-data rules unit-tested under their own key |
 | Corrupt or missing data → empty board + warning | a bad save never breaks the game |
@@ -358,7 +426,7 @@ sequenceDiagram
 | Async assets | `GameLoader`: subscene streaming + Addressables HUD |
 | Editor win conditions | `LevelRules` asset: kind, target and growth per win; any or all |
 | Blinking health bar | pink + blinking at ≤ 1/3 health |
-| High scores | `HighScores`: top 5, JSON in PlayerPrefs, shown on the result dialog |
+| High scores | `HighScores`: top 20, JSON in PlayerPrefs, the top 5 on the result screen and all with MORE |
 
 ## Rendering
 

@@ -1,6 +1,7 @@
 using System;
 using Unity.Collections;
 using Unity.Entities;
+using Unity.Mathematics;
 using UnityEngine;
 
 namespace LunarDeploy.Effects
@@ -14,6 +15,8 @@ namespace LunarDeploy.Effects
 
         [SerializeField, ColorUsage(false, true)] private Color color;
 
+        internal float4 Tint => (Vector4)color;
+
         internal ScarOutline(Vector4[] segments, Color color)
         {
             this.segments = segments;
@@ -22,9 +25,19 @@ namespace LunarDeploy.Effects
 
         internal void Bake(IBaker baker, Entity entity)
         {
+            var shape = BakeShape(baker);
+            if (shape.IsCreated)
+            {
+                baker.AddComponent(entity, new DeathScar { Shape = shape, Color = Tint });
+            }
+        }
+
+        /// <summary>The outline as a blob the baker keeps; not created when it has no segments.</summary>
+        internal BlobAssetReference<ScarShape> BakeShape(IBaker baker)
+        {
             if (segments == null || segments.Length == 0)
             {
-                return;
+                return default;
             }
 
             var builder = new BlobBuilder(Allocator.Temp);
@@ -38,7 +51,7 @@ namespace LunarDeploy.Effects
             var blob = builder.CreateBlobAssetReference<ScarShape>(Allocator.Persistent);
             builder.Dispose();
             baker.AddBlobAsset(ref blob, out _);
-            baker.AddComponent(entity, new DeathScar { Shape = blob, Color = (Vector4)color });
+            return blob;
         }
     }
 }

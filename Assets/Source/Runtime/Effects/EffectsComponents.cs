@@ -73,6 +73,8 @@ namespace LunarDeploy.Effects
         Heal,
         PowerUp,
         MaxPower,
+        ShieldUp,
+        MaxShield,
     }
 
     /// <summary>

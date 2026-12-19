@@ -52,8 +52,19 @@ namespace LunarDeploy.Player
             return math.mul(quaternion.RotateZ(-lean * movement.LeanTilt), quaternion.RotateY(lean * movement.LeanRoll));
         }
 
+        /// <summary>Moves the ship to <paramref name="position"/>, leaning it by how fast it went sideways (so walls and focus mode soften the lean).</summary>
+        internal static void Steer(ref LocalTransform transform, ref PlayerMovement movement, float2 position, float deltaTime)
+        {
+            var fullSpeed = movement.Speed * deltaTime;
+            var sideways = fullSpeed > 0f ? math.clamp((position.x - transform.Position.x) / fullSpeed, -1f, 1f) : 0f;
+            movement.Lean = math.lerp(sideways, movement.Lean, math.exp(-movement.LeanSharpness * deltaTime));
+            transform.Position.xy = position;
+            transform.Rotation = LeanRotation(movement.Lean, movement);
+        }
+
         [BurstCompile]
         [WithAll(typeof(PlayerTag))]
+        [WithNone(typeof(Cruising))]
         private partial struct MoveJob : IJobEntity
         {
             public PlayerInput Input;
@@ -73,14 +84,7 @@ namespace LunarDeploy.Player
                 position = Input.HasTarget && !keyboard
                     ? StepToward(position, math.clamp(Input.Target, -limit, limit), step)
                     : position + KeyboardDirection(Input.Move) * step;
-                position = math.clamp(position, -limit, limit);
-
-                // Lean by how fast the ship actually moved sideways, so walls and focus mode soften it.
-                var fullSpeed = movement.Speed * DeltaTime;
-                var sideways = fullSpeed > 0f ? math.clamp((position.x - transform.Position.x) / fullSpeed, -1f, 1f) : 0f;
-                movement.Lean = math.lerp(sideways, movement.Lean, math.exp(-movement.LeanSharpness * DeltaTime));
-                transform.Position.xy = position;
-                transform.Rotation = LeanRotation(movement.Lean, movement);
+                Steer(ref transform, ref movement, math.clamp(position, -limit, limit), DeltaTime);
             }
 
             // Clamp rather than normalize, so diagonals aren't faster but analog input still scales.
