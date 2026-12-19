@@ -51,5 +51,10 @@ namespace LunarDeploy.Weapons
         {
             return count <= 1 ? 0f : (index / (float)(count - 1) - 0.5f) * spreadRadians;
         }
+
+        internal static float2 ShotVelocity(in Emitter emitter, int index, int count, float2 aim)
+        {
+            return Direction(emitter.Pattern, index, count, emitter.SpreadRadians, emitter.VolleyAngle, aim) * emitter.BulletSpeed;
+        }
     }
 }

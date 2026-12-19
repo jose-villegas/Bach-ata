@@ -1,5 +1,6 @@
 using LunarDeploy.Combat;
 using LunarDeploy.Rendering;
+using LunarDeploy.Weapons;
 using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
@@ -12,6 +13,12 @@ namespace LunarDeploy.Player
         [SerializeField] private float speed = 9f;
         [SerializeField] private float focusSpeed = 3.5f;
         [SerializeField] private float boundsMargin = 0.5f;
+
+        [Header("Enemy volley guard")]
+        [Tooltip("Seconds to protect a straight dodge. Zero disables the guard.")]
+        [SerializeField, Min(0f)] private float dodgeHorizon = 0.4f;
+        [SerializeField, Min(0f)] private float reactionSeconds = 0.15f;
+        [SerializeField, Min(0f)] private float dodgeClearance = 0.05f;
 
         [Header("Lean")]
         [Tooltip("Bank at full sideways speed: roll around the ship's own axis, degrees.")]
@@ -46,6 +53,12 @@ namespace LunarDeploy.Player
                     LeanRoll = math.radians(authoring.leanRollDegrees),
                     LeanTilt = math.radians(authoring.leanTiltDegrees),
                     LeanSharpness = authoring.leanSharpness,
+                });
+                AddComponent(entity, new VolleyGuard
+                {
+                    Horizon = authoring.dodgeHorizon,
+                    Reaction = authoring.reactionSeconds,
+                    Clearance = authoring.dodgeClearance,
                 });
                 AddComponent(entity, new Invulnerability
                 {

@@ -15,5 +15,16 @@ Open [DodgeExperiment.html](DodgeExperiment.html) locally. Set B to 30° and mov
 - Shooter positions: 1.6–3.5 units away, uniformly sampled angle from 0° to 90° and uniform distance. Half Scout, quarter Turret, quarter Gunship in expectation. First volleys only, no enemy bodies.
 - Ship: wait 150 ms, predict through 400 ms, reserve 0.05 units beyond the combined radii. Seven inputs fit at the corner.
 - Baseline: **43/512** formations lost all sampled dodges after two volleys; **371/512** after eight.
+- With the guard: **512/512** retained a sampled dodge. **3,430/4,096** volleys fired (83.7%). The test replays accepted shots and checks that their surviving inputs match the guard.
 
 These are deliberately crowded snapshots. They measure overlap under controlled conditions. Live frequencies depend on entry lanes, kills, aim, movement and timing.
+
+## In the game
+
+`PlayerAuthoring` → **Enemy volley guard** sets the horizon (0.4 s, zero disables), reaction delay (0.15 s) and extra clearance (0.05 units). Stress and benchmark arenas bypass the guard.
+
+1. After player movement, gather on-screen guns due this step. Predict existing bullets and enemy bodies one step forward to match the instant new shots appear.
+2. Remove sampled inputs they threaten. If none remain, fire normally: the guard cannot establish that the new shots took away a dodge.
+3. Consider each due volley in ECS query order. Keep it if a sampled dodge survives it and every previously accepted volley. Otherwise skip that firing interval, with no firing pulse or pattern rotation.
+
+The check assumes the ship can stop now. It cannot guarantee survival across successive decisions, newly entering enemies, or unseen future fire. It never steers the player, changes drops or removes a shot already in flight.
