@@ -1,24 +1,32 @@
 using System.Collections.Generic;
-using System.Globalization;
 using System.Text;
+using LunarDeploy.Presentation.Localization;
 using LunarDeploy.Rules;
 using LunarDeploy.Simulation;
+using Shared.Localization;
 using Unity.Entities;
 
 namespace LunarDeploy.Presentation.Hud
 {
     /// <summary>
-    /// Turns the baked win conditions into the HUD objective line, e.g. "ROUNDS 2/5  or  SCORE 1,200/25,000".
-    /// Rebuilds only when the whole-number progress changes, so it allocates at most once per second
-    /// for a timer and otherwise only on real progress.
+    /// Turns the baked win conditions into the HUD objective line, e.g. "ROUNDS 2/5  or  SCORE 1,200/25,000",
+    /// each goal from its template in the player's language. Rebuilds only when the whole-number progress or the
+    /// language changes, so it allocates at most once per second for a timer and otherwise only on real progress.
     /// </summary>
     public sealed class ObjectiveFormatter
     {
+        private readonly ILocalizer localizer;
         private readonly StringBuilder builder = new();
         private readonly List<int> lastProgress = new();
         private WinMode lastMode;
         private int lastWins;
+        private Language lastLanguage;
         private string text;
+
+        public ObjectiveFormatter(ILocalizer localizer)
+        {
+            this.localizer = localizer;
+        }
 
         public string Format(WinMode mode, DynamicBuffer<WinConditionElement> conditions, in GameState state)
         {
@@ -29,21 +37,24 @@ namespace LunarDeploy.Presentation.Hud
 
             lastMode = mode;
             lastWins = state.Wins;
+            lastLanguage = localizer.Language;
             lastProgress.Clear();
             for (var i = 0; i < conditions.Length; i++)
             {
                 lastProgress.Add((int)WinConditions.Progress(conditions[i].Kind, state));
             }
 
+            // The table trims a value's ends, so the gap around the joiner is the code's.
+            var joiner = "  " + localizer.Get(mode == WinMode.Any ? LocalizationKeys.Objective.Any : LocalizationKeys.Objective.All) + "  ";
             builder.Clear();
             for (var i = 0; i < conditions.Length; i++)
             {
                 if (i > 0)
                 {
-                    builder.Append(mode == WinMode.Any ? "  or  " : "  +  ");
+                    builder.Append(joiner);
                 }
 
-                Append(conditions[i], state);
+                builder.Append(Goal(conditions[i], state));
             }
 
             text = builder.ToString();
@@ -53,7 +64,7 @@ namespace LunarDeploy.Presentation.Hud
         // Exact comparison of the displayed (whole-number) progress; no hashing.
         private bool Changed(WinMode mode, DynamicBuffer<WinConditionElement> conditions, in GameState state)
         {
-            if (mode != lastMode || conditions.Length != lastProgress.Count || state.Wins != lastWins)
+            if (mode != lastMode || conditions.Length != lastProgress.Count || state.Wins != lastWins || localizer.Language != lastLanguage)
             {
                 return true;
             }
@@ -69,24 +80,21 @@ namespace LunarDeploy.Presentation.Hud
             return false;
         }
 
-        private void Append(in WinConditionElement condition, in GameState state)
+        private string Goal(in WinConditionElement condition, in GameState state)
         {
             var progress = (int)WinConditions.Progress(condition.Kind, state);
             var target = (int)WinConditions.TargetFor(condition, state.Wins);
             switch (condition.Kind)
             {
                 case WinConditionKind.SurviveSeconds:
-                    builder.Append("SURVIVE ").Append(HudModel.FormatTime(progress)).Append('/').Append(HudModel.FormatTime(target));
-                    break;
+                    return localizer.Format(LocalizationKeys.Objective.Survive, LocalizationArgs.Progress, HudModel.FormatTime(progress),
+                        LocalizationArgs.Target, HudModel.FormatTime(target));
                 case WinConditionKind.ReachScore:
-                    builder.Append("SCORE ").Append(HudModel.FormatNumber(progress)).Append('/').Append(HudModel.FormatNumber(target));
-                    break;
+                    return localizer.Format(LocalizationKeys.Objective.Score, LocalizationArgs.Progress, progress, LocalizationArgs.Target, target);
                 case WinConditionKind.DestroyEnemies:
-                    builder.Append("KILLS ").Append(progress.ToString(CultureInfo.InvariantCulture)).Append('/').Append(target.ToString(CultureInfo.InvariantCulture));
-                    break;
+                    return localizer.Format(LocalizationKeys.Objective.Kills, LocalizationArgs.Progress, progress, LocalizationArgs.Target, target);
                 default:
-                    builder.Append("ROUNDS ").Append(progress.ToString(CultureInfo.InvariantCulture)).Append('/').Append(target.ToString(CultureInfo.InvariantCulture));
-                    break;
+                    return localizer.Format(LocalizationKeys.Objective.Rounds, LocalizationArgs.Progress, progress, LocalizationArgs.Target, target);
             }
         }
     }

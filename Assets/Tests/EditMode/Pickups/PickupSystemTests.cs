@@ -38,6 +38,8 @@ namespace LunarDeploy.Tests.Pickups
             levels.Add(new WeaponLevelStats { Count = 2 });
             levels.Add(new WeaponLevelStats { Count = 3 });
 
+            entityManager.AddComponentData(player, new Shield { PerLevel = 50, Levels = 2 });
+
             effects = entityManager.CreateEntity(typeof(ScreenShake));
             entityManager.AddBuffer<ScorePopup>(effects);
         }
@@ -74,6 +76,43 @@ namespace LunarDeploy.Tests.Pickups
             Assert.That(entityManager.GetComponentData<WeaponLevel>(player).Level, Is.EqualTo(1), "only two levels");
             var popups = entityManager.GetBuffer<ScorePopup>(effects);
             Assert.That(popups[popups.Length - 1].Kind, Is.EqualTo(PopupKind.MaxPower));
+        }
+
+        [Test]
+        public void Update_TouchingShield_AddsALevel_AndSaysMaxOnReachingTheTop()
+        {
+            CreatePickup(PickupKind.Shield, amount: 1, position: float2.zero);
+            Step();
+            Assert.That(entityManager.GetComponentData<Shield>(player).Points, Is.EqualTo(50));
+            var popups = entityManager.GetBuffer<ScorePopup>(effects);
+            Assert.That(popups[0].Kind, Is.EqualTo(PopupKind.ShieldUp));
+            Assert.That(popups[0].Value, Is.EqualTo(1), "SHIELD 1, the new level");
+
+            CreatePickup(PickupKind.Shield, amount: 1, position: float2.zero);
+            Step();
+            CreatePickup(PickupKind.Shield, amount: 1, position: float2.zero);
+            Step();
+
+            Assert.That(entityManager.GetComponentData<Shield>(player).Level, Is.EqualTo(2), "two levels at most");
+            Assert.That(entityManager.GetComponentData<Shield>(player).Points, Is.EqualTo(100), "and as many points as they hold");
+            popups = entityManager.GetBuffer<ScorePopup>(effects);
+            Assert.That(popups[1].Kind, Is.EqualTo(PopupKind.MaxShield), "reaching the top");
+            Assert.That(popups[2].Kind, Is.EqualTo(PopupKind.MaxShield), "taken at the top");
+        }
+
+        [Test]
+        public void Update_TouchingShield_AddsToWhatIsLeft()
+        {
+            entityManager.SetComponentData(player, new Shield { Points = 33, Level = 1, PerLevel = 50, Levels = 2 });
+            CreatePickup(PickupKind.Shield, amount: 1, position: float2.zero);
+
+            Step();
+
+            var shield = entityManager.GetComponentData<Shield>(player);
+            Assert.That(shield.Points, Is.EqualTo(83));
+            Assert.That(shield.Level, Is.EqualTo(2));
+            var popups = entityManager.GetBuffer<ScorePopup>(effects);
+            Assert.That(popups[popups.Length - 1].Kind, Is.EqualTo(PopupKind.MaxShield), "the top level, though not full");
         }
 
         [Test]

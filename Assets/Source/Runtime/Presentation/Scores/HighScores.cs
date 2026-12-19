@@ -1,16 +1,23 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace LunarDeploy.Presentation.Scores
 {
-    /// <summary>One finished round on the board.</summary>
+    /// <summary>
+    /// One finished run on the board. Kills, time and date came later: an entry saved before them
+    /// loads with 0, 0 and no date.
+    /// </summary>
     [Serializable]
     public struct HighScoreEntry
     {
         [SerializeField] private int score;
         [SerializeField] private int rounds;
         [SerializeField] private bool victory;
+        [SerializeField] private int kills;
+        [SerializeField] private int seconds;
+        [SerializeField] private string date;
 
         public int Score => score;
 
@@ -19,11 +26,22 @@ namespace LunarDeploy.Presentation.Scores
 
         public bool Victory => victory;
 
-        public HighScoreEntry(int score, int rounds, bool victory)
+        public int Kills => kills;
+
+        /// <summary>Seconds the run lasted.</summary>
+        public int Seconds => seconds;
+
+        /// <summary>The day the run ended, yyyy-MM-dd, or empty.</summary>
+        public string Date => date ?? string.Empty;
+
+        public HighScoreEntry(int score, int rounds, bool victory, int kills = 0, int seconds = 0, string date = null)
         {
             this.score = score;
             this.rounds = rounds;
             this.victory = victory;
+            this.kills = kills;
+            this.seconds = seconds;
+            this.date = date;
         }
     }
 
@@ -35,7 +53,7 @@ namespace LunarDeploy.Presentation.Scores
     public sealed class HighScores
     {
         public const int NotRanked = -1;
-        public const int Capacity = 5;
+        public const int Capacity = 20;
         public const string PlayerPrefsKey = "HighScores";
 
         private readonly string key;
@@ -92,7 +110,8 @@ namespace LunarDeploy.Presentation.Scores
         public int Replace(in HighScoreEntry previous, in HighScoreEntry entry)
         {
             var old = previous;
-            var index = entries.FindIndex(existing => existing.Score == old.Score && existing.Rounds == old.Rounds && existing.Victory == old.Victory);
+            var index = entries.FindLastIndex(existing => existing.Score == old.Score && existing.Rounds == old.Rounds &&
+                existing.Victory == old.Victory && existing.Kills == old.Kills && existing.Seconds == old.Seconds && existing.Date == old.Date);
             if (index >= 0)
             {
                 entries.RemoveAt(index);
@@ -133,12 +152,8 @@ namespace LunarDeploy.Presentation.Scores
             }
 
             Wins = Mathf.Max(0, board.wins);
-            entries.AddRange(board.entries);
-            entries.Sort((a, b) => b.Score.CompareTo(a.Score));
-            if (entries.Count > Capacity)
-            {
-                entries.RemoveRange(Capacity, entries.Count - Capacity);
-            }
+            // Stable ordering keeps the first run to reach a tied score ahead after reload.
+            entries.AddRange(board.entries.OrderByDescending(entry => entry.Score).Take(Capacity));
         }
 
         // JsonUtility cannot serialize a bare array or list; it needs a wrapper object.

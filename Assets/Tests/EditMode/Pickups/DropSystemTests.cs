@@ -25,7 +25,7 @@ namespace LunarDeploy.Tests.Pickups
             world.CreateSystem<EndFixedStepSimulationEntityCommandBufferSystem>();
             system = world.CreateSystem<DropSystem>();
             entityManager.CreateSingleton(new GameState());
-            entityManager.CreateSingleton(new WinRules { PowerDropCooldown = 20f, MaxHealthPickups = 3 });
+            entityManager.CreateSingleton(new WinRules { PowerDropCooldown = 20f, MaxPickups = 3 });
 
             healthPrefab = CreatePrefab(PickupKind.Health);
             powerPrefab = CreatePrefab(PickupKind.Power);
@@ -40,9 +40,10 @@ namespace LunarDeploy.Tests.Pickups
         [TestCase(0.05f, PickupKind.Health)]
         [TestCase(0.1f, PickupKind.Power, TestName = "Pick_RollAtTheHealthChance_IsPower")]
         [TestCase(0.15f, PickupKind.Power)]
+        [TestCase(0.25f, PickupKind.Shield)]
         public void Pick_RollBelowEachChance_PicksThatPickup(float roll, PickupKind expected)
         {
-            var drop = new Drop { HealthPrefab = healthPrefab, HealthChance = 0.1f, PowerPrefab = powerPrefab, PowerChance = 0.1f };
+            var drop = new Drop { HealthPrefab = healthPrefab, HealthChance = 0.1f, PowerPrefab = powerPrefab, PowerChance = 0.1f, ShieldPrefab = CreatePrefab(PickupKind.Shield), ShieldChance = 0.1f };
 
             var picked = DropSystem.Pick(drop, roll);
 
@@ -97,11 +98,11 @@ namespace LunarDeploy.Tests.Pickups
         }
 
         [Test]
-        public void Update_ThreeHealthPickupsOnTheBoard_NoMoreDrop()
+        public void Update_ThreePickupsOfAnyKindOnTheBoard_NoMoreDrop()
         {
-            for (var i = 0; i < 3; i++)
+            foreach (var prefab in new[] { healthPrefab, powerPrefab, CreatePrefab(PickupKind.Shield) })
             {
-                var onBoard = entityManager.Instantiate(healthPrefab);
+                var onBoard = entityManager.Instantiate(prefab);
                 entityManager.AddComponent<Dead>(onBoard);
                 entityManager.SetComponentEnabled<Dead>(onBoard, false);
             }
@@ -112,6 +113,26 @@ namespace LunarDeploy.Tests.Pickups
 
             using var query = entityManager.CreateEntityQuery(typeof(Pickup), typeof(LocalTransform));
             Assert.That(query.CalculateEntityCount(), Is.EqualTo(3));
+        }
+
+        [Test]
+        public void Update_BoardFull_APowerDropIsRefused_WithoutStartingItsCooldown()
+        {
+            for (var i = 0; i < 3; i++)
+            {
+                var onBoard = entityManager.Instantiate(healthPrefab);
+                entityManager.AddComponent<Dead>(onBoard);
+                entityManager.SetComponentEnabled<Dead>(onBoard, false);
+            }
+
+            CreateEnemy(new float2(0f, 0f), health: 0, healthChance: 0f, powerChance: 1f);
+
+            Step();
+
+            using var query = entityManager.CreateEntityQuery(typeof(Pickup), typeof(LocalTransform));
+            Assert.That(query.CalculateEntityCount(), Is.EqualTo(3));
+            using var state = entityManager.CreateEntityQuery(typeof(GameState));
+            Assert.That(state.GetSingleton<GameState>().NextPowerDropAt, Is.Zero, "the next power drop isn't held back by one that never came");
         }
 
         [Test]
@@ -134,7 +155,7 @@ namespace LunarDeploy.Tests.Pickups
         }
 
         [Test]
-        public void Update_NoHealthCapSet_HealthStillDrops()
+        public void Update_NoCapSet_PickupsStillDrop()
         {
             using (var rules = entityManager.CreateEntityQuery(typeof(WinRules)))
             {
@@ -182,6 +203,38 @@ namespace LunarDeploy.Tests.Pickups
 
             using var query = entityManager.CreateEntityQuery(typeof(Pickup), typeof(LocalTransform));
             Assert.That(query.CalculateEntityCount(), Is.EqualTo(20));
+        }
+
+        [Test]
+        public void Update_AtMaxPowerAWhile_SomeButNotAllPowerDropsAreHearts()
+        {
+            using (var rules = entityManager.CreateEntityQuery(typeof(WinRules)))
+            {
+                rules.SetSingleton(new WinRules { FullPity = 0.5f, FullPitySeconds = 60f });
+            }
+
+            using (var state = entityManager.CreateEntityQuery(typeof(GameState)))
+            {
+                state.SetSingleton(new GameState { FullPowerSeconds = 120f });
+            }
+
+            for (var i = 0; i < 40; i++)
+            {
+                CreateEnemy(new float2(i, 0f), health: 0, healthChance: 0f, powerChance: 1f);
+            }
+
+            Step();
+
+            // Half of each power chance goes to hearts: about 20 of 40, and never all of one.
+            using var query = entityManager.CreateEntityQuery(typeof(Pickup), typeof(LocalTransform));
+            var hearts = 0;
+            foreach (var pickup in query.ToComponentDataArray<Pickup>(Unity.Collections.Allocator.Temp))
+            {
+                hearts += pickup.Kind == PickupKind.Health ? 1 : 0;
+            }
+
+            Assert.That(query.CalculateEntityCount(), Is.EqualTo(40));
+            Assert.That(hearts, Is.InRange(8, 32));
         }
 
         private Entity CreatePrefab(PickupKind kind)

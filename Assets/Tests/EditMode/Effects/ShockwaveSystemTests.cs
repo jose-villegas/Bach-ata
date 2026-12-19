@@ -208,6 +208,19 @@ namespace LunarDeploy.Tests.Effects
             Assert.That(entityManager.IsComponentEnabled<Dead>(enemy), Is.False);
         }
 
+        [Test]
+        public void Update_TheRingReachesAWormLink_ItSurvives()
+        {
+            // A lost life closing holes for free would make losing a life a way to clear worms.
+            var link = Enemy(new float2(0.5f, 0f));
+            entityManager.AddComponentData(link, new HealthOwner { Value = entityManager.CreateEntity() });
+            entityManager.SetComponentData(effects, Shockwave.At(float2.zero));
+
+            Tick();
+
+            Assert.That(entityManager.IsComponentEnabled<Dead>(link), Is.False);
+        }
+
         private Entity Enemy(float2 position)
         {
             var enemy = entityManager.CreateEntity(typeof(EnemyTag), typeof(Dead), typeof(LocalTransform), typeof(Explosion));

@@ -3,15 +3,21 @@
     "rootNamespace": "LunarDeploy.Tests",
     "references": [
         "LunarDeploy.Runtime",
+        "LunarDeploy.Editor",
         "Unity.Collections",
         "Unity.Entities",
         "Unity.InputSystem",
         "Unity.InputSystem.TestFramework",
         "Unity.Mathematics",
         "Unity.Scenes",
+        "Unity.TextMeshPro",
         "Unity.Transforms",
         "UnityEditor.TestRunner",
-        "UnityEngine.TestRunner"
+        "UnityEngine.TestRunner",
+        "UnityEngine.UI",
+        "Shared.Haptics",
+        "Shared.Leaderboards",
+        "Shared.Localization"
     ],
     "includePlatforms": [
         "Editor"

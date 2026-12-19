@@ -149,3 +149,5 @@ MonoBehaviour:
   healthChance: 0.12
   powerPickup: {fileID: 1791655477646417515, guid: 7bf7197b68348a341acedf84eccf5543, type: 3}
   powerChance: 0.12
+  shieldPickup: {fileID: 1791655477646417515, guid: 03e6a52392344216b5d6a1cc9b1bb9f5, type: 3}
+  shieldChance: 0.06

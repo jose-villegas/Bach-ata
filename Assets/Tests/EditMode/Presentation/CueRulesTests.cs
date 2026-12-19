@@ -126,6 +126,48 @@ namespace LunarDeploy.Tests.Presentation
             return popups;
         }
 
+        [Test]
+        public void Changes_ShieldLosesPoints_IsAMuffledHit_NotAShipHit()
+        {
+            var before = Playing(lives: 3, health: 3);
+            before.ShieldPoints = 40;
+            var after = before;
+            after.ShieldPoints = 39;
+
+            CueRules.Changes(before, after, cues);
+
+            Assert.That(cues, Is.EqualTo(new[] { SoundCue.ShieldHit }));
+        }
+
+        [Test]
+        public void Changes_ShieldRunsDry_IsTheBreak()
+        {
+            var before = Playing(lives: 3, health: 3);
+            before.ShieldPoints = 5;
+            var after = before;
+            after.ShieldPoints = 0;
+
+            CueRules.Changes(before, after, cues);
+
+            Assert.That(cues, Is.EqualTo(new[] { SoundCue.ShieldBreak }));
+        }
+
+        [Test]
+        public void Changes_ShieldPickedUp_OrEmptiedByARestart_IsSilent()
+        {
+            var before = Playing(lives: 3, health: 3);
+            var after = before;
+            after.ShieldPoints = 20;
+            CueRules.Changes(before, after, cues);
+
+            var over = after;
+            over.Phase = GamePhase.GameOver;
+            var restarted = Playing(lives: 3, health: 3);
+            CueRules.Changes(over, restarted, cues);
+
+            Assert.That(cues, Is.Empty);
+        }
+
         private static CueRules.Snapshot Playing(int lives, int health)
         {
             return new CueRules.Snapshot { Phase = GamePhase.Playing, Lives = lives, Health = health };
@@ -160,6 +202,15 @@ namespace LunarDeploy.Tests.Presentation
             Assert.That(CueRules.DopplerPitch(0f, 0.7f), Is.EqualTo(1f));
             Assert.That(CueRules.DopplerPitch(0.5f, 0.7f), Is.EqualTo(0.85f).Within(1e-5f));
             Assert.That(CueRules.DopplerPitch(1f, 0.7f), Is.EqualTo(0.7f).Within(1e-5f));
+        }
+
+        [Test]
+        public void Firing_SoundsOnlyWhenTheShipIsThePlayers()
+        {
+            Assert.That(CueRules.Firing(true, true, false), Is.True);
+            Assert.That(CueRules.Firing(true, true, true), Is.False, "the touch that pressed START, the ship flying home");
+            Assert.That(CueRules.Firing(false, true, false), Is.False, "behind the menu");
+            Assert.That(CueRules.Firing(true, false, false), Is.False);
         }
     }
 }

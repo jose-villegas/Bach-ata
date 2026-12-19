@@ -90,6 +90,17 @@ namespace LunarDeploy.Tests.Weapons
         }
 
         [Test]
+        public void VisibleWormLinks_RestrictRoutesWithoutVelocity()
+        {
+            Formation(30f);
+            var link = manager.CreateEntity(typeof(EnemyTag), typeof(Dead), typeof(LocalTransform), typeof(CircleCollider), typeof(LunarDeploy.Worms.WormLink));
+            manager.SetComponentEnabled<Dead>(link, false);
+            manager.SetComponentData(link, At(Corner + new float2(1.5f, 0f)));
+            manager.SetComponentData(link, new CircleCollider { Radius = 0.2f });
+            Assert.That(Tick(), Is.LessThan(12));
+        }
+
+        [Test]
         public void HeldVolley_SpendsIntervalWithoutPulseOrRotation()
         {
             var scout = Scout(45f, 0.8f);

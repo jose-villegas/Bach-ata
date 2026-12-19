@@ -78,6 +78,9 @@ namespace LunarDeploy.Player
                     Events[Effects].Add(new ExplosionEvent { Position = transform.Position.xy, Explosion = Explosions[entity] });
                 }
 
+                gameState.ValueRW.LifeLosses++;
+                gameState.ValueRW.LastLossPosition = transform.Position.xy;
+                gameState.ValueRW.LastLossSeconds = gameState.ValueRO.ElapsedSeconds;
                 gameState.ValueRW.Lives--;
                 if (Levels.HasComponent(entity))
                 {

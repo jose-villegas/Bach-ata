@@ -56,6 +56,19 @@ namespace LunarDeploy.Effects
         [SerializeField, Min(0f)] private float wakeRadius = 1.4f;
         [SerializeField, Min(0f)] private float wakeStrength = 12f;
 
+        [Header("Behind the start menu")]
+        [Tooltip("Scroll speed while the menu is up: the ship cruising fast over the grid.")]
+        [SerializeField, Min(0f)] private float cruiseScrollSpeed = 8f;
+
+        [Tooltip("The ship's wake behind the menu, as a share of the push the top gun's shots give the grid.")]
+        [SerializeField, Range(0f, 1f)] private float cruiseWakeStrength = 0.35f;
+
+        [Tooltip("Seconds after the round starts for the scroll to ease to its gameplay speed and the ship's cruise wake to fade.")]
+        [SerializeField, Min(0.01f)] private float settleSeconds = 1.5f;
+
+        [Tooltip("Seconds after QUIT TO MENU for the scroll to gather its menu speed again and the wake to grow back.")]
+        [SerializeField, Min(0.01f)] private float riseSeconds = 4f;
+
         private class Baker : Baker<GridAuthoring>
         {
             public override void Bake(GridAuthoring authoring)
@@ -87,6 +100,16 @@ namespace LunarDeploy.Effects
                     BulletStrength = authoring.bulletStrength,
                     PlayerBulletGrowth = authoring.playerBulletGrowthPerLevel,
                 });
+                AddComponent(entity, new GridCruise
+                {
+                    ScrollSpeed = authoring.cruiseScrollSpeed,
+                    WakeStrength = authoring.cruiseWakeStrength,
+                    SettleSeconds = authoring.settleSeconds,
+                    RiseSeconds = authoring.riseSeconds,
+                    Blend = 1f,
+                });
+                AddComponent<GridWakeClock>(entity);
+                AddBuffer<GridWake>(entity);
                 AddComponent(entity, new GridMaterial { Value = authoring.material });
                 if (authoring.scarSurfaceMaterial != null && authoring.scarPaintMaterial != null)
                 {

@@ -18,8 +18,11 @@ namespace LunarDeploy.Presentation.Audio
     /// (kills, heals, power), the round state (hits, lost lives, results) and the fire input. Reads
     /// only, like the HUD. Shots and kills share a small round-robin pool; the one-off cues (hit, lost
     /// life, pickups, results) have their own voices, so a busy wave never cuts them off. A little
-    /// pitch jitter keeps repeats from sounding identical. M toggles mute.
-    /// The music loads after the round starts (its own bundle, so it never delays the start), loops,
+    /// pitch jitter keeps repeats from sounding identical. A press on any button taps
+    /// (<see cref="PlayTap"/>), and a volume slider sounds the level it sets (<see cref="VolumePreview"/>).
+    /// M toggles mute.
+    /// The music loads after the round starts or as the options pop-up opens (its own bundle, so it never
+    /// delays the start); only a round plays it. It loops
     /// and follows the player's flow through <see cref="MusicFlow"/>; a shockwave flanges it until
     /// the ring leaves the board. Music and effect volumes are player settings, saved in PlayerPrefs.
     /// </summary>
@@ -40,6 +43,14 @@ namespace LunarDeploy.Presentation.Audio
         [Tooltip("A bullet landing on an enemy that survives: keep it quiet, it plays constantly.")]
         [SerializeField] private Sound enemyHit;
 
+        [Tooltip("A hit the shield takes: muffled, as it does no damage.")]
+        [SerializeField] private Sound shieldHit;
+
+        [SerializeField] private Sound shieldBreak;
+
+        [Tooltip("A press on any button.")]
+        [SerializeField] private Sound tap;
+
         [Tooltip("Round-robin voices for shots and kills.")]
         [SerializeField, Min(1)] private int effectVoices = 6;
 
@@ -55,6 +66,9 @@ namespace LunarDeploy.Presentation.Audio
         [Tooltip("Seconds between enemy-hit ticks: a bullet stream is a patter, not a buzz.")]
         [SerializeField, Min(0f)] private float enemyHitInterval = 0.06f;
 
+        [Tooltip("Seconds between shield-hit thumps, for the same reason.")]
+        [SerializeField, Min(0f)] private float shieldHitInterval = 0.06f;
+
         [Header("Wave explosions")]
         [Tooltip("Seconds between the pops of enemies the shockwave destroys: a cascade, not a wall.")]
         [SerializeField, Min(0f)] private float waveKillInterval = 0.07f;
@@ -69,6 +83,9 @@ namespace LunarDeploy.Presentation.Audio
         [SerializeField] private MusicFlow.Tuning musicTuning = MusicFlow.Tuning.Default;
         [SerializeField] private MusicFlow.Flanger flanger = MusicFlow.Flanger.Default;
 
+        [Header("Volume sliders")]
+        [SerializeField] private VolumePreview.Tuning previewTuning = VolumePreview.Tuning.Default;
+
         private readonly List<SoundCue> cues = new();
 
         private Sound[] sounds;
@@ -79,7 +96,9 @@ namespace LunarDeploy.Presentation.Audio
         private World world;
         private EntityQuery gameStateQuery;
         private EntityQuery playerQuery;
+        private EntityQuery shieldQuery;
         private EntityQuery inputQuery;
+        private EntityQuery cruisingQuery;
         private EntityQuery popupQuery;
         private CueRules.Snapshot last;
         private bool hasLast;
@@ -87,6 +106,7 @@ namespace LunarDeploy.Presentation.Audio
         private CueRules.Throttle shots;
         private CueRules.Throttle kills;
         private CueRules.Throttle enemyHits;
+        private CueRules.Throttle shieldHits;
         private int lastEnemyHits;
         private CueRules.Throttle waveKills;
         private int lastWaveKills;
@@ -105,8 +125,13 @@ namespace LunarDeploy.Presentation.Audio
         private MusicFlow.State musicState;
         private float musicVolume;
         private float effectsVolume;
+        private VolumePreview preview;
+        private AudioSource previewVoice;
 
         /// <summary>The player's music volume, 0 to 1; saved.</summary>
+        /// <summary>A cue played, its sound or not: what the haptics follow (<c>HapticCues</c>).</summary>
+        internal event Action<SoundCue> Cued;
+
         internal float MusicVolume
         {
             get => musicVolume;
@@ -128,9 +153,12 @@ namespace LunarDeploy.Presentation.Audio
             }
         }
 
+        /// <summary>The effects volume the player last saved, before any SoundCues is loaded.</summary>
+        internal static float SavedEffectsVolume => PlayerPrefs.GetFloat(EffectsVolumeKey, 1f);
+
         private void Awake()
         {
-            sounds = new[] { shot, kill, hit, lifeLost, heal, powerUp, gameOver, victory, enemyHit };
+            sounds = new[] { shot, kill, hit, lifeLost, heal, powerUp, gameOver, victory, enemyHit, shieldHit, shieldBreak, tap };
             effects = CreateVoices(effectVoices);
             events = CreateVoices(eventVoices);
             echoes = CreateVoices(echoVoices);
@@ -141,6 +169,8 @@ namespace LunarDeploy.Presentation.Audio
                 flangeVoices[i] = CreateVoices(1)[0];
                 flangeVoices[i].loop = true;
             }
+            previewVoice = CreateVoices(1)[0];
+            previewVoice.loop = true;
             musicVolume = PlayerPrefs.GetFloat(MusicVolumeKey, 1f);
             effectsVolume = PlayerPrefs.GetFloat(EffectsVolumeKey, 1f);
 
@@ -148,7 +178,9 @@ namespace LunarDeploy.Presentation.Audio
             var entityManager = world.EntityManager;
             gameStateQuery = entityManager.CreateEntityQuery(ComponentType.ReadOnly<GameState>());
             playerQuery = entityManager.CreateEntityQuery(ComponentType.ReadOnly<PlayerTag>(), ComponentType.ReadOnly<Health>());
+            shieldQuery = entityManager.CreateEntityQuery(ComponentType.ReadOnly<PlayerTag>(), ComponentType.ReadOnly<Shield>());
             inputQuery = entityManager.CreateEntityQuery(ComponentType.ReadOnly<PlayerInput>());
+            cruisingQuery = entityManager.CreateEntityQuery(ComponentType.ReadOnly<PlayerTag>(), ComponentType.ReadOnly<Cruising>());
             popupQuery = entityManager.CreateEntityQuery(ComponentType.ReadOnly<ScorePopup>());
             waveQuery = entityManager.CreateEntityQuery(ComponentType.ReadOnly<Shockwave>());
             waveSettingsQuery = entityManager.CreateEntityQuery(ComponentType.ReadOnly<ShockwaveSettings>());
@@ -162,6 +194,7 @@ namespace LunarDeploy.Presentation.Audio
                 AudioListener.volume = AudioListener.volume > 0f ? 0f : 1f;
             }
 
+            UpdateMusicPreview();
             if (!gameStateQuery.TryGetSingleton(out GameState state))
             {
                 return;
@@ -169,6 +202,7 @@ namespace LunarDeploy.Presentation.Audio
 
             kills.Tick(Time.deltaTime);
             enemyHits.Tick(Time.deltaTime);
+            shieldHits.Tick(Time.deltaTime);
             waveKills.Tick(Time.deltaTime);
             PlayStateChanges(state);
             if (CueRules.NewCount(state.EnemyHits, ref lastEnemyHits, ref enemyHits, enemyHitInterval))
@@ -197,11 +231,62 @@ namespace LunarDeploy.Presentation.Audio
             {
                 gameStateQuery.Dispose();
                 playerQuery.Dispose();
+                shieldQuery.Dispose();
                 inputQuery.Dispose();
+                cruisingQuery.Dispose();
                 popupQuery.Dispose();
                 waveQuery.Dispose();
                 waveSettingsQuery.Dispose();
                 weaponQuery.Dispose();
+            }
+        }
+
+        /// <summary>The tap of a button press, on the one-off voices so the shots never cut it off.</summary>
+        internal void PlayTap()
+        {
+            if (tap.Clip == null)
+            {
+                return;
+            }
+
+            var voice = NextVoice(false);
+            voice.clip = tap.Clip;
+            voice.volume = tap.Volume * effectsVolume;
+            voice.pitch = 1f + UnityEngine.Random.Range(-tap.PitchJitter, tap.PitchJitter);
+            voice.Play();
+        }
+
+        /// <summary>The effects slider moved: a kill crunch at the new volume, spaced so a drag is a patter.</summary>
+        internal void PreviewEffects()
+        {
+            if (kill.Clip == null || !preview.EffectsTick(Time.unscaledTime, previewTuning))
+            {
+                return;
+            }
+
+            var voice = NextVoice(false);
+            voice.clip = kill.Clip;
+            voice.volume = kill.Volume * effectsVolume;
+            voice.pitch = 1f + UnityEngine.Random.Range(-kill.PitchJitter, kill.PitchJitter);
+            voice.Play();
+        }
+
+        /// <summary>
+        /// The music slider moved. In a round the playing track already follows the volume; with none playing,
+        /// the track plays at the new level until the slider rests (loading it if no round has yet).
+        /// </summary>
+        internal void PreviewMusic()
+        {
+            preview.MusicMoved(Time.unscaledTime);
+            LoadMusic();
+        }
+
+        /// <summary>Starts loading the track if it isn't yet: the options pop-up asks, so a music slider's preview is ready.</summary>
+        internal void LoadMusic()
+        {
+            if (!musicHandle.IsValid() && music.RuntimeKeyIsValid())
+            {
+                musicHandle = music.LoadAssetAsync();
             }
         }
 
@@ -245,6 +330,7 @@ namespace LunarDeploy.Presentation.Audio
                 Phase = state.Phase,
                 Lives = state.Lives,
                 Health = playerQuery.TryGetSingleton(out Health health) ? health.Value : 0,
+                ShieldPoints = shieldQuery.TryGetSingleton(out Shield shield) ? shield.Points : 0,
             };
 
             // A new run (the first start or play again) restarts the music; continuing after a victory keeps it going.
@@ -259,7 +345,10 @@ namespace LunarDeploy.Presentation.Audio
                 CueRules.Changes(last, now, cues);
                 foreach (var cue in cues)
                 {
-                    Play(cue);
+                    if (cue != SoundCue.ShieldHit || shieldHits.TryPlay(shieldHitInterval))
+                    {
+                        Play(cue);
+                    }
                 }
             }
 
@@ -285,7 +374,8 @@ namespace LunarDeploy.Presentation.Audio
 
         private void PlayShots(in GameState state)
         {
-            var firing = state.IsPlaying && inputQuery.TryGetSingleton(out PlayerInput input) && input.Fire;
+            var fireHeld = inputQuery.TryGetSingleton(out PlayerInput input) && input.Fire;
+            var firing = CueRules.Firing(state.IsPlaying, fireHeld, !cruisingQuery.IsEmpty);
             if (!firing)
             {
                 // Released: the next press sounds at once.
@@ -303,13 +393,14 @@ namespace LunarDeploy.Presentation.Audio
         private void Play(SoundCue cue)
         {
             MusicFlow.OnCue(ref musicState, cue, musicTuning);
+            Cued?.Invoke(cue);
             var sound = SoundFor(cue);
             if (sound.Clip == null)
             {
                 return;
             }
 
-            var voice = NextVoice(cue == SoundCue.Shot || cue == SoundCue.Kill || cue == SoundCue.EnemyHit);
+            var voice = NextVoice(cue == SoundCue.Shot || cue == SoundCue.Kill || cue == SoundCue.EnemyHit || cue == SoundCue.ShieldHit);
             voice.clip = sound.Clip;
             voice.volume = sound.Volume * effectsVolume;
             voice.pitch = 1f + UnityEngine.Random.Range(-sound.PitchJitter, sound.PitchJitter);
@@ -335,7 +426,8 @@ namespace LunarDeploy.Presentation.Audio
                 musicHandle = music.LoadAssetAsync();
             }
 
-            if (musicVoice.clip == null && !TryStartMusic())
+            // Only a round starts the track: a music slider's preview may have loaded it on the start menu.
+            if (musicVoice.clip == null && (!state.IsPlaying || !TryStartMusic()))
             {
                 return;
             }
@@ -407,9 +499,16 @@ namespace LunarDeploy.Presentation.Audio
 
         // Scheduled a moment ahead, each copy cued to where the music will be then minus its delay,
         // so all start in step to the sample: a few milliseconds apart is a comb, more is an echo.
+        // A WebGL player drops the schedule, starting the copy at once and then again later, ahead
+        // of the music. There the copies start now, at the music's position now: the browser reads
+        // that position and starts the copy on the same audio clock, so they are in step without a lead.
         private void StartFlanger()
         {
+#if UNITY_WEBGL && !UNITY_EDITOR
+            const double lead = 0;
+#else
             const double lead = 0.05;
+#endif
             var clip = musicVoice.clip;
             var ahead = (int)(lead * clip.frequency * musicVoice.pitch);
             var when = AudioSettings.dspTime + lead;
@@ -423,24 +522,18 @@ namespace LunarDeploy.Presentation.Audio
                 voice.timeSamples = Mathf.Clamp(musicVoice.timeSamples + ahead - delay, 0, clip.samples - 1);
                 voice.pitch = musicVoice.pitch;
                 voice.volume = 0f;
+#if UNITY_WEBGL && !UNITY_EDITOR
+                voice.Play();
+#else
                 voice.PlayScheduled(when);
+#endif
             }
         }
 
         private bool TryStartMusic()
         {
-            if (!musicHandle.IsValid() || !musicHandle.IsDone || musicHandle.Result == null)
-            {
-                return false;
-            }
-
-            var clip = musicHandle.Result;
-            if (clip.loadState == AudioDataLoadState.Unloaded)
-            {
-                clip.LoadAudioData();
-            }
-
-            if (clip.loadState != AudioDataLoadState.Loaded)
+            var clip = LoadedMusic();
+            if (clip == null)
             {
                 return false;
             }
@@ -449,6 +542,53 @@ namespace LunarDeploy.Presentation.Audio
             musicState = MusicFlow.Start();
             musicVoice.Play();
             return true;
+        }
+
+        // The track once it is loaded and decoded; null until then.
+        private AudioClip LoadedMusic()
+        {
+            if (!musicHandle.IsValid() || !musicHandle.IsDone || musicHandle.Result == null)
+            {
+                return null;
+            }
+
+            var clip = musicHandle.Result;
+            if (clip.loadState == AudioDataLoadState.Unloaded)
+            {
+                clip.LoadAudioData();
+            }
+
+            return clip.loadState == AudioDataLoadState.Loaded ? clip : null;
+        }
+
+        // The music slider's preview: only while no track plays, at the player's volume, faded after the slider rests.
+        private void UpdateMusicPreview()
+        {
+            var fade = preview.MusicFade(Time.unscaledTime, previewTuning);
+            if (fade <= 0f || musicVoice.isPlaying)
+            {
+                if (previewVoice.isPlaying)
+                {
+                    previewVoice.Stop();
+                }
+
+                return;
+            }
+
+            if (!previewVoice.isPlaying)
+            {
+                var clip = LoadedMusic();
+                if (clip == null)
+                {
+                    return;
+                }
+
+                previewVoice.clip = clip;
+                previewVoice.time = 0f;
+                previewVoice.Play();
+            }
+
+            previewVoice.volume = previewTuning.MusicLevel * musicVolume * fade;
         }
 
         // The weapon level over the top level, so a maxed gun holds the most flow.
@@ -468,6 +608,7 @@ namespace LunarDeploy.Presentation.Audio
         // Doppler, as if the wave carried it away), trailing echoes scheduled to the sample.
         private void PlayWaveKill()
         {
+            Cued?.Invoke(SoundCue.Kill);
             if (kill.Clip == null)
             {
                 return;
@@ -532,6 +673,10 @@ namespace LunarDeploy.Presentation.Audio
                     return gameOver;
                 case SoundCue.EnemyHit:
                     return enemyHit;
+                case SoundCue.ShieldHit:
+                    return shieldHit;
+                case SoundCue.ShieldBreak:
+                    return shieldBreak;
                 default:
                     return victory;
             }

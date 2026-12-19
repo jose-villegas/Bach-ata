@@ -39,8 +39,8 @@ namespace LunarDeploy.Rules
         /// <summary>After a power pickup drops, no other can for this many seconds of play.</summary>
         public float PowerDropCooldown;
 
-        /// <summary>No health pickup drops while this many are on the board; 0 = no cap.</summary>
-        public int MaxHealthPickups;
+        /// <summary>No pickup of any kind drops while this many are on the board; 0 = no cap.</summary>
+        public int MaxPickups;
 
         /// <summary>Health chances rise by up to this fraction of themselves as the player's health runs out (see <c>DropPity</c>).</summary>
         public float HealthPity;
@@ -50,6 +50,12 @@ namespace LunarDeploy.Rules
 
         /// <summary>Rounds cleared by which the pace expects max power.</summary>
         public int PowerPaceRounds;
+
+        /// <summary>The most of a chance that leans to the other pickup while one is held full (see <c>DropPity.FullShare</c>).</summary>
+        public float FullPity;
+
+        /// <summary>Seconds held full before that lean is at its most.</summary>
+        public float FullPitySeconds;
     }
 
     /// <summary>

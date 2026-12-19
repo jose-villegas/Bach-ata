@@ -38,6 +38,7 @@ namespace LunarDeploy.Weapons
 
         [BurstCompile]
         [WithAll(typeof(PlayerTag))]
+        [WithNone(typeof(Cruising))]
         private partial struct FireJob : IJobEntity
         {
             private const float Up = math.PI / 2f;
@@ -61,11 +62,15 @@ namespace LunarDeploy.Weapons
                 var bulletTransform = PrefabTransforms[weapon.BulletPrefab];
                 bulletTransform.Position.xy = transform.Position.xy + new float2(0f, weapon.MuzzleOffset);
 
+                var prefabRotation = bulletTransform.Rotation;
                 var count = weapon.Count * Multiplier;
                 for (var i = 0; i < count; i++)
                 {
-                    math.sincos(Up + EmitterPatterns.FanOffset(i, count, weapon.SpreadRadians), out var sin, out var cos);
+                    var offset = EmitterPatterns.FanOffset(i, count, weapon.SpreadRadians);
+                    math.sincos(Up + offset, out var sin, out var cos);
 
+                    // Turned to its heading, so a spread shot's tracer trails behind it, not straight down.
+                    bulletTransform.Rotation = math.mul(quaternion.RotateZ(offset), prefabRotation);
                     var bullet = Commands.Instantiate(weapon.BulletPrefab);
                     Commands.SetComponent(bullet, bulletTransform);
                     Commands.SetComponent(bullet, new Velocity { Value = new float2(cos, sin) * weapon.BulletSpeed });

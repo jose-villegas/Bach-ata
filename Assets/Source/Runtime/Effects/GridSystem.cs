@@ -17,6 +17,8 @@ namespace LunarDeploy.Effects
     /// victory it freezes with the rest of the scene behind the result dialog. Three parallel Burst jobs: explosions and the ship's wake push points, springs pull them
     /// toward their neighbours and their rest, then points move. Runs after collisions and lost
     /// lives, so it sees this step's <see cref="ExplosionEvent"/>s before <see cref="ExplosionSystem"/> clears them.
+    /// Behind the start menu it runs too, scrolling as <see cref="GridCruise"/> says with the ship's
+    /// <see cref="GridWake"/> behind it, and settles to its own speed once the round starts.
     /// </summary>
     [BurstCompile]
     [UpdateInGroup(typeof(GameplaySystemGroup))]
@@ -24,11 +26,19 @@ namespace LunarDeploy.Effects
     [UpdateAfter(typeof(PlayerLifeSystem))]
     public partial struct GridSystem : ISystem
     {
+        // The hold's limits before lines cross: at -1 every point near the centre lands on it, and
+        // past 1.25 a bulge pushes points out faster than they spread.
+        internal const float MinHoldStrength = -0.99f;
+        internal const float MaxHoldStrength = 1.2f;
+
         private const int BatchSize = 64;
+
+        private EntityQuery holeQuery;
 
         [BurstCompile]
         public void OnCreate(ref SystemState state)
         {
+            holeQuery = SystemAPI.QueryBuilder().WithAll<GridHole>().Build();
             state.RequireForUpdate<Grid>();
         }
 
@@ -37,7 +47,23 @@ namespace LunarDeploy.Effects
         {
             var deltaTime = SystemAPI.Time.DeltaTime;
             var grid = SystemAPI.GetSingletonRW<Grid>();
-            var scrolled = grid.ValueRO.Scroll + grid.ValueRO.ScrollSpeed * deltaTime;
+            var speed = grid.ValueRO.ScrollSpeed;
+            var cruising = 0f;
+            var wakeStrength = 0f;
+            var ready = false;
+            if (SystemAPI.TryGetSingletonRW<GridCruise>(out var cruise) && cruise.ValueRO.Blend > 0f)
+            {
+                // Only until the grid has settled, a second or so into the first round: the phase is
+                // written by jobs (shockwave, collisions), so reading it waits for them.
+                state.EntityManager.CompleteDependencyBeforeRO<GameState>();
+                ready = SystemAPI.TryGetSingleton<GameState>(out var game) && game.Phase == GamePhase.Ready;
+                cruise.ValueRW.Blend = Settle(cruise.ValueRO, ready, deltaTime);
+                cruising = cruise.ValueRO.Weight;
+                wakeStrength = cruise.ValueRO.WakeStrength;
+                speed = math.lerp(speed, cruise.ValueRO.ScrollSpeed, cruising);
+            }
+
+            var scrolled = grid.ValueRO.Scroll + speed * deltaTime;
             var wrapped = scrolled >= grid.ValueRO.Spacing;
             grid.ValueRW.Scroll = scrolled % grid.ValueRO.Spacing;
             if (wrapped)
@@ -82,17 +108,53 @@ namespace LunarDeploy.Effects
                 Player = player,
             }.Schedule(pushed);
 
+            if (cruising > 0f && SystemAPI.HasBuffer<GridWake>(gridEntity))
+            {
+                shot = new WakeJob
+                {
+                    Grid = settings,
+                    Velocity = velocity,
+                    Wake = SystemAPI.GetBuffer<GridWake>(gridEntity),
+                    Clocks = SystemAPI.GetComponentLookup<GridWakeClock>(),
+                    Weapons = SystemAPI.GetComponentLookup<Weapon>(true),
+                    Stats = SystemAPI.GetBufferLookup<WeaponLevelStats>(true),
+                    Transforms = SystemAPI.GetComponentLookup<LocalTransform>(true),
+                    GridEntity = gridEntity,
+                    Player = player,
+                    DeltaTime = deltaTime,
+                    Weight = cruising * wakeStrength,
+                    Firing = ready,
+                }.Schedule(shot);
+            }
+
+            // Where each point is held, worked out once: the springs read it five times per point.
+            var held = CollectionHelper.CreateNativeArray<float2>(holeQuery.IsEmptyIgnoreFilter ? 0 : settings.Count, state.WorldUpdateAllocator);
+            if (held.Length > 0)
+            {
+                var holes = holeQuery.ToComponentDataListAsync<GridHole>(state.WorldUpdateAllocator, shot, out var gathered);
+                shot = new HoldJob { Grid = settings, Holes = holes, Held = held }.Schedule(settings.Count, BatchSize, gathered);
+            }
+
             var sprung = new SpringJob
             {
                 Grid = settings,
                 Displacement = displacement,
                 Velocity = velocity,
+                Held = held,
                 DeltaTime = deltaTime,
                 Decay = math.exp(-settings.Damping * deltaTime),
             }.Schedule(settings.Count, BatchSize, shot);
 
             state.Dependency = new MoveJob { Displacement = displacement, Velocity = velocity, DeltaTime = deltaTime }
                 .Schedule(settings.Count, BatchSize, sprung);
+        }
+
+        /// <summary>The cruise's blend after a step: held at 1 behind the menu, falling to 0 over the settle time once the round runs.</summary>
+        internal static float Settle(in GridCruise cruise, bool ready, float deltaTime)
+        {
+            return ready
+                ? math.min(1f, cruise.Blend + deltaTime / math.max(cruise.RiseSeconds, 1e-3f))
+                : math.max(0f, cruise.Blend - deltaTime / math.max(cruise.SettleSeconds, 1e-3f));
         }
 
         /// <summary>A bullet's push at a weapon level: player bullets grow by <paramref name="growth"/> per level, enemy bullets never.</summary>
@@ -113,6 +175,50 @@ namespace LunarDeploy.Effects
 
             var falloff = 1f - distance / radius;
             return offset / distance * (strength * falloff * falloff);
+        }
+
+        /// <summary>
+        /// The shape the grid is held in, seen from above: a point at distance r from the centre is
+        /// moved to r × (1 + strength × f) and turned by twist × f, where f = (1 - (r/radius)²)². A
+        /// negative strength pulls points in (a hole: the closer to the centre, the further they
+        /// fall), a positive one pushes them out (a bulge), and the twist swirls lines into it. Both
+        /// fade to nothing at the radius with no slope, so the edge blends into the flat grid. Between
+        /// <see cref="MinHoldStrength"/> and <see cref="MaxHoldStrength"/> points keep their distance
+        /// order, and turning each ring is one-to-one, so lines never cross.
+        /// </summary>
+        internal static float2 Hold(float2 point, float2 centre, float radius, float strength, float twist = 0f)
+        {
+            var offset = point - centre;
+            var x2 = math.lengthsq(offset) / (radius * radius);
+            if ((strength == 0f && twist == 0f) || x2 >= 1f)
+            {
+                return float2.zero;
+            }
+
+            var falloff = (1f - x2) * (1f - x2);
+            var moved = offset * (1f + strength * falloff);
+            math.sincos(twist * falloff, out var sin, out var cos);
+            return new float2(moved.x * cos - moved.y * sin, moved.x * sin + moved.y * cos) - offset;
+        }
+
+        [BurstCompile]
+        private struct HoldJob : IJobParallelFor
+        {
+            public Grid Grid;
+            [ReadOnly] public NativeList<GridHole> Holes;
+            [WriteOnly] public NativeArray<float2> Held;
+
+            public void Execute(int index)
+            {
+                var point = Grid.Rest(index) - new float2(0f, Grid.Scroll);
+                var held = float2.zero;
+                foreach (var hole in Holes)
+                {
+                    held += Hold(point, hole.Position, hole.Radius, hole.Strength, hole.Twist);
+                }
+
+                Held[index] = held;
+            }
         }
 
         [BurstCompile]
@@ -199,34 +305,129 @@ namespace LunarDeploy.Effects
 
             private void Execute(in LocalTransform transform)
             {
-                var cell = Grid.ToGrid(transform.Position.xy);
-                var corner = (int2)math.floor(cell);
-                var fraction = cell - corner;
-                Nudge(corner, fraction, new int2(0, 0), (1f - fraction.x) * (1f - fraction.y));
-                Nudge(corner, fraction, new int2(1, 0), fraction.x * (1f - fraction.y));
-                Nudge(corner, fraction, new int2(0, 1), (1f - fraction.x) * fraction.y);
-                Nudge(corner, fraction, new int2(1, 1), fraction.x * fraction.y);
+                Nudge(Grid, Velocity, transform.Position.xy, chunkStrength);
+            }
+        }
+
+        /// <summary>A bullet's push on the four grid points around <paramref name="world"/>: each is shoved away from it, the nearest hardest.</summary>
+        private static void Nudge(in Grid grid, NativeArray<float2> velocity, float2 world, float strength)
+        {
+            var cell = grid.ToGrid(world);
+            var corner = (int2)math.floor(cell);
+            var fraction = cell - corner;
+            NudgeCorner(grid, velocity, corner, fraction, new int2(0, 0), (1f - fraction.x) * (1f - fraction.y) * strength);
+            NudgeCorner(grid, velocity, corner, fraction, new int2(1, 0), fraction.x * (1f - fraction.y) * strength);
+            NudgeCorner(grid, velocity, corner, fraction, new int2(0, 1), (1f - fraction.x) * fraction.y * strength);
+            NudgeCorner(grid, velocity, corner, fraction, new int2(1, 1), fraction.x * fraction.y * strength);
+        }
+
+        private static void NudgeCorner(in Grid grid, NativeArray<float2> velocity, int2 corner, float2 fraction, int2 offset, float strength)
+        {
+            var point = corner + offset;
+            if (math.any(point < 0) || point.x >= grid.Columns || point.y >= grid.Rows)
+            {
+                return;
             }
 
-            private void Nudge(int2 corner, float2 fraction, int2 offset, float weight)
+            velocity[point.y * grid.Columns + point.x] += math.normalizesafe((float2)offset - fraction) * strength;
+        }
+
+        // The ship's wake while it cruises: the max-level gun's volley fired backward from its tail with
+        // no shots. Each point streams away at the bullets' speed and pushes the grid as a max-level
+        // bullet would, scaled by the cruise's wake strength and fading with the cruise. It fires only behind the menu, so the ship
+        // flying home never runs into its own volley. Single-threaded, like the bullets.
+        [BurstCompile]
+        private struct WakeJob : IJob
+        {
+            private const float Down = -math.PI / 2f;
+
+            public Grid Grid;
+            public NativeArray<float2> Velocity;
+            public DynamicBuffer<GridWake> Wake;
+            public ComponentLookup<GridWakeClock> Clocks;
+            [ReadOnly] public ComponentLookup<Weapon> Weapons;
+            [ReadOnly] public BufferLookup<WeaponLevelStats> Stats;
+            [ReadOnly] public ComponentLookup<LocalTransform> Transforms;
+            public Entity GridEntity;
+            public Entity Player;
+            public float DeltaTime;
+            public float Weight;
+            public bool Firing;
+
+            public void Execute()
             {
-                var point = corner + offset;
-                if (math.any(point < 0) || point.x >= Grid.Columns || point.y >= Grid.Rows)
+                Advance();
+                if (!Weapons.HasComponent(Player) || !Transforms.HasComponent(Player) || !Stats.HasBuffer(Player) || Stats[Player].Length == 0)
                 {
                     return;
                 }
 
-                Velocity[point.y * Grid.Columns + point.x] += math.normalizesafe((float2)offset - fraction) * (chunkStrength * weight);
+                var top = Stats[Player].Length - 1;
+                if (Firing)
+                {
+                    Fire(Stats[Player][top]);
+                }
+
+                var strength = BulletPush(Grid.BulletStrength * DeltaTime, Grid.PlayerBulletGrowth, top, true) * Weight;
+                for (var i = 0; i < Wake.Length; i++)
+                {
+                    Nudge(Grid, Velocity, Wake[i].Position, strength);
+                }
+            }
+
+            private void Advance()
+            {
+                for (var i = Wake.Length - 1; i >= 0; i--)
+                {
+                    var point = Wake[i];
+                    point.Position += point.Velocity * DeltaTime;
+                    var cell = Grid.ToGrid(point.Position);
+                    if (math.any(cell < 0f) || cell.x > Grid.Columns - 1 || cell.y > Grid.Rows - 1)
+                    {
+                        Wake.RemoveAtSwapBack(i);
+                    }
+                    else
+                    {
+                        Wake[i] = point;
+                    }
+                }
+            }
+
+            private void Fire(WeaponLevelStats gun)
+            {
+                var clock = Clocks.HasComponent(GridEntity) ? Clocks[GridEntity] : default;
+                clock.Timer -= DeltaTime;
+                if (clock.Timer <= 0f)
+                {
+                    clock.Timer += math.max(gun.Interval, DeltaTime);
+                    var weapon = Weapons[Player];
+                    var tail = Transforms[Player].Position.xy - new float2(0f, weapon.MuzzleOffset);
+                    for (var i = 0; i < gun.Count; i++)
+                    {
+                        math.sincos(Down + EmitterPatterns.FanOffset(i, gun.Count, gun.SpreadRadians), out var sin, out var cos);
+                        Wake.Add(new GridWake { Position = tail, Velocity = new float2(cos, sin) * weapon.BulletSpeed });
+                    }
+                }
+
+                if (Clocks.HasComponent(GridEntity))
+                {
+                    Clocks[GridEntity] = clock;
+                }
             }
         }
 
-        // The border is pinned: a missing neighbour counts as a point at rest.
+        // Springs act on each point's offset from where it is held, not from rest, so the grid
+        // settles into the holes and ripples ride on them. The border is pinned: a missing neighbour counts as
+        // a point where it is held.
         [BurstCompile]
         private struct SpringJob : IJobParallelFor
         {
             public Grid Grid;
             [ReadOnly] public NativeArray<float2> Displacement;
             public NativeArray<float2> Velocity;
+
+            /// <summary>Where each point is held; empty while nothing holds the grid.</summary>
+            [ReadOnly] public NativeArray<float2> Held;
             public float DeltaTime;
             public float Decay;
 
@@ -234,17 +435,23 @@ namespace LunarDeploy.Effects
             {
                 var column = index % Grid.Columns;
                 var row = index / Grid.Columns;
-                var self = Displacement[index];
-                var neighbours = Neighbour(column - 1, row) + Neighbour(column + 1, row)
-                    + Neighbour(column, row - 1) + Neighbour(column, row + 1);
+                var self = Deviation(column, row);
+                var neighbours = Deviation(column - 1, row) + Deviation(column + 1, row)
+                    + Deviation(column, row - 1) + Deviation(column, row + 1);
                 var force = Grid.Stiffness * (neighbours - 4f * self) - Grid.Anchor * self;
                 Velocity[index] = (Velocity[index] + force * DeltaTime) * Decay;
             }
 
-            private float2 Neighbour(int column, int row)
+            private float2 Deviation(int column, int row)
             {
                 var inside = column >= 0 && column < Grid.Columns && row >= 0 && row < Grid.Rows;
-                return inside ? Displacement[row * Grid.Columns + column] : float2.zero;
+                if (!inside)
+                {
+                    return float2.zero;
+                }
+
+                var index = row * Grid.Columns + column;
+                return Held.Length == 0 ? Displacement[index] : Displacement[index] - Held[index];
             }
         }
 

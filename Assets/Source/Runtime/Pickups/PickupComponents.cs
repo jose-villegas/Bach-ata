@@ -9,6 +9,9 @@ namespace LunarDeploy.Pickups
 
         /// <summary>Raises the player's weapon level by one.</summary>
         Power,
+
+        /// <summary>Adds a level to the player's shield, up to its most.</summary>
+        Shield,
     }
 
     /// <summary>
@@ -31,5 +34,7 @@ namespace LunarDeploy.Pickups
         public float HealthChance;
         public Entity PowerPrefab;
         public float PowerChance;
+        public Entity ShieldPrefab;
+        public float ShieldChance;
     }
 }

@@ -14,8 +14,8 @@ namespace LunarDeploy.Pickups
     /// <summary>
     /// Rolls each killed enemy's <see cref="Drop"/> before <see cref="DeathSystem"/> destroys it.
     /// A kill leaves health at or below zero; an enemy that just flew off still has health, so it
-    /// drops nothing. Health drops are capped: none while <see cref="WinRules.MaxHealthPickups"/> are
-    /// on the board (counted by a small job first). Power drops are paced: after one, none for <see cref="WinRules.PowerDropCooldown"/>
+    /// drops nothing. Drops are capped: none of any kind while <see cref="WinRules.MaxPickups"/> are
+    /// on the board (<see cref="PickupsOnBoard"/>, counted by a small job first). Power drops are paced: after one, none for <see cref="WinRules.PowerDropCooldown"/>
     /// seconds of play. That shared gate makes this one small single-threaded job (a few kills a step).
     /// </summary>
     [BurstCompile]
@@ -35,8 +35,8 @@ namespace LunarDeploy.Pickups
         public void OnUpdate(ref SystemState state)
         {
             SystemAPI.TryGetSingleton<WinRules>(out var rules);
-            var healthOnBoard = new NativeReference<int>(state.WorldUpdateAllocator);
-            state.Dependency = new CountHealthJob { Count = healthOnBoard }.Schedule(state.Dependency);
+            var onBoard = new NativeReference<int>(state.WorldUpdateAllocator);
+            state.Dependency = new CountPickupsJob { Count = onBoard }.Schedule(state.Dependency);
             state.Dependency = new DropJob
             {
                 Commands = SystemAPI.GetSingleton<EndFixedStepSimulationEntityCommandBufferSystem.Singleton>()
@@ -45,8 +45,8 @@ namespace LunarDeploy.Pickups
                 GameState = SystemAPI.GetComponentLookup<GameState>(),
                 GameStateEntity = SystemAPI.GetSingletonEntity<GameState>(),
                 PowerCooldown = rules.PowerDropCooldown,
-                HealthOnBoard = healthOnBoard,
-                MaxHealthPickups = rules.MaxHealthPickups,
+                OnBoard = onBoard,
+                MaxPickups = rules.MaxPickups,
                 Rules = rules,
                 Player = SystemAPI.TryGetSingletonEntity<PlayerTag>(out var player) ? player : Entity.Null,
                 Healths = SystemAPI.GetComponentLookup<Health>(true),
@@ -56,7 +56,28 @@ namespace LunarDeploy.Pickups
             }.Schedule(state.Dependency);
         }
 
-        /// <summary>Which pickup a roll in [0, 1) picks: health first, then power, else none.</summary>
+        /// <summary>
+        /// What the player lacks, x for health (<see cref="DropPity.HealthNeed"/>) and y for power
+        /// (<see cref="DropPity.PowerDeficit"/>); zero without a player.
+        /// </summary>
+        internal static float2 Needs(Entity player, in ComponentLookup<Health> healths, in ComponentLookup<WeaponLevel> levels, in BufferLookup<WeaponLevelStats> stats, in GameState state, int paceRounds)
+        {
+            var needs = float2.zero;
+            if (healths.HasComponent(player))
+            {
+                var health = healths[player];
+                needs.x = DropPity.HealthNeed(health.Value, health.Max, state.Lives, state.MaxLives);
+            }
+
+            if (levels.HasComponent(player) && stats.HasBuffer(player))
+            {
+                needs.y = DropPity.PowerDeficit(state.RoundsCleared, paceRounds, levels[player].Level, stats[player].Length - 1);
+            }
+
+            return needs;
+        }
+
+        /// <summary>Which pickup a roll in [0, 1) picks: health first, then power, then shield, else none.</summary>
         internal static Entity Pick(in Drop drop, float roll)
         {
             if (roll < drop.HealthChance)
@@ -64,23 +85,12 @@ namespace LunarDeploy.Pickups
                 return drop.HealthPrefab;
             }
 
-            return roll < drop.HealthChance + drop.PowerChance ? drop.PowerPrefab : Entity.Null;
-        }
-
-        // Health pickups still on the board (one being collected or expiring this step is already gone).
-        [BurstCompile]
-        [WithPresent(typeof(Dead))]
-        private partial struct CountHealthJob : IJobEntity
-        {
-            public NativeReference<int> Count;
-
-            private void Execute(in Pickup pickup, EnabledRefRO<Dead> dead)
+            if (roll < drop.HealthChance + drop.PowerChance)
             {
-                if (pickup.Kind == PickupKind.Health && !dead.ValueRO)
-                {
-                    Count.Value++;
-                }
+                return drop.PowerPrefab;
             }
+
+            return roll < drop.HealthChance + drop.PowerChance + drop.ShieldChance ? drop.ShieldPrefab : Entity.Null;
         }
 
         [BurstCompile]
@@ -92,8 +102,8 @@ namespace LunarDeploy.Pickups
             public ComponentLookup<GameState> GameState;
             public Entity GameStateEntity;
             public float PowerCooldown;
-            public NativeReference<int> HealthOnBoard;
-            public int MaxHealthPickups;
+            public NativeReference<int> OnBoard;
+            public int MaxPickups;
             public WinRules Rules;
             public Entity Player;
             [ReadOnly] public ComponentLookup<Health> Healths;
@@ -110,10 +120,14 @@ namespace LunarDeploy.Pickups
 
                 var random = Random.CreateFromIndex(math.hash(new uint2(Seed, (uint)entity.Index)));
                 var prefab = Pick(WithPity(drop), random.NextFloat());
-                if (prefab == Entity.Null || (prefab == drop.PowerPrefab && !TakePowerDrop()) || (prefab == drop.HealthPrefab && !TakeHealthDrop()))
+                // A full board refuses it before the power cooldown starts, so the next power drop isn't lost to it.
+                var reserved = GameState[GameStateEntity].WormDropsThisStep;
+                if (prefab == Entity.Null || (MaxPickups > 0 && OnBoard.Value + reserved >= MaxPickups) || (prefab == drop.PowerPrefab && !TakePowerDrop()))
                 {
                     return;
                 }
+
+                PickupsOnBoard.TryTake(OnBoard, MaxPickups);
 
                 var pickupTransform = PrefabTransforms[prefab];
                 pickupTransform.Position.xy = transform.Position.xy;
@@ -121,39 +135,17 @@ namespace LunarDeploy.Pickups
                 Commands.SetComponent(pickup, pickupTransform);
             }
 
-            // The drop's chances raised for a struggling player: health by the health missing, power
-            // by how far the gun trails the rounds' pace. Health keeps first claim on the roll.
+            // The drop's chances with the pity rules applied (DropPity.Chances); the shield's, which
+            // has none, is rolled after them in what they leave.
             private Drop WithPity(Drop drop)
             {
                 var state = GameState[GameStateEntity];
-                if (Healths.HasComponent(Player))
-                {
-                    var health = Healths[Player];
-                    var need = DropPity.HealthNeed(health.Value, health.Max, state.Lives, state.MaxLives);
-                    drop.HealthChance = DropPity.Boost(drop.HealthChance, need, Rules.HealthPity);
-                }
-
-                if (Levels.HasComponent(Player) && LevelStats.HasBuffer(Player))
-                {
-                    var deficit = DropPity.PowerDeficit(state.RoundsCleared, Rules.PowerPaceRounds, Levels[Player].Level, LevelStats[Player].Length - 1);
-                    drop.PowerChance = DropPity.Boost(drop.PowerChance, deficit, Rules.PowerPity);
-                }
-
-                drop.PowerChance = math.min(drop.PowerChance, 1f - drop.HealthChance);
+                var needs = Needs(Player, Healths, Levels, LevelStats, state, Rules.PowerPaceRounds);
+                var chances = DropPity.Chances(drop.HealthChance, drop.PowerChance, needs.x, needs.y, state, Rules);
+                drop.HealthChance = chances.x;
+                drop.PowerChance = chances.y;
+                drop.ShieldChance = math.min(drop.ShieldChance, math.max(0f, 1f - chances.x - chances.y));
                 return drop;
-            }
-
-            // False while the board holds the most health pickups allowed (0 = no cap, as a 0
-            // cooldown allows every power drop); otherwise counts this one.
-            private bool TakeHealthDrop()
-            {
-                if (MaxHealthPickups > 0 && HealthOnBoard.Value >= MaxHealthPickups)
-                {
-                    return false;
-                }
-
-                HealthOnBoard.Value++;
-                return true;
             }
 
             // False while the cooldown runs; otherwise starts it and allows this drop.

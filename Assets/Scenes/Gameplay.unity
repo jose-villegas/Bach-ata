@@ -119,6 +119,88 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
+--- !u!1 &344813497
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 344813499}
+  - component: {fileID: 344813498}
+  m_Layer: 0
+  m_Name: Worms
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &344813498
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 344813497}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b3afb1aa0486e4544bf1f1b10f859cfc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: LunarDeploy.Runtime::LunarDeploy.Worms.WormSpawnerAuthoring
+  loopPrefab: {fileID: 3218968286620309967, guid: 884ef4b0e8ef4ea4ea379b9564fbed3f, type: 3}
+  barPrefab: {fileID: 4491295243438767478, guid: 560f25ea8081f84459db6fc1942071b9, type: 3}
+  waveDuration: 30
+  waveBreak: 20
+  firstWorms: 3
+  lastWorms: 5
+  firstInterval: 3
+  lastInterval: 0.5
+  withdrawSpeed: 8
+  firstDelay: 4
+  firstRound: 1
+  seed: 7
+  holeRadius: 2
+  depth: -0.99
+  twistDegrees: 90
+  openTime: 1.5
+  separation: 4.5
+  playerClearance: 3
+  bottomMargin: 2.5
+  speed: 1.4
+  weaveDegrees: 40
+  weaveFrequency: 0.5
+  turnDegrees: 120
+  maxLinks: 400
+  rimFraction: 0.8
+  turns: 1
+  linkStepDegrees: 18
+  linkScale: 0.825
+  linkRadius: 0.3
+  emergeDegrees: 220
+  spinDegrees: 60
+  health: 80
+  score: 2500
+  healthPickup: {fileID: 3377966986096143855, guid: 2f58cd0c6e0665144bd0589b62f98e0b, type: 3}
+  powerPickup: {fileID: 1791655477646417515, guid: 7bf7197b68348a341acedf84eccf5543, type: 3}
+  burstInterval: 0.05
+  releaseStiffness: 40
+  releaseDamping: 0.3
+--- !u!4 &344813499
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 344813497}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1286941255
 GameObject:
   m_ObjectHideFlags: 0
@@ -206,7 +288,13 @@ MonoBehaviour:
   minInterval: 0.35
   enemiesPerRoundGrowth: 2
   maxEnemiesPerRound: 30
+  maxSpawnMultiplier: 3
   seed: 1942
+  sideChance: 0
+  sideChancePerRound: 0.1
+  maxSideChance: 0.5
+  sideHeight: {x: -0.3, y: 0.35}
+  sideAngleDegrees: {x: 15, y: 40}
 --- !u!114 &1360103096
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -313,6 +401,7 @@ GameObject:
   - component: {fileID: 1958950731}
   - component: {fileID: 1958950730}
   - component: {fileID: 1958950735}
+  - component: {fileID: 1958950736}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -451,6 +540,48 @@ MonoBehaviour:
   shockwaveRingMaterial: {fileID: 2100000, guid: 72d5cbfe11a14d9cbc63526f299f4617, type: 2}
   shockwaveScarLife: 1.5
   shockwaveSparkScale: 0.5
+  scarSegments: []
+  scarColor: {r: 1, g: 1, b: 1, a: 1}
+--- !u!114 &1958950736
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1958950729}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 45a402b7b6eb414da5f5beedd8b7ee7c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: LunarDeploy.Runtime::LunarDeploy.Player.ShieldAuthoring
+  pointsPerLevel: 10
+  levels: 4
+  radius: 0.65
+  size: 2
+  material: {fileID: 2100000, guid: d3a1143c35e2da54da06207492267e2c, type: 2}
+  scarInterval: 0.12
+  scar:
+    segments:
+    - {x: -0.14, y: 0.273, z: -0.082, w: 0.336}
+    - {x: -0.082, y: 0.336, z: 0, w: 0.36}
+    - {x: 0, y: 0.36, z: 0.082, w: 0.336}
+    - {x: 0.082, y: 0.336, z: 0.14, w: 0.273}
+    - {x: 0.14, y: 0.273, z: 0.32, w: -0.093}
+    - {x: 0.32, y: -0.093, z: 0.335, w: -0.176}
+    - {x: 0.335, y: -0.176, z: 0.305, w: -0.255}
+    - {x: 0.305, y: -0.255, z: 0.238, w: -0.307}
+    - {x: 0.238, y: -0.307, z: 0.154, w: -0.316}
+    - {x: 0.154, y: -0.316, z: 0, w: -0.29}
+    - {x: 0, y: -0.29, z: -0.154, w: -0.316}
+    - {x: -0.154, y: -0.316, z: -0.238, w: -0.307}
+    - {x: -0.238, y: -0.307, z: -0.305, w: -0.255}
+    - {x: -0.305, y: -0.255, z: -0.335, w: -0.176}
+    - {x: -0.335, y: -0.176, z: -0.32, w: -0.093}
+    - {x: -0.32, y: -0.093, z: -0.14, w: 0.273}
+    color: {r: 0.45, g: 1.25, b: 2, a: 1}
+  breakScars: 4
+  breakInterval: 0.07
+  breakGrowth: 1.35
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -459,3 +590,4 @@ SceneRoots:
   - {fileID: 1360103097}
   - {fileID: 1958950734}
   - {fileID: 1787678994}
+  - {fileID: 344813499}

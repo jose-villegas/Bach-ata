@@ -142,6 +142,7 @@ namespace LunarDeploy.Effects
 
         [BurstCompile]
         [WithAll(typeof(EnemyTag))]
+        [WithNone(typeof(HealthOwner))]
         [WithPresent(typeof(Dead))]
         private partial struct ClearEnemiesJob : IJobEntity, IJobEntityChunkBeginEnd
         {

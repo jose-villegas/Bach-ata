@@ -64,9 +64,30 @@ namespace LunarDeploy.Tests.Presentation
             }
 
             Assert.That(scores.Record(Entry(50)), Is.EqualTo(HighScores.NotRanked));
-            Assert.That(scores.Record(Entry(250)), Is.EqualTo(3));
+            Assert.That(scores.Record(Entry(250)), Is.EqualTo(HighScores.Capacity - 2), "above 200 and 100");
             Assert.That(scores.Entries, Has.Count.EqualTo(HighScores.Capacity));
             Assert.That(scores.Entries[^1].Score, Is.EqualTo(200));
+        }
+
+        [Test]
+        public void Load_FullBoardWithTies_EarlierRunSurvivesAtTheCutoff()
+        {
+            var scores = new HighScores(Key);
+            for (var rank = 1; rank <= HighScores.Capacity; rank++)
+            {
+                var score = rank == 10 ? 91 : 100 - rank;
+                scores.Record(new HighScoreEntry(score, rank, false));
+            }
+
+            var loaded = new HighScores(Key);
+            Assert.That(loaded.Entries[8].Rounds, Is.EqualTo(9));
+            Assert.That(loaded.Entries[9].Rounds, Is.EqualTo(10));
+            for (var i = 0; i < HighScores.Capacity - 9; i++)
+            {
+                loaded.Record(Entry(200 + i));
+            }
+
+            Assert.That(new HighScores(Key).Entries[^1].Rounds, Is.EqualTo(9));
         }
 
         [Test]
@@ -89,6 +110,33 @@ namespace LunarDeploy.Tests.Presentation
             Assert.That(reloaded.Entries[0].Score, Is.EqualTo(750));
             Assert.That(reloaded.Entries[0].Rounds, Is.EqualTo(3));
             Assert.That(reloaded.Entries[0].Victory, Is.True);
+        }
+
+        [Test]
+        public void Record_ThenNewInstance_LoadsKillsTimeAndDate()
+        {
+            new HighScores(Key).Record(new HighScoreEntry(750, 3, false, 412, 615, "2026-12-13"));
+
+            var reloaded = new HighScores(Key).Entries[0];
+
+            Assert.That(reloaded.Kills, Is.EqualTo(412));
+            Assert.That(reloaded.Seconds, Is.EqualTo(615));
+            Assert.That(reloaded.Date, Is.EqualTo("2026-12-13"));
+        }
+
+        // Boards saved before kills, time and date were kept still load, with none of them.
+        [Test]
+        public void Load_EntriesWithoutDetails_LoadWithNone()
+        {
+            PlayerPrefs.SetString(Key, "{\"entries\":[{\"score\":900,\"rounds\":4,\"victory\":false}],\"wins\":1}");
+
+            var entry = new HighScores(Key).Entries[0];
+
+            Assert.That(entry.Score, Is.EqualTo(900));
+            Assert.That(entry.Rounds, Is.EqualTo(4));
+            Assert.That(entry.Kills, Is.Zero);
+            Assert.That(entry.Seconds, Is.Zero);
+            Assert.That(entry.Date, Is.Empty);
         }
 
         [Test]
@@ -117,6 +165,19 @@ namespace LunarDeploy.Tests.Presentation
         private static HighScoreEntry Entry(int score)
         {
             return new HighScoreEntry(score, 1, false);
+        }
+
+        [Test]
+        public void Replace_TiedVictories_PreservesTheEarlierRun()
+        {
+            var scores = new HighScores(Key);
+            var earlier = new HighScoreEntry(500, 3, true, 10, 60, "2026-01-01");
+            var newer = new HighScoreEntry(500, 3, true, 12, 72, "2026-01-02");
+            scores.Record(earlier);
+            scores.Record(newer);
+            scores.Replace(newer, new HighScoreEntry(1200, 6, true));
+
+            Assert.That(new HighScores(Key).Entries[1], Is.EqualTo(earlier));
         }
 
         [Test]

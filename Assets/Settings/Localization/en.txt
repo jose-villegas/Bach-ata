@@ -1,0 +1,81 @@
+# Lunar Deploy's text in English: the source every other table is checked against and falls back to.
+# A line is key = value; {name} is a value the game fills in, {name:N0} a number with its digits grouped in
+# the language's way. Write the text as it shows: the game doesn't change its case.
+@code = en
+@name = ENGLISH
+@matches = en
+@plural = one
+
+# The game's name, over the start menu.
+game.title = LUNAR DEPLOY
+
+# The top bar: the best score so far, and the round being played.
+hud.best = HI {score:N0}
+hud.round = ROUND {round}
+
+# The objective line under the top bar: each goal's progress against its target. Goals are joined by
+# objective.any when any one of them wins the round, and by objective.all when all of them must be met.
+objective.survive = SURVIVE {progress}/{target}
+objective.score = SCORE {progress:N0}/{target:N0}
+objective.kills = KILLS {progress}/{target}
+objective.rounds = ROUNDS {progress}/{target}
+objective.any = or
+objective.all = +
+
+# Labels that float up from a pickup.
+popup.power = POWER {value}
+popup.max_power = MAX POWER
+popup.shield = SHIELD {value}
+popup.max_shield = MAX SHIELD
+
+# The start menu and the result screen's big button, and the keyboard hint under it.
+menu.start = START
+menu.play_again = PLAY AGAIN
+menu.continue = CONTINUE
+menu.hint = or press Enter
+
+# The result screen's title and its two lines of stats.
+result.victory = VICTORY
+result.game_over = GAME OVER
+result.score_time = SCORE {score:N0}   TIME {time}
+result.kills_rounds = KILLS {kills:N0}   ROUNDS {rounds}
+
+# The scoreboard on the start menu and the result screen. A row of saved runs reads its rank, its score, then
+# board.victory or board.rounds; expanded, a second line with its kills, time and date.
+board.title = HIGH SCORES
+board.new_high_score = NEW HIGH SCORE!
+board.no_saved_scores = no scores yet
+board.victory = VICTORY
+board.rounds = ROUNDS {rounds}
+board.kills = KILLS {kills:N0}
+board.time = TIME {time}
+board.date = {date:yyyy-MM-dd}
+board.more = MORE
+board.less = LESS
+
+# The online boards: the world's tab (the country's tab shows its code), and what shows instead of rows.
+board.world = WORLD
+board.sign_in = SIGN IN
+board.loading = LOADING...
+board.signed_out = SIGN IN TO SEE THIS BOARD
+board.offline = NO CONNECTION
+board.unavailable = NO BOARD HERE
+board.empty = NO SCORES YET
+
+# The options pop-up, which is the pause during a round; options.quit is also the result screen's second button.
+# options.language names the language row; options.language_auto is its Auto choice, {language} the language the
+# device gives. Each language is listed in its own words, its @name.
+options.title = OPTIONS
+options.paused = PAUSED
+options.music = MUSIC
+options.effects = SFX
+options.vibration = VIBRATION
+options.done = DONE
+options.resume = RESUME
+options.quit = QUIT TO MENU
+options.language = LANGUAGE
+options.language_auto = AUTO: {language}
+
+# The loading screen. When loading fails, the technical reason shows under loading.failed, in English.
+loading.progress = LOADING  {percent}%
+loading.failed = Failed to load. Reload the page.

@@ -6,6 +6,7 @@ using LunarDeploy.Player;
 using LunarDeploy.Rules;
 using LunarDeploy.Simulation;
 using LunarDeploy.Weapons;
+using LunarDeploy.Worms;
 using NUnit.Framework;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -121,6 +122,19 @@ namespace LunarDeploy.Tests.Rules
             Assert.That(entityManager.GetComponentData<Invulnerability>(player).Remaining, Is.EqualTo(2f));
         }
 
+        [Test]
+        public void Update_Requested_AShipStillCruisingStaysWhereItIs_ToFlyItselfHome()
+        {
+            entityManager.AddComponent<Cruising>(player);
+            Request();
+
+            system.Update(world.Unmanaged);
+
+            Assert.That(entityManager.GetComponentData<LocalTransform>(player).Position, Is.EqualTo(new float3(4f, 2f, 0f)));
+            Assert.That(entityManager.GetComponentData<Health>(player).Value, Is.EqualTo(3));
+            Assert.That(entityManager.GetComponentData<GameState>(rules).Phase, Is.EqualTo(GamePhase.Playing));
+        }
+
         // Restart resets the round, not the player's progress: the saved win count comes in on the request.
         [Test]
         public void Update_RequestedWithWins_KeepsTheWinCount()
@@ -154,6 +168,20 @@ namespace LunarDeploy.Tests.Rules
 
             Assert.That(entityManager.GetComponentData<Shockwave>(effects).Active, Is.False, "a frozen wave must not resume into the new round");
             Assert.That(entityManager.GetBuffer<ScarMark>(effects).Length, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void Update_Requested_ClosesEveryHole_AndTheWormsStartTheirClockAgain()
+        {
+            entityManager.CreateEntity(typeof(WormHole), typeof(GridHole));
+            var worms = entityManager.CreateEntity(typeof(WormSpawner), typeof(InitialWormSpawner));
+            entityManager.SetComponentData(worms, new InitialWormSpawner { Value = new WormSpawner { Timer = 4f } });
+            Request();
+
+            system.Update(world.Unmanaged);
+
+            Assert.That(Count<WormHole>(), Is.EqualTo(0));
+            Assert.That(entityManager.GetComponentData<WormSpawner>(worms).Timer, Is.EqualTo(4f));
         }
 
         private void Request()

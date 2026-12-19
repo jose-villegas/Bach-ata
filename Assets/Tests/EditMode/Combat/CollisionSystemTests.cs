@@ -253,6 +253,16 @@ namespace LunarDeploy.Tests.Combat
         }
 
         [Test]
+        public void Update_TwoSimultaneousLethalBullets_CountOnePlayerHit()
+        {
+            CreatePlayer(float2.zero, health: 1, invulnerabilityRemaining: 0f, onHit: 1f);
+            CreateEnemyBullet(float2.zero, damage: 1);
+            CreateEnemyBullet(float2.zero, damage: 1);
+            Step();
+            Assert.That(GetGameState().PlayerHits, Is.EqualTo(1));
+        }
+
+        [Test]
         public void Update_EnemyBulletHitsPlayer_SetsInvulnerabilityRemainingToOnHit()
         {
             var player = CreatePlayer(float2.zero, health: 10, invulnerabilityRemaining: 0f, onHit: 2f);
@@ -261,7 +271,216 @@ namespace LunarDeploy.Tests.Combat
             Step();
 
             Assert.That(entityManager.GetComponentData<Health>(player).Value, Is.EqualTo(7));
+            Assert.That(GetGameState().PlayerHits, Is.EqualTo(1));
             Assert.That(entityManager.GetComponentData<Invulnerability>(player).Remaining, Is.EqualTo(2f));
+        }
+
+        [Test]
+        public void Update_PartOfABodyHit_TheHitLandsOnTheBody_ThePartLivesOn()
+        {
+            var body = Body(health: 3, scoreValue: 0);
+            var part = CreatePart(float2.zero, body);
+            CreatePlayerBullet(float2.zero, damage: 1);
+
+            Step();
+
+            Assert.That(entityManager.GetComponentData<Health>(body).Value, Is.EqualTo(2));
+            Assert.That(entityManager.IsComponentEnabled<Dead>(part), Is.False, "the body's own system plays its death out");
+            Assert.That(GetGameState().EnemyHits, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void Update_BodyBroughtDownThroughTwoParts_ScoresOnceAsOneKill()
+        {
+            var body = Body(health: 1, scoreValue: 10);
+            CreatePart(float2.zero, body);
+            CreatePart(new float2(3f, 0f), body);
+            CreatePlayerBullet(float2.zero, damage: 1);
+            CreatePlayerBullet(new float2(3f, 0f), damage: 1);
+
+            Step();
+
+            Assert.That(GetGameState().Kills, Is.EqualTo(1));
+            Assert.That(GetGameState().Score, Is.EqualTo(10));
+            Assert.That(entityManager.GetComponentData<Health>(body).Value, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void Update_PlayerRamsAPart_OnlyThePlayerIsHurt()
+        {
+            var body = Body(health: 3, scoreValue: 0);
+            var part = CreatePart(float2.zero, body);
+            var player = CreatePlayer(float2.zero, health: 3, invulnerabilityRemaining: 0f, onHit: 1f);
+
+            Step();
+
+            Assert.That(entityManager.GetComponentData<Health>(player).Value, Is.EqualTo(2));
+            Assert.That(entityManager.GetComponentData<Health>(body).Value, Is.EqualTo(3));
+            Assert.That(entityManager.IsComponentEnabled<Dead>(part), Is.False);
+        }
+
+        [Test]
+        public void Update_EnemyBulletReachesTheShield_CostsAPoint_TheShipIsUntouched()
+        {
+            var player = CreatePlayer(float2.zero, health: 3, invulnerabilityRemaining: 0f, onHit: 1f);
+            AddShield(player, points: 50);
+            var bullet = CreateEnemyBullet(new float2(1.2f, 0f), damage: 1);
+
+            Step();
+
+            Assert.That(entityManager.GetComponentData<Shield>(player).Points, Is.EqualTo(49));
+            Assert.That(GetGameState().PlayerHits, Is.Zero);
+            Assert.That(entityManager.GetComponentData<Health>(player).Value, Is.EqualTo(3));
+            Assert.That(entityManager.IsComponentEnabled<Dead>(bullet), Is.True);
+            Assert.That(entityManager.GetComponentData<Invulnerability>(player).Remaining, Is.Zero, "no i-frames: the ship wasn't hit");
+        }
+
+        [Test]
+        public void Update_ShieldEmpty_TheBulletPassesItsReach()
+        {
+            var player = CreatePlayer(float2.zero, health: 3, invulnerabilityRemaining: 0f, onHit: 1f);
+            AddShield(player, points: 0);
+            var bullet = CreateEnemyBullet(new float2(1.2f, 0f), damage: 1);
+
+            Step();
+
+            Assert.That(entityManager.IsComponentEnabled<Dead>(bullet), Is.False);
+        }
+
+        [Test]
+        public void Update_InvulnerableButShielded_TheShieldStillTakesTheBullet()
+        {
+            var player = CreatePlayer(float2.zero, health: 3, invulnerabilityRemaining: 1f, onHit: 1f);
+            AddShield(player, points: 50);
+            CreateEnemyBullet(new float2(1.2f, 0f), damage: 1);
+
+            Step();
+
+            Assert.That(entityManager.GetComponentData<Shield>(player).Points, Is.EqualTo(49));
+        }
+
+        [Test]
+        public void Update_EnemyTouchesAStrongerShield_TheEnemyDies_TheShieldPaysItsHealth()
+        {
+            var player = CreatePlayer(float2.zero, health: 3, invulnerabilityRemaining: 0f, onHit: 1f);
+            AddShield(player, points: 50);
+            var enemy = CreateEnemy(new float2(1.5f, 0f), health: 3, scoreValue: 10);
+
+            Step();
+
+            Assert.That(entityManager.GetComponentData<Shield>(player).Points, Is.EqualTo(47));
+            Assert.That(entityManager.IsComponentEnabled<Dead>(enemy), Is.True);
+            Assert.That(GetGameState().Kills, Is.EqualTo(1), "a kill, scored");
+            Assert.That(entityManager.GetComponentData<Health>(player).Value, Is.EqualTo(3));
+        }
+
+        [Test]
+        public void Update_EnemyTouchesAWeakerShield_TheShieldBreaks_TheEnemyKeepsTheRest()
+        {
+            var player = CreatePlayer(float2.zero, health: 3, invulnerabilityRemaining: 0f, onHit: 1f);
+            AddShield(player, points: 50);
+            var enemy = CreateEnemy(new float2(1.5f, 0f), health: 80, scoreValue: 10);
+
+            Step();
+
+            Assert.That(entityManager.GetComponentData<Shield>(player).Points, Is.Zero);
+            Assert.That(entityManager.GetComponentData<Shield>(player).Level, Is.Zero, "gone, level and all");
+            Assert.That(entityManager.GetComponentData<Shield>(player).BreakScarsLeft, Is.EqualTo(4), "its outlines to leave");
+            Assert.That(entityManager.GetComponentData<Shield>(player).BrokeWhere, Is.EqualTo(float2.zero), "where the ship was");
+            Assert.That(entityManager.GetComponentData<Health>(enemy).Value, Is.EqualTo(30));
+            Assert.That(entityManager.IsComponentEnabled<Dead>(enemy), Is.False);
+            Assert.That(entityManager.GetComponentData<Health>(player).Value, Is.EqualTo(3), "out of the ship's reach");
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void SubmergedPart_CannotHitShipOrAbsorbShots(bool shield)
+        {
+            var player = CreatePlayer(float2.zero, health: 3, invulnerabilityRemaining: 0f, onHit: 1f);
+            if (shield)
+            {
+                AddShield(player, points: 100);
+            }
+
+            var body = Body(60, 0);
+            var link = CreatePart(float2.zero, body);
+            entityManager.SetComponentData(link, default(CircleCollider));
+            var shot = CreatePlayerBullet(float2.zero, 1);
+            Step();
+            Assert.That(entityManager.GetComponentData<Health>(body).Value, Is.EqualTo(60));
+            Assert.That(entityManager.GetComponentData<Health>(player).Value, Is.EqualTo(3));
+            Assert.That(entityManager.IsComponentEnabled<Dead>(shot), Is.False);
+            if (shield)
+            {
+                Assert.That(entityManager.GetComponentData<Shield>(player).Points, Is.EqualTo(100));
+            }
+        }
+
+        [Test]
+        public void Update_ShieldTouchesTwoPartsOfABody_TheBodyPaysOnce()
+        {
+            var player = CreatePlayer(float2.zero, health: 3, invulnerabilityRemaining: 0f, onHit: 1f);
+            AddShield(player, points: 100);
+            var body = Body(health: 60, scoreValue: 0);
+            CreatePart(new float2(1.5f, 0f), body);
+            CreatePart(new float2(-1.5f, 0f), body);
+
+            Step();
+
+            Assert.That(entityManager.GetComponentData<Health>(body).Value, Is.Zero);
+            Assert.That(entityManager.GetComponentData<Shield>(player).Points, Is.EqualTo(40));
+        }
+
+        [Test]
+        public void Update_ShieldHit_LeavesItsOutline_AtMostOnceAnInterval()
+        {
+            var effects = entityManager.CreateEntity(typeof(ScreenShake));
+            entityManager.AddBuffer<ExplosionEvent>(effects);
+            entityManager.AddBuffer<ScarMark>(effects);
+            var player = CreatePlayer(new float2(2f, 3f), health: 3, invulnerabilityRemaining: 0f, onHit: 1f);
+            AddShield(player, points: 50);
+            var builder = new BlobBuilder(Unity.Collections.Allocator.Temp);
+            ref var shape = ref builder.ConstructRoot<ScarShape>();
+            builder.Allocate(ref shape.Segments, 1)[0] = new float4(-0.5f, 0f, 0.5f, 0f);
+            var blob = builder.CreateBlobAssetReference<ScarShape>(Unity.Collections.Allocator.Persistent);
+            builder.Dispose();
+            entityManager.AddComponentData(player, new ShieldScar { Shape = blob, Color = new float4(0.4f, 1.2f, 2f, 1f) });
+            CreateEnemyBullet(new float2(3.2f, 3f), damage: 1);
+            CreateEnemyBullet(new float2(0.8f, 3f), damage: 1);
+
+            Step();
+
+            var marks = entityManager.GetBuffer<ScarMark>(effects);
+            Assert.That(entityManager.GetComponentData<Shield>(player).Points, Is.EqualTo(48));
+            Assert.That(marks.Length, Is.EqualTo(1), "two hits in one step, one scar");
+            Assert.That(marks[0].Position, Is.EqualTo(new float2(2f, 3f)), "around the ship");
+            Assert.That(marks[0].Scale, Is.EqualTo(2f), "the shield's size");
+            blob.Dispose();
+        }
+
+        private void AddShield(Entity player, int points)
+        {
+            entityManager.AddComponentData(player, new Shield { Points = points, Level = (points + 49) / 50, PerLevel = 50, Levels = 4, BreakScars = 4, BreakInterval = 0.07f, BreakGrowth = 1.35f, BrokeAt = Shield.Never, Radius = 1.2f, Size = 2f, ScarInterval = 0.12f, LastHitAt = Shield.Never });
+        }
+
+        private Entity Body(int health, int scoreValue)
+        {
+            var entity = entityManager.CreateEntity(typeof(Health), typeof(ScoreValue));
+            entityManager.SetComponentData(entity, new Health { Value = health, Max = health });
+            entityManager.SetComponentData(entity, new ScoreValue { Value = scoreValue });
+            return entity;
+        }
+
+        // A part has no health of its own: hits on it go to the body (a worm's link and its worm).
+        private Entity CreatePart(float2 position, Entity body)
+        {
+            var entity = entityManager.CreateEntity(typeof(EnemyTag), typeof(LocalTransform), typeof(CircleCollider), typeof(ContactDamage), typeof(HealthOwner), typeof(Dead));
+            entityManager.SetComponentData(entity, LocalTransform.FromPosition(new float3(position, 0f)));
+            entityManager.SetComponentData(entity, new CircleCollider { Radius = ColliderRadius });
+            entityManager.SetComponentData(entity, new ContactDamage { Value = 1 });
+            entityManager.SetComponentData(entity, new HealthOwner { Value = body });
+            entityManager.SetComponentEnabled<Dead>(entity, false);
+            return entity;
         }
 
         private Entity CreatePlayer(float2 position, int health, float invulnerabilityRemaining, float onHit)

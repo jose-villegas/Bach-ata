@@ -1,8 +1,10 @@
 using System;
 using LunarDeploy.Presentation.Audio;
 using LunarDeploy.Presentation.Hud;
+using LunarDeploy.Presentation.Localization;
 using LunarDeploy.Presentation.Scores;
 using LunarDeploy.Simulation;
+using Shared.Localization;
 using Unity.Entities;
 using Unity.Scenes;
 using UnityEngine;
@@ -29,12 +31,20 @@ namespace LunarDeploy.Presentation.Loading
         [Tooltip("Keeps the screen up long enough to read instead of flashing on fast loads.")]
         [SerializeField] private float minimumDisplaySeconds = 0.6f;
 
+        [Tooltip("The string tables and script fonts, set up before the loading screen writes a word.")]
+        [SerializeField] private LocalizationSettings localization;
+
         private AsyncOperationHandle<GameObject> hudHandle;
         private SoundCues sounds;
         private World world;
         private Entity sceneEntity;
         private EntityQuery gameStateQuery;
         private float progress;
+
+        private void Awake()
+        {
+            GameLanguage.Install(localization);
+        }
 
         private async Awaitable Start()
         {
@@ -79,6 +89,8 @@ namespace LunarDeploy.Presentation.Loading
             {
                 gameStateQuery.Dispose();
             }
+
+            GameLanguage.Uninstall();
         }
 
         // Entities reports subscene streaming only as a state, so the bar moves in coarse stages.
@@ -149,10 +161,10 @@ namespace LunarDeploy.Presentation.Loading
 
         // The start menu (the HUD's dialog: top scores, volume, START) over the waiting scene. The
         // START tap is also the user activation browsers require before audio plays, so the round
-        // never opens silent. The unattended benchmark and showcase skip it.
+        // never opens silent. The unattended benchmark, showcase and bots skip it.
         private async Awaitable WaitForStart()
         {
-            if ((!Application.isEditor && Array.IndexOf(Environment.GetCommandLineArgs(), "-benchmark") >= 0) || Showcase.ShowcaseDirector.IsRequested)
+            if ((!Application.isEditor && Array.IndexOf(Environment.GetCommandLineArgs(), "-benchmark") >= 0) || Showcase.ShowcaseDirector.IsRequested || Showcase.WormShotDirector.IsRequested || Bots.BotLaunch.IsRequested)
             {
                 return;
             }
@@ -182,9 +194,10 @@ namespace LunarDeploy.Presentation.Loading
         }
 
         // The round starts as a restart from the baked initial state: one path for "start" and "play again".
+        // A bot always starts from level 1, whatever this device has won.
         private async Awaitable StartGame()
         {
-            var wins = new HighScores(HighScores.PlayerPrefsKey).Wins;
+            var wins = Bots.BotLaunch.IsRequested ? 0 : new HighScores(HighScores.PlayerPrefsKey).Wins;
             world.EntityManager.AddComponentData(world.EntityManager.CreateEntity(), new RestartRequest { Wins = wins });
             while (!gameStateQuery.GetSingleton<GameState>().IsPlaying)
             {

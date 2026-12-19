@@ -1,5 +1,8 @@
+using System;
 using System.Collections.Generic;
 using LunarDeploy.Effects;
+using LunarDeploy.Presentation.Localization;
+using Shared.Localization;
 using TMPro;
 using Unity.Entities;
 using UnityEngine;
@@ -9,7 +12,9 @@ namespace LunarDeploy.Presentation.Hud
     /// <summary>
     /// Floating score labels where enemies die: each pops in with an overshoot, drifts up and fades.
     /// Reads the <see cref="ScorePopup"/> ring by sequence number, so it never writes to the
-    /// simulation. Labels are pooled; when every one is busy, the oldest is reused.
+    /// simulation. Labels are pooled; when every one is busy, the oldest is reused. A pickup's words come from the
+    /// string tables, turned once per language into TextMesh Pro's own <c>{0}</c> templates, so writing a label
+    /// builds no string.
     /// </summary>
     public class ScorePopups : MonoBehaviour
     {
@@ -29,9 +34,15 @@ namespace LunarDeploy.Presentation.Hud
         [SerializeField] private Color scoreColor = new(1f, 0.75f, 0.15f);
         [SerializeField] private Color healColor = new(0.2f, 1f, 0.4f);
         [SerializeField] private Color powerColor = new(0.2f, 0.75f, 1f);
+        [SerializeField] private Color shieldColor = new(0.45f, 0.85f, 1f);
 
         private readonly List<Label> labels = new();
 
+        private string powerTemplate = "{0}";
+        private string maxPower = string.Empty;
+        private string shieldTemplate = "{0}";
+        private string maxShield = string.Empty;
+        private IDisposable language;
         private RectTransform area;
         private Camera view;
         private World world;
@@ -52,11 +63,22 @@ namespace LunarDeploy.Presentation.Hud
             popupQuery = world.EntityManager.CreateEntityQuery(ComponentType.ReadOnly<ScorePopup>());
         }
 
+        private void OnEnable()
+        {
+            language = LocalizerHost.Watch(ReadWords);
+        }
+
         private void LateUpdate()
         {
             view = view != null ? view : Camera.main;
             ShowNew();
             Animate(Time.deltaTime);
+        }
+
+        private void OnDisable()
+        {
+            language?.Dispose();
+            language = null;
         }
 
         private void OnDestroy()
@@ -73,6 +95,12 @@ namespace LunarDeploy.Presentation.Hud
             const float overshoot = 1.70158f;
             var u = t - 1f;
             return 1f + (overshoot + 1f) * u * u * u + overshoot * u * u;
+        }
+
+        /// <summary>A table's template with one named value, as TextMesh Pro's <c>{0}</c> template for that value.</summary>
+        internal static string TmpTemplate(string template, string name)
+        {
+            return template.Replace("{" + name + "}", "{0}");
         }
 
         private void ShowNew()
@@ -115,17 +143,33 @@ namespace LunarDeploy.Presentation.Hud
                     break;
                 case PopupKind.PowerUp:
                     text.color = powerColor;
-                    text.SetText("POWER {0}", popup.Value);
+                    text.SetText(powerTemplate, popup.Value);
                     break;
                 case PopupKind.MaxPower:
                     text.color = powerColor;
-                    text.SetText("MAX POWER");
+                    text.SetText(maxPower);
+                    break;
+                case PopupKind.ShieldUp:
+                    text.color = shieldColor;
+                    text.SetText(shieldTemplate, popup.Value);
+                    break;
+                case PopupKind.MaxShield:
+                    text.color = shieldColor;
+                    text.SetText(maxShield);
                     break;
                 default:
                     text.color = scoreColor;
                     text.SetText("{0}", popup.Value);
                     break;
             }
+        }
+
+        private void ReadWords(ILocalizer localizer)
+        {
+            powerTemplate = TmpTemplate(localizer.Get(LocalizationKeys.Popup.Power), LocalizationArgs.Value);
+            maxPower = localizer.Get(LocalizationKeys.Popup.MaxPower);
+            shieldTemplate = TmpTemplate(localizer.Get(LocalizationKeys.Popup.Shield), LocalizationArgs.Value);
+            maxShield = localizer.Get(LocalizationKeys.Popup.MaxShield);
         }
 
         private Label Oldest()

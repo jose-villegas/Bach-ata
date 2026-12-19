@@ -1,4 +1,5 @@
 using Unity.Entities;
+using Unity.Mathematics;
 
 namespace LunarDeploy.Simulation
 {
@@ -22,6 +23,14 @@ namespace LunarDeploy.Simulation
         {
             return phase == GamePhase.GameOver || phase == GamePhase.Victory;
         }
+
+        /// <summary>
+        /// Play begins from the menu or after a game over: a new run. Play after a victory is the same run continuing.
+        /// </summary>
+        public static bool BeginsARun(this GamePhase before, GamePhase now)
+        {
+            return now == GamePhase.Playing && (before == GamePhase.Ready || before == GamePhase.GameOver);
+        }
     }
 
     /// <summary>Singleton: the round's state and stats. The HUD reads this; nothing else in UI touches entities.</summary>
@@ -39,6 +48,20 @@ namespace LunarDeploy.Simulation
 
         /// <summary>Round time (<see cref="ElapsedSeconds"/>) before which no power pickup may drop.</summary>
         public float NextPowerDropAt;
+
+        // Worms reserve slots before collision; the new pickups aren't visible to DropSystem until playback.
+        internal int WormDropsThisStep;
+
+        internal int PlayerHits;
+        internal int LifeLosses;
+        internal float2 LastLossPosition;
+        internal float LastLossSeconds;
+
+        /// <summary>Seconds of play the gun has been at max power without a break; 0 below it.</summary>
+        public float FullPowerSeconds;
+
+        /// <summary>Seconds of play at full health on every life without a break; 0 when hurt.</summary>
+        public float FullHealthSeconds;
 
         /// <summary>
         /// The stats when this level began. Objectives count from here, so continuing after a
@@ -69,6 +92,14 @@ namespace LunarDeploy.Simulation
 
     /// <summary>A one-shot request entity: after a victory, keep playing with fresh, harder objectives.</summary>
     public struct ContinueRequest : IComponentData
+    {
+    }
+
+    /// <summary>
+    /// A one-shot request entity for QUIT TO MENU: the UI creates it, <c>QuitSystem</c> consumes it and
+    /// returns the game to its intro.
+    /// </summary>
+    public struct QuitRequest : IComponentData
     {
     }
 

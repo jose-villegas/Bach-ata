@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using LunarDeploy.Presentation.Hud;
+using LunarDeploy.Tests.Localization;
 using LunarDeploy.Presentation.Scores;
 using LunarDeploy.Simulation;
 using NUnit.Framework;
@@ -14,7 +15,7 @@ namespace LunarDeploy.Tests.Presentation
         [SetUp]
         public void SetUp()
         {
-            model = new HudModel { LowHealthFraction = 0.34f };
+            model = new HudModel(ShippedLanguages.English()) { LowHealthFraction = 0.34f };
             changes = new List<string>();
             model.PropertyChanged += (_, args) => changes.Add(args.PropertyName);
         }
@@ -197,6 +198,19 @@ namespace LunarDeploy.Tests.Presentation
             Assert.That(model.HighScoreRows[0].Detail, Is.EqualTo("VICTORY"));
             Assert.That(model.HighScoreRows[1].Detail, Is.EqualTo("ROUNDS 2"));
             Assert.That(model.BestText, Is.EqualTo("HI 25,400"));
+        }
+
+        [Test]
+        public void SetHighScores_MoreLineHasKillsTimeAndDate_LeavingOutWhatAnOldEntryLacks()
+        {
+            model.SetHighScores(new[]
+            {
+                new HighScoreEntry(25400, 5, true, 1234, 754, "2026-12-13"),
+                new HighScoreEntry(9100, 2, false),
+            }, HighScores.NotRanked);
+
+            Assert.That(model.HighScoreRows[0].More, Is.EqualTo("KILLS 1,234  TIME 12:34  2026-12-13"));
+            Assert.That(model.HighScoreRows[1].More, Is.Empty);
         }
 
         private static HudSnapshot Snapshot(int score, int lives, int health, int rounds = 0, int kills = 0,

@@ -371,6 +371,7 @@ GameObject:
   - component: {fileID: 6441787166442686044}
   - component: {fileID: 6622300154564839044}
   - component: {fileID: 275358257584176288}
+  - component: {fileID: 8145324847610474785}
   m_Layer: 0
   m_Name: Status
   m_TagString: Untagged
@@ -469,7 +470,7 @@ MonoBehaviour:
   m_lineSpacingMax: 0
   m_paragraphSpacing: 0
   m_charWidthMaxAdj: 0
-  m_TextWrappingMode: 1
+  m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
   m_overflowMode: 0
   m_linkedTextComponent: {fileID: 0}
@@ -497,3 +498,19 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &8145324847610474785
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8778524653208419762}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c9002c59ce104d5cb60c6366346a3d88, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Shared.Localization::Shared.Localization.LocalizedText
+  source: 1
+  key: 
+  shrinkToFit: 1
+  minScale: 0.6

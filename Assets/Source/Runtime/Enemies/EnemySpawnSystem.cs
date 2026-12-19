@@ -20,7 +20,8 @@ namespace LunarDeploy.Enemies
         [BurstCompile]
         public void OnCreate(ref SystemState state)
         {
-            enemyQuery = SystemAPI.QueryBuilder().WithAll<EnemyTag>().Build();
+            // A worm's links are left out: worms come and go on their own clock, never holding up a round.
+            enemyQuery = SystemAPI.QueryBuilder().WithAll<EnemyTag>().WithNone<HealthOwner>().Build();
             state.RequireForUpdate<Playfield>();
             state.RequireForUpdate<GameState>();
             state.RequireForUpdate<EndFixedStepSimulationEntityCommandBufferSystem.Singleton>();

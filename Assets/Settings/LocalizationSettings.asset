@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3a87859a45a54104b820449ea07f54b8, type: 3}
+  m_Name: LocalizationSettings
+  m_EditorClassIdentifier: Shared.Localization::Shared.Localization.LocalizationSettings
+  tables:
+  - {fileID: 4900000, guid: 5889c0ee8236407ead28ac29531f432a, type: 3}
+  - {fileID: 4900000, guid: 0305b92b0fd448729fc965cb36bf2b30, type: 3}
+  - {fileID: 4900000, guid: 85215d114ff740c6b60af0ef9ba729fb, type: 3}
+  - {fileID: 4900000, guid: 4d67f55dc0af41d8be57c9b41334484f, type: 3}
+  - {fileID: 4900000, guid: 7a7b0a30a5874b56a67b2bdec5ece99d, type: 3}
+  - {fileID: 4900000, guid: ce9b5e390e9f47f491c4d024dd7d4a15, type: 3}
+  - {fileID: 4900000, guid: c87e4055093a4ef3bbe5a7c389b7a1eb, type: 3}
+  - {fileID: 4900000, guid: fe5d207e2ace4ea0a1234f52d7a1ebb2, type: 3}
+  - {fileID: 4900000, guid: a3c995fdf52e4b7aa0f8eb76aee0a5c1, type: 3}
+  - {fileID: 4900000, guid: 273555a808ea4471b468d21702184816, type: 3}
+  - {fileID: 4900000, guid: 65f4ae1f89984952b26f13257106712a, type: 3}
+  - {fileID: 4900000, guid: b7d24514bcc34a38ad24484f30de7c39, type: 3}
+  - {fileID: 4900000, guid: 8f79c63dde6d4cf6b35896dc80829656, type: 3}
+  - {fileID: 4900000, guid: 292e8dcd65b145fb9cfddb801f200828, type: 3}
+  - {fileID: 4900000, guid: 16e6df92237d487e892d267cfe7768ce, type: 3}
+  - {fileID: 4900000, guid: e5a1e23696f4421d9da38f347f2b3a1b, type: 3}
+  - {fileID: 4900000, guid: 3a140788a2b0443383930a87b4234a73, type: 3}
+  - {fileID: 4900000, guid: 3b0fa24ee5c741e095d19de5777fa259, type: 3}
+  - {fileID: 4900000, guid: 9da1e330771e4bf49ff2604f3089fdf8, type: 3}
+  fonts:
+  - id: mplus-code
+    font: {fileID: 12800000, guid: 82da9d75bbfa48b0902cdd36cc5d858b, type: 3}
+    faces: []
+  - id: noto-sc
+    font: {fileID: 12800000, guid: 005a0215c9654a4cbf79dd6bda60edf1, type: 3}
+    faces: []
+  - id: noto-tc
+    font: {fileID: 12800000, guid: fc5fae67ee0f4632abbeb474a02b8931, type: 3}
+    faces: []
+  - id: orbit
+    font: {fileID: 12800000, guid: 96dd3d64259042fba48c51570280919c, type: 3}
+    faces: []
+  samplingPointSize: 72
+  atlasPadding: 7
+  atlasSize: 1024

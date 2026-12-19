@@ -33,10 +33,12 @@ namespace LunarDeploy.Rules
                     ScoreBonusPerRound = authoring.rules.ScoreBonusPerRound,
                     ScoreStep = authoring.rules.ScoreStep,
                     PowerDropCooldown = authoring.rules.PowerDropCooldown,
-                    MaxHealthPickups = authoring.rules.MaxHealthPickups,
+                    MaxPickups = authoring.rules.MaxPickups,
                     HealthPity = authoring.rules.HealthPity,
                     PowerPity = authoring.rules.PowerPity,
                     PowerPaceRounds = authoring.rules.PowerPaceRounds,
+                    FullPity = authoring.rules.FullPity,
+                    FullPitySeconds = authoring.rules.FullPitySeconds,
                 });
 
                 var conditions = AddBuffer<WinConditionElement>(entity);

@@ -1,5 +1,6 @@
 using Unity.Pipeline.Commands;
 using UnityEditor;
+using UnityEditor.Build;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -18,6 +19,7 @@ namespace LunarDeploy.Editor.Setup
         // The title the window, the web page and the Pages repo show.
         internal const string PublicName = "Lunar Deploy";
         private const string PackageName = "LunarDeploy";
+        internal const string AndroidId = "com.DefaultCompany.LunarDeploy";
 
         private const int PortraitWidth = 540;
         private const int PortraitHeight = 960;
@@ -27,7 +29,7 @@ namespace LunarDeploy.Editor.Setup
         private const int InputSystemOnly = 1;
 
         [CliCommand("lunardeploy_project_setup",
-            "Apply project settings: Input System only, URP on Forward, 9:16 portrait window and web template, Gzip web build. Idempotent. Not undoable via Ctrl+Z.")]
+            "Apply project settings: Input System only, URP on Forward, 9:16 portrait window and web template, Gzip web build, portrait 64-bit Android. Idempotent. Not undoable via Ctrl+Z.")]
         public static object RunCommand()
         {
             Run();
@@ -108,6 +110,14 @@ namespace LunarDeploy.Editor.Setup
             // the fallback lets the loader decompress Gzip in JavaScript instead.
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
             PlayerSettings.WebGL.decompressionFallback = true;
+
+            // Android: held upright like the web page, 64-bit only (Google Play requires it, and
+            // IL2CPP is the only backend that builds it), Android 8 and later.
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, AndroidId);
+            PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+            PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
         }
     }
 }
