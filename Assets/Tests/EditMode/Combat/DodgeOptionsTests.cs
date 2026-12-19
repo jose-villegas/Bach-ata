@@ -59,9 +59,12 @@ namespace LunarDeploy.Tests.Combat
             var random = Random.CreateFromIndex(1942);
             var lost = 0;
             var sparse = 0;
+            var held = 0;
             for (var sample = 0; sample < samples; sample++)
             {
                 var options = Options(-Limit);
+                var guarded = options;
+                var replay = options;
                 for (var i = 0; i < 8; i++)
                 {
                     var pattern = random.NextInt(4) switch
@@ -71,7 +74,19 @@ namespace LunarDeploy.Tests.Combat
                         _ => EmitterPattern.Aimed,
                     };
                     var before = options.Mask;
-                    Fire(ref options, -Limit, random.NextFloat(0f, math.PI / 2f), random.NextFloat(1.6f, 3.5f), pattern);
+                    var angle = random.NextFloat(0f, math.PI / 2f);
+                    var distance = random.NextFloat(1.6f, 3.5f);
+                    Fire(ref options, -Limit, angle, distance, pattern);
+                    var offset = new float2(math.cos(angle), math.sin(angle));
+                    var origin = -Limit + distance * offset;
+                    if (VolleyGuard.Accept(ref guarded, Gun(pattern), origin, -offset, 0.09f))
+                    {
+                        Fire(ref replay, -Limit, angle, distance, pattern);
+                    }
+                    else
+                    {
+                        held++;
+                    }
                     if (before != 0 && options.Mask == 0)
                     {
                         lost++;
@@ -81,11 +96,15 @@ namespace LunarDeploy.Tests.Combat
                         }
                     }
                 }
+
+                Assert.That(replay.Mask, Is.Not.Zero, $"Formation {sample}");
+                Assert.That(guarded.Mask, Is.EqualTo(replay.Mask));
             }
 
-            UnityEngine.Debug.Log($"Corner study: {sparse}/{samples} without a sampled dodge after two volleys, {lost}/{samples} after eight.");
-            Assert.That(lost, Is.GreaterThan(sparse));
-            Assert.That(lost, Is.LessThan(samples));
+            UnityEngine.Debug.Log($"Corner study: {sparse}/{samples} lost after two, {lost}/{samples} after eight, {held}/{8 * samples} held.");
+            Assert.That(sparse, Is.EqualTo(43));
+            Assert.That(lost, Is.EqualTo(371));
+            Assert.That(held, Is.EqualTo(666));
         }
 
         private static DodgeOptions Options(float2 start)
@@ -93,19 +112,25 @@ namespace LunarDeploy.Tests.Combat
             return DodgeOptions.Create(start, Limit, 9f, 3.5f, 0.12f + 0.05f, 0.15f, 0.4f);
         }
 
-        private static void Fire(ref DodgeOptions options, float2 player, float angle, float distance, EmitterPattern pattern)
+        private static Emitter Gun(EmitterPattern pattern)
         {
-            var offset = new float2(math.cos(angle), math.sin(angle));
             var (count, speed) = pattern switch
             {
                 EmitterPattern.Radial => (14, 3f),
                 EmitterPattern.Spiral => (5, 3.2f),
                 _ => (3, 5.5f),
             };
-            for (var i = 0; i < count; i++)
+            return new Emitter { Pattern = pattern, Count = count, BulletSpeed = speed, SpreadRadians = math.radians(20f) };
+        }
+
+        private static void Fire(ref DodgeOptions options, float2 player, float angle, float distance, EmitterPattern pattern)
+        {
+            var offset = new float2(math.cos(angle), math.sin(angle));
+            var gun = Gun(pattern);
+            for (var i = 0; i < gun.Count; i++)
             {
-                var direction = EmitterPatterns.Direction(pattern, i, count, math.radians(20f), 0f, -offset);
-                options.Exclude(player + offset * distance, direction * speed, 0.09f);
+                var direction = EmitterPatterns.Direction(pattern, i, gun.Count, gun.SpreadRadians, 0f, -offset);
+                options.Exclude(player + offset * distance, direction * gun.BulletSpeed, 0.09f);
             }
         }
     }
