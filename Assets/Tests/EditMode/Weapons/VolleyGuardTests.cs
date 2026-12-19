@@ -101,14 +101,18 @@ namespace LunarDeploy.Tests.Weapons
             Assert.That(Tick(), Is.Zero);
         }
 
-        [Test]
-        public void AlreadyTrapped_DoesNotSilenceTheGuns()
+        [TestCase(0.35f, 4)]
+        [TestCase(0.73f, 4)]
+        [TestCase(0.80f, 1)]
+        public void ExistingShot_MovesOneTickBeforeTheReactionWindow(float height, int expected)
         {
+            // This bullet closes 0.05 this tick and 0.45 during the wait. Within 0.26
+            // after that, no route remains to protect and the Scout fires normally.
             var incoming = manager.Instantiate(prefab);
-            manager.SetComponentData(incoming, At(Corner + new float2(0f, 0.35f)));
+            manager.SetComponentData(incoming, At(Corner + new float2(0f, height)));
             manager.SetComponentData(incoming, new Velocity { Value = new float2(0f, -3f) });
             Scout(45f, 0.8f);
-            Assert.That(Tick(), Is.EqualTo(4));
+            Assert.That(Tick(), Is.EqualTo(expected));
         }
 
         [TestCase(0, false, 3)]
