@@ -1,3 +1,5 @@
+using BachAta.Looms;
+using BachAta.Rendering;
 using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
@@ -46,6 +48,11 @@ namespace BachAta.Worms
         [SerializeField, Min(0)] private int firstRound = 1;
 
         [SerializeField] private uint seed = 7;
+
+        [Header("Loom (alternate waves)")]
+        [SerializeField] private GameObject loomPrefab;
+        [SerializeField] private Material threadMaterial;
+        [SerializeField] private LoomSettings loom;
 
         [Header("Hole")]
         [SerializeField, Min(0.5f)] private float holeRadius = 2f;
@@ -141,8 +148,38 @@ namespace BachAta.Worms
                 }
 
                 var entity = GetEntity(TransformUsageFlags.None);
+                var fold = authoring.loom;
+                var loomPrefab = Entity.Null;
+                if (authoring.threadMaterial == null || authoring.loomPrefab == null || fold.Passes <= 0)
+                {
+                    fold = default;
+                }
+                else
+                {
+                    fold.Warning = math.max(0.1f, fold.Warning);
+                    fold.WarpSeconds = math.clamp(fold.WarpSeconds, 0f, fold.Warning);
+                    fold.GrowSeconds = math.clamp(fold.GrowSeconds, 0f, fold.Warning - fold.WarpSeconds);
+                    fold.WeaveSeconds = math.clamp(fold.WeaveSeconds, 0f, fold.Warning - fold.WarpSeconds - fold.GrowSeconds);
+                    fold.Sweep = math.max(0.1f, fold.Sweep);
+                    fold.Recovery = math.max(0.1f, fold.Recovery);
+                    fold.DissolveSeconds = math.clamp(fold.DissolveSeconds, 0f, fold.Interval);
+                    fold.ReleaseKick = math.max(0f, fold.ReleaseKick);
+                    fold.Health = math.max(1, fold.Health);
+                    fold.CoreRadius = math.clamp(fold.CoreRadius, 0.1f, 1f);
+                    fold.GapWidth = math.max(fold.CoreRadius * 2f, fold.GapWidth);
+                    fold.PullRadius = math.max(0.1f, fold.PullRadius);
+                    fold.PullStrength = math.saturate(fold.PullStrength);
+                    fold.TurretPauseLead = math.max(0f, fold.TurretPauseLead);
+                    fold.HalfThickness = math.max(0.01f, fold.HalfThickness);
+                    fold.StartInset = math.max(fold.CoreRadius, fold.StartInset);
+                    loomPrefab = GetEntity(authoring.loomPrefab, TransformUsageFlags.Dynamic);
+                    AddComponent(entity, new LoomLook { Material = authoring.threadMaterial });
+                }
+
                 AddComponent(entity, new WormSettings
                 {
+                    Loom = fold,
+                    LoomPrefab = loomPrefab,
                     LoopPrefab = GetEntity(authoring.loopPrefab, TransformUsageFlags.Dynamic),
                     BarPrefab = GetEntity(authoring.barPrefab, TransformUsageFlags.Dynamic),
                     WaveDuration = authoring.waveDuration,

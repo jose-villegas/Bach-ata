@@ -23,7 +23,7 @@ These are deliberately crowded snapshots. They measure overlap under controlled 
 
 `PlayerAuthoring` → **Enemy volley guard** sets the horizon (0.4 s, zero disables), reaction delay (0.15 s) and extra clearance (0.05 units). Stress and benchmark arenas bypass the guard.
 
-1. After player movement, gather on-screen guns due this step. Predict bullets and enemies with velocity one step forward to match the instant new shots appear. Visible worm links use their current positions; their future curved motion and growth are outside the prediction.
+1. After player movement, gather on-screen guns due this step. Predict bullets and enemies with velocity one step forward to match the instant new shots appear. Visible worm links use their current positions; their future curved motion and growth are outside the prediction. For the Loom, test each surviving diamond and its outward thread after the warning. A broken diamond leaves its side open.
 2. Remove sampled inputs they threaten. If none remain, fire normally: the guard cannot establish that the new shots took away a dodge.
 3. Consider each due volley in ECS query order. Keep it if a sampled dodge survives it and every previously accepted volley. Otherwise skip that firing interval, with no firing pulse or pattern rotation.
 

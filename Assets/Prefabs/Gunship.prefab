@@ -79,7 +79,7 @@ MonoBehaviour:
   speed: 1.2
   score: 400
   contactDamage: 1
-  isGunship: 1
+  role: 2
   motion: 2
   rateDegrees: 90
   pulseAmount: 0

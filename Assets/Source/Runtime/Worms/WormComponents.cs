@@ -1,8 +1,16 @@
+using BachAta.Looms;
 using Unity.Entities;
 using Unity.Mathematics;
 
 namespace BachAta.Worms
 {
+    internal enum Encounter : byte
+    {
+        Regular,
+        Worm,
+        Loom,
+    }
+
     public enum WormPhase : byte
     {
         /// <summary>The hole deepens from flat; halfway down, the worm starts to spiral out.</summary>
@@ -95,6 +103,8 @@ namespace BachAta.Worms
         public float WaveBreak;
 
         public float GunshipPauseLead;
+        public LoomSettings Loom;
+        public Entity LoomPrefab;
 
         /// <summary>
         /// How long the wave takes to make up a missing worm, in seconds: from this at its start,
@@ -190,28 +200,49 @@ namespace BachAta.Worms
     public struct WormSpawner : IComponentData
     {
         /// <summary>
-        /// Seconds into this wave and the break after it: holes open while it is under
-        /// <see cref="WormSettings.WaveDuration"/>, and the worms withdraw from then until the next.
-        /// Below zero before the first wave.
+        /// Seconds into the current encounter and its following break. Negative before the first wave.
         /// </summary>
         public float Cycle;
 
         /// <summary>Seconds to the next hole in this wave.</summary>
         public float Timer;
         public Random Random;
+        public bool LoomTurn;
+        public int LoomPass;
+        public float LoomSide;
 
-        internal bool BlocksGunships(in WormSettings settings, int roundsCleared, float deltaTime)
+        internal readonly float Duration(in WormSettings settings)
+        {
+            return LoomTurn ? settings.Loom.Duration : settings.WaveDuration;
+        }
+
+        internal readonly Encounter Roster(in WormSettings settings, int roundsCleared, float deltaTime)
         {
             if (roundsCleared < settings.FirstRound)
             {
-                return false;
+                return Encounter.Regular;
             }
 
-            // The enemy job runs before the wave clock advances. Include the step that opens a hole.
+            // The spawn job runs before the clock advances. Include the tick that starts the encounter.
             var next = Cycle + deltaTime;
-            return Cycle < settings.WaveDuration
-                ? next >= -settings.GunshipPauseLead
-                : next >= settings.WaveDuration + settings.WaveBreak - settings.GunshipPauseLead;
+            var duration = Duration(settings);
+            if (Cycle < duration)
+            {
+                if (LoomTurn)
+                {
+                    return Encounter.Loom;
+                }
+
+                return next >= -settings.GunshipPauseLead ? Encounter.Worm : Encounter.Regular;
+            }
+
+            var untilNext = duration + settings.WaveBreak - next;
+            if (!LoomTurn && settings.Loom.Passes > 0)
+            {
+                return untilNext <= settings.Loom.TurretPauseLead ? Encounter.Loom : Encounter.Regular;
+            }
+
+            return untilNext <= settings.GunshipPauseLead ? Encounter.Worm : Encounter.Regular;
         }
     }
 

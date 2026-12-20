@@ -1,3 +1,5 @@
+using BachAta.Combat;
+using BachAta.Looms;
 using BachAta.Player;
 using BachAta.Simulation;
 using Unity.Burst;
@@ -21,6 +23,7 @@ namespace BachAta.Effects
     [UpdateInGroup(typeof(GameplaySystemGroup))]
     [UpdateAfter(typeof(MovementSystem))]
     [UpdateAfter(typeof(PlayerMovementSystem))]
+    [UpdateAfter(typeof(CollisionSystem))]
     public partial struct TrailSystem : ISystem
     {
         // A jump longer than this in one step is a spawn or respawn, not movement: no streak across the screen.
@@ -47,6 +50,8 @@ namespace BachAta.Effects
                     .CreateCommandBuffer(state.WorldUnmanaged)
                     .AsParallelWriter(),
                 Transforms = SystemAPI.GetComponentLookup<LocalTransform>(true),
+                Folds = SystemAPI.GetComponentLookup<LoomFold>(true),
+                Dead = SystemAPI.GetComponentLookup<Dead>(true),
                 DeltaTime = SystemAPI.Time.DeltaTime,
                 Seed = steps,
             }.ScheduleParallel();
@@ -82,10 +87,13 @@ namespace BachAta.Effects
         {
             public EntityCommandBuffer.ParallelWriter Commands;
             [ReadOnly] public ComponentLookup<LocalTransform> Transforms;
+            [ReadOnly] public ComponentLookup<LoomFold> Folds;
+            [ReadOnly] public ComponentLookup<Dead> Dead;
             public float DeltaTime;
             public uint Seed;
 
-            private void Execute([ChunkIndexInQuery] int sortKey, [EntityIndexInQuery] int index, ref Trail trail, in Explosion explosion, in LocalTransform transform)
+            private void Execute([ChunkIndexInQuery] int sortKey, [EntityIndexInQuery] int index, Entity source,
+                ref Trail trail, in Explosion explosion, in LocalTransform transform)
             {
                 var position = transform.Position.xy;
                 var moved = position - trail.LastPosition;
@@ -109,6 +117,13 @@ namespace BachAta.Effects
                 // A kick counts as extra distance: Kick sparks per unit/s of change. Heat scales it all.
                 var travel = moved + new float2(0f, trail.Cruise * DeltaTime);
                 var distance = (math.length(travel) + trail.Kick * math.length(change) * trail.Spacing) * trail.Heat;
+                var loom = Folds.TryGetComponent(source, out var fold);
+                if (loom)
+                {
+                    // The two sides can differ in length. Keep spark density even across the sweep.
+                    distance *= fold.Spent || Dead.IsComponentEnabled(source) ? 0f : fold.Width;
+                }
+
                 var count = Sheds(ref trail.Travelled, distance, trail.Spacing);
                 if (count == 0)
                 {
@@ -119,7 +134,7 @@ namespace BachAta.Effects
                 var backward = -math.normalizesafe(travel, math.normalizesafe(change));
                 var heading = math.atan2(backward.y, backward.x);
                 var random = Random.CreateFromIndex(Seed * 7919u + (uint)index);
-                var exhaust = position + math.rotate(transform.Rotation, new float3(trail.Offset * transform.Scale, 0f)).xy;
+                var offset = math.rotate(transform.Rotation, new float3(trail.Offset * transform.Scale, 0f)).xy;
                 var spark = Transforms[explosion.SparkPrefab];
                 var scale = spark.Scale * trail.Scale;
                 for (var i = 0; i < count; i++)
@@ -127,7 +142,8 @@ namespace BachAta.Effects
                     var angle = heading + random.NextFloat(-trail.SpreadRadians, trail.SpreadRadians);
                     math.sincos(angle, out var sin, out var cos);
                     var life = trail.Life * random.NextFloat(0.6f, 1f);
-                    spark.Position.xy = exhaust - moved * ((i + random.NextFloat()) / count);
+                    var origin = loom ? fold.TrailOffset((i + random.NextFloat()) / count) : offset;
+                    spark.Position.xy = position + origin - moved * ((i + random.NextFloat()) / count);
                     spark.Rotation = quaternion.RotateZ(angle);
                     spark.Scale = scale;
 

@@ -1,3 +1,4 @@
+using BachAta.Looms;
 using Unity.Mathematics;
 
 namespace BachAta.Combat
@@ -27,6 +28,50 @@ namespace BachAta.Combat
             var duringWait = ClosestSq(offset, motion, wait);
             var duringMove = ClosestSq(offset + motion * wait, motion - velocity, travel);
             return math.min(duringWait, duringMove);
+        }
+
+        internal bool Crosses(in LoomFold fold, float radius)
+        {
+            var launch = math.max(0f, fold.Settings.Warning - fold.Age);
+            var end = math.min(wait + travel, fold.Settings.Warning + fold.Settings.Sweep - fold.Age);
+            return CrossesSegment(fold, radius, launch, math.min(wait, end) - launch, start, float2.zero)
+                || CrossesSegment(fold, radius, math.max(launch, wait), end - math.max(launch, wait),
+                    start + velocity * math.max(0f, launch - wait), velocity);
+        }
+
+        private static bool CrossesSegment(in LoomFold fold, float radius, float from, float duration, float2 ship, float2 heading)
+        {
+            if (duration < 0f)
+            {
+                return false;
+            }
+
+            var movingTime = math.min(from, fold.Age + from - fold.Settings.Warning);
+            var delta = ship - fold.Centre + new float2(0f, movingTime * fold.Speed);
+            var relative = heading + new float2(0f, fold.Speed);
+            var reach = radius + fold.Settings.CoreRadius;
+            if (ClosestSq(delta, relative, duration) <= reach * reach)
+            {
+                return true;
+            }
+
+            // Only the half-line extending outward from this surviving diamond is dangerous.
+            var band = radius + fold.Settings.HalfThickness;
+            var enter = 0f;
+            var exit = duration;
+            if (math.abs(relative.y) > 1e-5f)
+            {
+                var times = (new float2(-band, band) - delta.y) / relative.y;
+                enter = math.max(enter, math.cmin(times));
+                exit = math.min(exit, math.cmax(times));
+            }
+            else if (math.abs(delta.y) > band)
+            {
+                return false;
+            }
+
+            var edges = delta.x + heading.x * new float2(enter, exit);
+            return enter <= exit && math.cmax(fold.Side * edges) + radius >= 0f;
         }
 
         private static float ClosestSq(float2 offset, float2 relativeVelocity, float duration)

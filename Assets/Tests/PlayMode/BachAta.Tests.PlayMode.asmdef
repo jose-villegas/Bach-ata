@@ -6,7 +6,9 @@
         "Shared.Localization",
         "Unity.Collections",
         "Unity.Entities",
+        "Unity.Mathematics",
         "Unity.TextMeshPro",
+        "Unity.Transforms",
         "UnityEditor.TestRunner",
         "UnityEngine.TestRunner",
         "UnityEngine.UI"

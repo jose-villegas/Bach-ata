@@ -13,7 +13,7 @@ The browser link serves the last published build, still titled **Lunar Deploy**.
 
 | Feature | How it works |
 |---|---|
-| [Worm waves](Docs/WORM.md) | From round two, worms spiral out of holes in the grid. Destroy one before it retreats to earn a pickup. |
+| [Worms and the Loom](Docs/WORM.md) | From round two, worm waves alternate with the Loom. Shoot worms for pickups. When the Loom pulls the grid tight, fly between the diamonds or shoot one to open its side. |
 | [Dodging](Docs/DODGING.md) | The volley guard skips a burst if it would close the last straight escape route it can predict. |
 | [Upgrades](Docs/DESIGN.md#pickups-and-weapon-levels) | Collect health, upgrade the gun through five levels and stack up to four [shield levels](Docs/DESIGN.md#shield). |
 | Progression | CONTINUE after a victory keeps your score, lives and weapon. The next level raises the targets. |

@@ -1,4 +1,5 @@
 using BachAta.Combat;
+using BachAta.Looms;
 using BachAta.Player;
 using BachAta.Simulation;
 using Unity.Burst;
@@ -77,7 +78,11 @@ namespace BachAta.Weapons
                 Options = options,
                 DeltaTime = SystemAPI.Time.DeltaTime,
             }.Schedule(setup);
-            var links = new StationaryThreatJob { Options = options }.Schedule(filtered);
+            var links = new StationaryThreatJob
+            {
+                Options = options,
+                Folds = SystemAPI.GetComponentLookup<LoomFold>(true),
+            }.Schedule(filtered);
             state.Dependency = new DecideJob
             {
                 Volleys = held,
@@ -159,11 +164,14 @@ namespace BachAta.Weapons
         private partial struct StationaryThreatJob : IJobEntity, IJobEntityChunkBeginEnd
         {
             public NativeReference<DodgeOptions> Options;
+            [ReadOnly] public ComponentLookup<LoomFold> Folds;
             private DodgeOptions remaining;
+            private bool isFold;
 
             public bool OnChunkBegin(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
             {
                 remaining = Options.Value;
+                isFold = chunk.Has<LoomFold>();
                 return remaining.Mask != 0;
             }
 
@@ -172,8 +180,14 @@ namespace BachAta.Weapons
                 Options.Value = remaining;
             }
 
-            private void Execute(in LocalTransform transform, in CircleCollider collider)
+            private void Execute(Entity entity, in LocalTransform transform, in CircleCollider collider)
             {
+                if (isFold)
+                {
+                    remaining.Exclude(Folds[entity]);
+                    return;
+                }
+
                 // Worm links follow a curved trail. Only their current visible footprint is known here.
                 if (collider.Radius > 0f)
                 {

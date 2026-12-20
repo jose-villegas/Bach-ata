@@ -1,6 +1,7 @@
 using BachAta.Combat;
 using BachAta.Effects;
 using BachAta.Enemies;
+using BachAta.Looms;
 using BachAta.Pickups;
 using BachAta.Player;
 using BachAta.Rules;
@@ -50,12 +51,16 @@ namespace BachAta.Worms
 
         private EntityQuery holeQuery;
         private EntityQuery gunshipQuery;
+        private EntityQuery turretQuery;
+        private EntityQuery foldQuery;
 
         [BurstCompile]
         public void OnCreate(ref SystemState state)
         {
             holeQuery = SystemAPI.QueryBuilder().WithAll<WormHole, GridHole, WormTrail>().Build();
             gunshipQuery = SystemAPI.QueryBuilder().WithAll<GunshipTag>().Build();
+            turretQuery = SystemAPI.QueryBuilder().WithAll<TurretTag>().Build();
+            foldQuery = SystemAPI.QueryBuilder().WithAll<LoomFold>().Build();
             state.RequireForUpdate<WormSettings>();
             state.RequireForUpdate<WormSpawner>();
             state.RequireForUpdate<GameState>();
@@ -79,6 +84,9 @@ namespace BachAta.Worms
             {
                 Settings = settings,
                 GunshipsPresent = !gunshipQuery.IsEmptyIgnoreFilter,
+                FoldPresent = !foldQuery.IsEmptyIgnoreFilter,
+                TurretsPresent = !turretQuery.IsEmptyIgnoreFilter,
+                Bounds = halfExtents,
                 Holes = holes,
                 GridHoles = SystemAPI.GetComponentLookup<GridHole>(),
                 Worms = SystemAPI.GetComponentLookup<WormHole>(),
@@ -136,6 +144,9 @@ namespace BachAta.Worms
 
             public WormSettings Settings;
             public bool GunshipsPresent;
+            public bool FoldPresent;
+            public bool TurretsPresent;
+            public float2 Bounds;
             [ReadOnly] public NativeList<Entity> Holes;
             public ComponentLookup<GridHole> GridHoles;
             public ComponentLookup<WormHole> Worms;
@@ -179,7 +190,11 @@ namespace BachAta.Worms
                     Step(Holes[i], heads, i, withdraw);
                 }
 
-                if (!GunshipsPresent)
+                if (Spawners[Spawner].LoomTurn)
+                {
+                    SpawnFold();
+                }
+                else if (!GunshipsPresent && !FoldPresent)
                 {
                     Spawn(holes);
                 }
@@ -195,20 +210,44 @@ namespace BachAta.Worms
                 }
 
                 spawner.ValueRW.Cycle += DeltaTime;
-                var cycle = Settings.WaveDuration + Settings.WaveBreak;
+                var cycle = spawner.ValueRO.Duration(Settings) + Settings.WaveBreak;
                 if (spawner.ValueRO.Cycle >= cycle)
                 {
                     spawner.ValueRW.Cycle -= cycle;
                     spawner.ValueRW.Timer = 0f;
+                    spawner.ValueRW.LoomTurn = !spawner.ValueRO.LoomTurn && Settings.Loom.Passes > 0;
+                    spawner.ValueRW.LoomPass = 0;
                 }
 
-                // A lingering Gunship extends the break without consuming any of the next wave.
-                if (GunshipsPresent && spawner.ValueRO.Cycle >= 0f && spawner.ValueRO.Cycle < Settings.WaveDuration)
+                // Waiting for the outgoing roster extends the break, preserving every pass.
+                var blocked = spawner.ValueRO.LoomTurn ? TurretsPresent || Holes.Length > 0 : GunshipsPresent || FoldPresent;
+                if (blocked && spawner.ValueRO.Cycle >= 0f && spawner.ValueRO.Cycle < spawner.ValueRO.Duration(Settings))
                 {
                     spawner.ValueRW.Cycle = 0f;
                 }
 
-                return spawner.ValueRO.Cycle >= Settings.WaveDuration;
+                return spawner.ValueRO.LoomTurn || spawner.ValueRO.Cycle >= Settings.WaveDuration;
+            }
+
+            private void SpawnFold()
+            {
+                ref var clock = ref Spawners.GetRefRW(Spawner).ValueRW;
+                if (FoldPresent || clock.Cycle <= 0f || clock.LoomPass >= Settings.Loom.Passes || clock.Cycle < clock.LoomPass * Settings.Loom.Interval)
+                {
+                    return;
+                }
+
+                // Destruction releases the row for the rest of the pass. A shockwave skips it outright.
+                clock.LoomPass++;
+                if (wave.Active)
+                {
+                    return;
+                }
+
+                clock.LoomSide = clock.LoomSide == 0f ? 1f : -clock.LoomSide;
+                var playerY = Transforms.HasComponent(Player) ? Transforms[Player].Position.y : 0f;
+                var offset = clock.LoomSide * clock.Random.NextFloat(0.25f, 0.75f);
+                LoomFold.SpawnPair(Commands, Settings.LoomPrefab, Settings.Loom, Bounds, playerY, offset);
             }
 
             private void Step(Entity entity, NativeArray<float2> heads, int index, bool withdraw)

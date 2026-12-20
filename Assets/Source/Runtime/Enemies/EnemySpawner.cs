@@ -3,6 +3,17 @@ using Unity.Mathematics;
 
 namespace BachAta.Enemies
 {
+    internal enum EnemyRole : byte
+    {
+        Scout,
+        Turret,
+        Gunship,
+    }
+
+    public struct TurretTag : IComponentData
+    {
+    }
+
     public struct GunshipTag : IComponentData
     {
     }
@@ -38,7 +49,8 @@ namespace BachAta.Enemies
         public int MaxEnemiesPerRound;
         public SpawnerPhase Phase;
 
-        // The last slots in the weighted prefab buffer are reserved for Gunships.
+        // Weighted slots are baked in Scout, Turret, Gunship order.
+        public int TurretSlots;
         public int GunshipSlots;
 
         /// <summary>Enemies spawned so far this round (not ticks: a tick may spawn several).</summary>

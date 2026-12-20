@@ -1,6 +1,7 @@
 using BachAta.Combat;
 using BachAta.Effects;
 using BachAta.Enemies;
+using BachAta.Looms;
 using BachAta.Pickups;
 using BachAta.Player;
 using BachAta.Rules;
@@ -168,6 +169,25 @@ namespace BachAta.Tests.Rules
 
             Assert.That(entityManager.GetComponentData<Shockwave>(effects).Active, Is.False, "a frozen wave must not resume into the new round");
             Assert.That(entityManager.GetBuffer<ScarMark>(effects).Length, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void Update_RestartDuringLoom_ClearsTheRowAndStartsWithWorms()
+        {
+            entityManager.CreateEntity(typeof(EnemyTag), typeof(LoomFold));
+            entityManager.CreateEntity(typeof(LoomDissolve));
+            var waves = entityManager.CreateEntity(typeof(WormSpawner), typeof(InitialWormSpawner));
+            entityManager.SetComponentData(waves, new WormSpawner { LoomTurn = true, LoomPass = 2, LoomSide = -1f });
+            Request();
+
+            system.Update(world.Unmanaged);
+
+            Assert.That(Count<LoomFold>(), Is.Zero);
+            Assert.That(Count<LoomDissolve>(), Is.Zero);
+            var clock = entityManager.GetComponentData<WormSpawner>(waves);
+            Assert.That(clock.LoomTurn, Is.False);
+            Assert.That(clock.LoomPass, Is.Zero);
+            Assert.That(clock.LoomSide, Is.Zero);
         }
 
         [Test]

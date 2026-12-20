@@ -1,6 +1,7 @@
 using BachAta.Combat;
 using BachAta.Effects;
 using BachAta.Enemies;
+using BachAta.Looms;
 using BachAta.Pickups;
 using BachAta.Player;
 using BachAta.Rules;
@@ -96,11 +97,13 @@ namespace BachAta.Tests.Rules
             entityManager.CreateEntity(typeof(PlayerBulletTag));
             entityManager.CreateEntity(typeof(EnemyBulletTag));
             entityManager.CreateEntity(typeof(Pickup));
+            entityManager.CreateEntity(typeof(LoomDissolve));
             Quit();
 
             system.Update(world.Unmanaged);
 
             Assert.That(Count<PlayerBulletTag>() + Count<EnemyBulletTag>() + Count<Pickup>() + Count<QuitRequest>(), Is.EqualTo(0));
+            Assert.That(Count<LoomDissolve>(), Is.Zero);
         }
 
         [Test]

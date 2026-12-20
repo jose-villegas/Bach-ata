@@ -17,7 +17,7 @@ namespace BachAta.Enemies
         [SerializeField] private float speed = 2f;
         [SerializeField] private int score = 100;
         [SerializeField] private int contactDamage = 1;
-        [SerializeField] private bool isGunship;
+        [SerializeField] private EnemyRole role;
 
         [Header("Motion")]
         [SerializeField] private EnemyMotionMode motion = EnemyMotionMode.None;
@@ -33,7 +33,7 @@ namespace BachAta.Enemies
 
         [SerializeField, Min(0f)] private float fireKickTime = 0.15f;
 
-        internal bool IsGunship => isGunship;
+        internal EnemyRole Role => role;
 
         private class Baker : Baker<EnemyAuthoring>
         {
@@ -41,9 +41,13 @@ namespace BachAta.Enemies
             {
                 var entity = GetEntity(TransformUsageFlags.Dynamic);
                 AddComponent<EnemyTag>(entity);
-                if (authoring.IsGunship)
+                if (authoring.Role == EnemyRole.Gunship)
                 {
                     AddComponent<GunshipTag>(entity);
+                }
+                else if (authoring.Role == EnemyRole.Turret)
+                {
+                    AddComponent<TurretTag>(entity);
                 }
 
                 AddComponent(entity, new Velocity { Value = new float2(0f, -authoring.speed) });

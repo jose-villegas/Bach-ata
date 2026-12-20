@@ -79,6 +79,7 @@ MonoBehaviour:
   speed: 1.6
   score: 250
   contactDamage: 1
+  role: 1
   motion: 3
   rateDegrees: 200
   pulseAmount: 0.1

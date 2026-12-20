@@ -277,6 +277,7 @@ keeping three pixels in four, then half, then about a third.
 | Kite (Scout) | FacePlayer: turns toward the player | "it's aiming at me" |
 | Pinwheel (Gunship) | Spin | matches its spiral volleys |
 | Square (Turret) | Pulse: scale breathes | a charging turret |
+| Paired diamonds (Loom) | Each pulls a thread toward its edge of the field, then sweeps down | fly between them or shoot one to open its side |
 
 | Choice | Why |
 |---|---|
@@ -433,7 +434,7 @@ sequenceDiagram
 |---|---|
 | Player, enemies, bullets | ECS simulation |
 | [Overlapping volleys](DODGING.md) | `DodgeOptions` samples straight paths; `VolleyGuard` rejects a volley that removes the last surviving option |
-| [Worm waves](WORM.md) | `Worms/` handles the links and waves; `GridHole` deforms the grid |
+| [Worms and the Loom](WORM.md) | `Worms/` alternates the encounters. `GridHole` pulls the grid around a worm; `LoomFold` draws a row tight and sweeps it down the field. |
 | [Automated runs](BOTS.md) | `BotSight` and `BotPilot` feed movement and fire into `PlayerInput` |
 | HUD: score, lives | uGUI + TextMeshPro, fed by `HudModel` |
 | Keyboard control | Input System → `PlayerInput` singleton |

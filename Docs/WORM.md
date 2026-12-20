@@ -1,11 +1,11 @@
 # Worms and their holes
 
-From the second round on, worms come in waves. A wave lasts 30 seconds and keeps a number of
+From the second round on, worm waves alternate with the Loom. A worm wave lasts 30 seconds and keeps a number of
 worms alive: three as it starts, rising to five by its end. When it is short of one, because one was
 shot down or the wave has just risen, a new hole opens after a delay that shortens as the wave goes
 on, from 3 seconds at its start to half a second at its end, so it ends in a rush of new holes. When
 the wave ends, every worm still out goes back down its hole the way it came, worth nothing, and the
-hole closes. The next wave is due 20 seconds later.
+hole closes. Each encounter is followed by at least 20 seconds of regular spawning.
 
 Holes open no closer together than 4.5 units and no nearer than 3 units to the player, and leave
 at least 2.5 units between a hole's rim and the bottom of the field, so the player can still slip
@@ -26,13 +26,32 @@ At most three enemy types share the field. Regular rounds draw Scouts, Turrets a
 with weights 2:1:1. During worm waves, Scouts and Turrets keep their 2:1 ratio and the round
 keeps its full enemy count. Worms spawn separately.
 
-Gunships stop spawning **4 seconds before** each wave (`GunshipPauseLead`). The first pause
+Gunships stop spawning **4 seconds before** each worm wave (`GunshipPauseLead`). The first pause
 starts when round 1 clears. If a Gunship is still out when the wave is due, the first hole waits
 until the last Gunship dies or flies off. The wave still gets all 30 seconds. Gunships return to
 the draw once the wave ends and the last worm link is gone.
 
-The proposed roster for the Loom prototype is Scout, Gunship and Loom. Worms and the Loom
-would appear in separate waves.
+The Loom gets Scouts and Gunships at 2:1. Turrets stop spawning 4 seconds before the Loom
+(`TurretPauseLead`). The first pass waits for the last Turret and for worm holes to close.
+
+## The Loom
+
+| Phase | What to look for |
+|---|---|
+| Warp · 0.3 s | The grid pinches inward at two points. Shots pass through. |
+| Growth · 0.25 s | The diamonds grow out of the pinches. Their hitboxes grow with them. |
+| Weave · 0.65 s | A groove forms toward each edge of the field. A dashed pink thread grows along it. |
+| Hold · 0.15 s | The completed threads stay harmless until the 1.35-second warning ends. The opening between the diamonds is two units wide. |
+| Sweep · 3.9 s | The threads turn solid and sweep down, trailing sparks along their full length. Fly between the diamonds or shoot one to release its side. |
+| Recovery · 0.15 s | The grid springs back. The opening shifts to the opposite side for the next pass. |
+
+Five passes over 27 seconds. Each diamond takes 25 damage and scores 500 before round bonuses.
+Breaking one releases its side immediately, even on the crossing tick. The harmless thread
+dissolves outward in 0.4 seconds and sends two tall waves up and down the grid. The other side keeps sweeping.
+Each sweep can cost at most one shield point or one hit. A lost life's shockwave clears the
+fold and skips any pass due while the ring is active. The next pass gets its full warning.
+
+Tuning: `Worms` → `Loom` in `Gameplay.unity`. Set `Passes` to zero for worm-only waves.
 
 ## Lifecycle
 

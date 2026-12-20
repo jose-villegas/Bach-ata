@@ -1,4 +1,5 @@
 using BachAta.Combat;
+using BachAta.Looms;
 using BachAta.Player;
 using BachAta.Simulation;
 using BachAta.Weapons;
@@ -34,11 +35,13 @@ namespace BachAta.Effects
         private const int BatchSize = 64;
 
         private EntityQuery holeQuery;
+        private EntityQuery foldQuery;
 
         [BurstCompile]
         public void OnCreate(ref SystemState state)
         {
             holeQuery = SystemAPI.QueryBuilder().WithAll<GridHole>().Build();
+            foldQuery = SystemAPI.QueryBuilder().WithAll<LoomFold>().WithDisabled<Dead>().Build();
             state.RequireForUpdate<Grid>();
         }
 
@@ -128,11 +131,19 @@ namespace BachAta.Effects
             }
 
             // Where each point is held, worked out once: the springs read it five times per point.
-            var held = CollectionHelper.CreateNativeArray<float2>(holeQuery.IsEmptyIgnoreFilter ? 0 : settings.Count, state.WorldUpdateAllocator);
+            var flat = holeQuery.IsEmptyIgnoreFilter && foldQuery.IsEmptyIgnoreFilter;
+            var held = CollectionHelper.CreateNativeArray<float2>(flat ? 0 : settings.Count, state.WorldUpdateAllocator);
             if (held.Length > 0)
             {
                 var holes = holeQuery.ToComponentDataListAsync<GridHole>(state.WorldUpdateAllocator, shot, out var gathered);
-                shot = new HoldJob { Grid = settings, Holes = holes, Held = held }.Schedule(settings.Count, BatchSize, gathered);
+                var folds = foldQuery.ToComponentDataListAsync<LoomFold>(state.WorldUpdateAllocator, shot, out var pulled);
+                shot = new HoldJob
+                {
+                    Grid = settings,
+                    Holes = holes,
+                    Held = held,
+                    Folds = folds,
+                }.Schedule(settings.Count, BatchSize, JobHandle.CombineDependencies(gathered, pulled));
             }
 
             var sprung = new SpringJob
@@ -204,6 +215,7 @@ namespace BachAta.Effects
         [BurstCompile]
         private struct HoldJob : IJobParallelFor
         {
+            [ReadOnly] public NativeList<LoomFold> Folds;
             public Grid Grid;
             [ReadOnly] public NativeList<GridHole> Holes;
             [WriteOnly] public NativeArray<float2> Held;
@@ -212,6 +224,11 @@ namespace BachAta.Effects
             {
                 var point = Grid.Rest(index) - new float2(0f, Grid.Scroll);
                 var held = float2.zero;
+                foreach (var fold in Folds)
+                {
+                    held += fold.Pull(point);
+                }
+
                 foreach (var hole in Holes)
                 {
                     held += Hold(point, hole.Position, hole.Radius, hole.Strength, hole.Twist);

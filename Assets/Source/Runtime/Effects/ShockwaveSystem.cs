@@ -1,5 +1,6 @@
 using BachAta.Combat;
 using BachAta.Enemies;
+using BachAta.Looms;
 using BachAta.Pickups;
 using BachAta.Player;
 using BachAta.Simulation;
@@ -142,7 +143,7 @@ namespace BachAta.Effects
 
         [BurstCompile]
         [WithAll(typeof(EnemyTag))]
-        [WithNone(typeof(HealthOwner))]
+        [WithNone(typeof(HealthOwner), typeof(LoomFold))]
         [WithPresent(typeof(Dead))]
         private partial struct ClearEnemiesJob : IJobEntity, IJobEntityChunkBeginEnd
         {
