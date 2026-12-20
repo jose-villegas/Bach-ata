@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using BachAta.Combat;
 using BachAta.Input;
+using BachAta.Looms;
 using BachAta.Pickups;
 using BachAta.Player;
 using BachAta.Simulation;
@@ -132,6 +133,12 @@ namespace BachAta.Bots
             }
 
             var velocity = manager.HasComponent<Velocity>(enemy) ? manager.GetComponentData<Velocity>(enemy).Value : float2.zero;
+            if (manager.HasComponent<LoomFold>(enemy))
+            {
+                var fold = manager.GetComponentData<LoomFold>(enemy);
+                velocity.y = fold.Moving ? -fold.Speed : 0f;
+            }
+
             threat = new BotThreat(manager.GetComponentData<LocalTransform>(enemy).Position.xy, velocity, radius, false);
             return true;
         }
@@ -304,7 +311,20 @@ namespace BachAta.Bots
                 if (TrySeeEnemy(entityManager, enemy, out var threat))
                 {
                     threats.Add(threat);
+                    if (entityManager.HasComponent<LoomFold>(enemy))
+                    {
+                        SeeFold(threats, entityManager.GetComponentData<LoomFold>(enemy));
+                    }
                 }
+            }
+        }
+
+        private static void SeeFold(List<BotThreat> threats, in LoomFold fold)
+        {
+            if (fold.Moving && !fold.Spent)
+            {
+                var gap = new float2(fold.Gap, fold.Centre.y);
+                threats.Add(new BotThreat(gap, new float2(0f, -fold.Speed), fold.Settings.HalfThickness, false, fold.Settings.GapWidth * 0.5f));
             }
         }
 

@@ -1,3 +1,4 @@
+using BachAta.Looms;
 using Unity.Collections;
 using Unity.Mathematics;
 
@@ -58,6 +59,23 @@ namespace BachAta.Combat
             {
                 var index = math.tzcnt(bits);
                 if (paths[index].SeparationSq(position, velocity) <= reach * reach)
+                {
+                    Mask &= ~(1u << index);
+                }
+            }
+        }
+
+        internal void Exclude(in LoomFold fold)
+        {
+            if (fold.Spent || fold.Age + horizon < fold.Settings.Warning)
+            {
+                return;
+            }
+
+            for (var bits = Mask; bits != 0; bits &= bits - 1)
+            {
+                var index = math.tzcnt(bits);
+                if (paths[index].Crosses(fold, radius))
                 {
                     Mask &= ~(1u << index);
                 }

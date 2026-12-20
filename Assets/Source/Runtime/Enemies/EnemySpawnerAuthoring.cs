@@ -59,9 +59,9 @@ namespace BachAta.Enemies
                     MaxEnemiesPerRound = Mathf.Max(authoring.enemiesPerRound, authoring.maxEnemiesPerRound),
                     Phase = SpawnerPhase.Spawning,
                     MaxMultiplier = authoring.maxSpawnMultiplier,
-                    GunshipSlots = BakePrefabs(entity, authoring.enemyPrefabs),
                 };
 
+                BakePrefabs(entity, authoring.enemyPrefabs, ref spawner);
                 // The first round starts at the starting gun: 1x, nothing to roll.
                 SpawnerRounds.BeginRound(ref spawner, 1f);
                 AddComponent(entity, spawner);
@@ -76,11 +76,10 @@ namespace BachAta.Enemies
                 });
             }
 
-            // Both rosters keep duplicate entries as weights and use one random draw per enemy.
-            private int BakePrefabs(Entity entity, GameObject[] enemies)
+            // Each roster keeps duplicate entries as weights and uses one random draw per enemy.
+            private void BakePrefabs(Entity entity, GameObject[] enemies, ref EnemySpawner spawner)
             {
                 var prefabs = AddBuffer<EnemyPrefabElement>(entity);
-                var shared = 0;
                 foreach (var prefab in enemies)
                 {
                     if (prefab == null)
@@ -90,17 +89,22 @@ namespace BachAta.Enemies
 
                     var slot = new EnemyPrefabElement { Prefab = GetEntity(prefab, TransformUsageFlags.Dynamic) };
                     var enemy = GetComponent<EnemyAuthoring>(prefab);
-                    if (enemy != null && enemy.IsGunship)
+                    var role = enemy != null ? enemy.Role : EnemyRole.Scout;
+                    if (role == EnemyRole.Gunship)
                     {
                         prefabs.Add(slot);
+                        spawner.GunshipSlots++;
+                    }
+                    else if (role == EnemyRole.Turret)
+                    {
+                        prefabs.Insert(prefabs.Length - spawner.GunshipSlots, slot);
+                        spawner.TurretSlots++;
                     }
                     else
                     {
-                        prefabs.Insert(shared++, slot);
+                        prefabs.Insert(prefabs.Length - spawner.GunshipSlots - spawner.TurretSlots, slot);
                     }
                 }
-
-                return prefabs.Length - shared;
             }
         }
     }

@@ -1,5 +1,6 @@
 using BachAta.Combat;
 using BachAta.Effects;
+using BachAta.Looms;
 using BachAta.Player;
 using BachAta.Simulation;
 using BachAta.Weapons;
@@ -49,6 +50,26 @@ namespace BachAta.Tests.Effects
         public void TearDown()
         {
             world.Dispose();
+        }
+
+        [Test]
+        public void Update_LoomPullsRowsTogetherAndLeavesTheGapLoose()
+        {
+            var fold = entityManager.CreateEntity(typeof(LoomFold), typeof(Dead));
+            entityManager.SetComponentEnabled<Dead>(fold, false);
+            entityManager.SetComponentData(fold, new LoomFold
+            {
+                Age = 2f, Gap = 0f,
+                Settings = new LoomSettings { Warning = 1f, PullRadius = 2.2f, PullStrength = 0.83f, GapWidth = 2f }
+            });
+            // Neighbour springs move the gap briefly before settling to the held shape.
+            Tick(240);
+            Assert.That(Displacement(8, 6).y, Is.Negative);
+            Assert.That(Displacement(8, 4).y, Is.Positive);
+            Assert.That(math.abs(Displacement(5, 6).y), Is.LessThan(0.01f));
+            entityManager.DestroyEntity(fold);
+            Tick(240);
+            Assert.That(math.abs(Displacement(8, 6).y), Is.LessThan(0.01f));
         }
 
         [Test]

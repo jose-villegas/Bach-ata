@@ -173,6 +173,17 @@ namespace BachAta.Tests.Bots
         }
 
         [Test]
+        public void Recall_LoomKeepsItsOpeningAsItTravels()
+        {
+            var sight = new BotSight();
+            sight.Look(0f).Add(new BotThreat(new float2(-2f, 2f), new float2(0f, -4f), 0.1f, false, 1f));
+            var recalled = new List<BotThreat>();
+            sight.Recall(0.25f, 0.2f, recalled);
+            Assert.That(recalled[0].DistanceSq(new float2(-2f, 0f), 0.25f), Is.EqualTo(1f));
+            Assert.That(recalled[0].DistanceSq(float2.zero, 0.25f), Is.Zero);
+        }
+
+        [Test]
         public void Sight_SeesAWormOnlyOnceItEmerges()
         {
             using var world = new World("BotSight");

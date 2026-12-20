@@ -1,4 +1,5 @@
 using BachAta.Effects;
+using BachAta.Looms;
 using BachAta.Player;
 using BachAta.Rules;
 using BachAta.Simulation;
@@ -85,6 +86,9 @@ namespace BachAta.Combat
             SystemAPI.TryGetSingleton<WinRules>(out var rules);
             state.Dependency = new ApplyHitsJob
             {
+                Fold = SystemAPI.TryGetSingletonEntity<LoomFold>(out var fold) ? fold : Entity.Null,
+                Folds = SystemAPI.GetComponentLookup<LoomFold>(),
+                Snapshot = playerSnapshot,
                 ScoreBonusPerRound = rules.ScoreBonusPerRound,
                 ScoreStep = rules.ScoreStep,
                 Hits = hits,
@@ -348,6 +352,9 @@ namespace BachAta.Combat
         [BurstCompile]
         private struct ApplyHitsJob : IJob
         {
+            public Entity Fold;
+            public ComponentLookup<LoomFold> Folds;
+            [ReadOnly] public NativeReference<PlayerSnapshot> Snapshot;
             public NativeQueue<Hit> Hits;
             public bool ResolveDamage;
             public float ScoreBonusPerRound;
@@ -384,6 +391,33 @@ namespace BachAta.Combat
                 while (Hits.TryDequeue(out var hit))
                 {
                     Apply(hit, gameState);
+                }
+
+                // A shot that breaks the core on the crossing tick also saves the player.
+                if (Fold != Entity.Null && !Dead.IsComponentEnabled(Fold))
+                {
+                    CrossFold(gameState);
+                }
+            }
+
+            private void CrossFold(RefRW<GameState> gameState)
+            {
+                var player = Snapshot.Value;
+                var fold = Folds.GetRefRW(Fold);
+                if (!player.InPlay || !fold.ValueRO.Moving || fold.ValueRO.Spent)
+                {
+                    return;
+                }
+
+                var position = player.Target.Position;
+                if (player.Shielded && fold.ValueRO.Touches(position, player.ShieldRadius) && SpendShield(1, gameState) > 0)
+                {
+                    fold.ValueRW.Spent = true;
+                }
+                else if (player.Valid && fold.ValueRO.Touches(position, player.Target.Radius))
+                {
+                    DamageTarget(new Hit { Target = Player, Damage = 1, Position = position }, gameState);
+                    fold.ValueRW.Spent = true;
                 }
             }
 

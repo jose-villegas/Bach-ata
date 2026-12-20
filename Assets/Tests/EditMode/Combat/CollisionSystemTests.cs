@@ -1,5 +1,6 @@
 using BachAta.Combat;
 using BachAta.Effects;
+using BachAta.Looms;
 using BachAta.Player;
 using BachAta.Rules;
 using BachAta.Simulation;
@@ -33,6 +34,48 @@ namespace BachAta.Tests.Combat
         public void TearDown()
         {
             world.Dispose();
+        }
+
+        [Test]
+        public void Update_CoreDestroyedOnCrossingTick_CancelsFoldAndScoresOnce()
+        {
+            var player = CreatePlayer(float2.zero, 3, 0f, 0f);
+            var core = CreateFold(2f);
+            CreatePlayerBullet(new float2(2f, 0f), 30);
+            CreatePlayerBullet(new float2(2f, 0f), 30);
+            Step();
+            Assert.That(entityManager.IsComponentEnabled<Dead>(core), Is.True);
+            Assert.That(entityManager.GetComponentData<Health>(player).Value, Is.EqualTo(3));
+            Assert.That(GetGameState().Score, Is.EqualTo(1000));
+            Assert.That(GetGameState().Kills, Is.EqualTo(1));
+        }
+
+        [TestCase(0f, 0.9f, 3)]
+        [TestCase(-2f, 2f, 3)]
+        [TestCase(-1.51f, 2f, 3)]
+        [TestCase(-1.49f, 2f, 2)]
+        [TestCase(2f, 0.9f, 3)]
+        [TestCase(2f, 2f, 2)]
+        public void Update_FoldOnlyHurtsOnceOutsideGapAfterWarning(float x, float age, int remaining)
+        {
+            var player = CreatePlayer(new float2(x, 0f), 3, 0f, 0f);
+            var core = CreateFold(age);
+            Step();
+            Step();
+            Assert.That(entityManager.GetComponentData<Health>(player).Value, Is.EqualTo(remaining));
+            Assert.That(entityManager.GetComponentData<Health>(core).Value, Is.EqualTo(30));
+        }
+
+        [Test]
+        public void Update_ShieldAbsorbsTheFoldOnce()
+        {
+            var player = CreatePlayer(float2.zero, 3, 0f, 0f);
+            AddShield(player, 5);
+            CreateFold(2f);
+            Step();
+            Step();
+            Assert.That(entityManager.GetComponentData<Shield>(player).Points, Is.EqualTo(4));
+            Assert.That(entityManager.GetComponentData<Health>(player).Value, Is.EqualTo(3));
         }
 
         [Test]
@@ -456,6 +499,19 @@ namespace BachAta.Tests.Combat
             Assert.That(marks[0].Position, Is.EqualTo(new float2(2f, 3f)), "around the ship");
             Assert.That(marks[0].Scale, Is.EqualTo(2f), "the shield's size");
             blob.Dispose();
+        }
+
+        private Entity CreateFold(float age)
+        {
+            var fold = new LoomFold
+            {
+                Age = age, Gap = -2f, Centre = new float2(2f, 0f),
+                Settings = new LoomSettings { Health = 30, Score = 1000, Warning = 1.35f, CoreRadius = 0.58f, GapWidth = 2f, HalfThickness = 0.1f }
+            };
+            using var commands = new EntityCommandBuffer(Unity.Collections.Allocator.Temp);
+            fold.Spawn(commands, default);
+            commands.Playback(entityManager);
+            return entityManager.CreateEntityQuery(typeof(LoomFold)).GetSingletonEntity();
         }
 
         private void AddShield(Entity player, int points)

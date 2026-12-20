@@ -1,4 +1,5 @@
 using BachAta.Combat;
+using BachAta.Looms;
 using BachAta.Player;
 using BachAta.Simulation;
 using BachAta.Weapons;
@@ -18,13 +19,15 @@ namespace BachAta.Enemies
     {
         private EntityQuery enemyQuery;
         private EntityQuery linkQuery;
+        private EntityQuery foldQuery;
 
         [BurstCompile]
         public void OnCreate(ref SystemState state)
         {
-            // A worm's links are left out: worms come and go on their own clock, never holding up a round.
-            enemyQuery = SystemAPI.QueryBuilder().WithAll<EnemyTag>().WithNone<HealthOwner>().Build();
+            // Neither special encounter counts against a regular round.
+            enemyQuery = SystemAPI.QueryBuilder().WithAll<EnemyTag>().WithNone<HealthOwner, LoomFold>().Build();
             linkQuery = SystemAPI.QueryBuilder().WithAll<WormLink>().Build();
+            foldQuery = SystemAPI.QueryBuilder().WithAll<LoomFold>().Build();
             state.RequireForUpdate<Playfield>();
             state.RequireForUpdate<GameState>();
             state.RequireForUpdate<EndFixedStepSimulationEntityCommandBufferSystem.Singleton>();
@@ -46,6 +49,7 @@ namespace BachAta.Enemies
                 WormSpawners = SystemAPI.GetComponentLookup<WormSpawner>(true),
                 Settings = settings,
                 LinksPresent = !linkQuery.IsEmptyIgnoreFilter,
+                FoldPresent = !foldQuery.IsEmptyIgnoreFilter,
                 Velocities = SystemAPI.GetComponentLookup<Velocity>(true),
                 // Stress keeps the top lane only, so its load stays comparable run to run.
                 TopOnly = stress.IsActive,
@@ -73,6 +77,7 @@ namespace BachAta.Enemies
             [ReadOnly] public ComponentLookup<WormSpawner> WormSpawners;
             public WormSettings Settings;
             public bool LinksPresent;
+            public bool FoldPresent;
             [ReadOnly] public ComponentLookup<LocalTransform> PrefabTransforms;
             [ReadOnly] public ComponentLookup<Velocity> Velocities;
             public bool TopOnly;
@@ -89,11 +94,10 @@ namespace BachAta.Enemies
             {
                 var gameState = GameState.GetRefRW(GameStateEntity);
                 var roundsCleared = gameState.ValueRO.RoundsCleared;
-                var slots = prefabs.Length;
-                if (LinksPresent || (Worms != Entity.Null && WormSpawners[Worms].BlocksGunships(Settings, roundsCleared, DeltaTime)))
-                {
-                    slots -= spawner.GunshipSlots;
-                }
+                var roster = Worms == Entity.Null ? Encounter.Regular : WormSpawners[Worms].Roster(Settings, roundsCleared, DeltaTime);
+                var omitTurrets = FoldPresent || roster == Encounter.Loom;
+                var slots = prefabs.Length - (omitTurrets ? spawner.TurretSlots : 0);
+                slots -= LinksPresent || roster == Encounter.Worm ? spawner.GunshipSlots : 0;
 
                 if (slots == 0 && spawner.Phase == SpawnerPhase.Spawning)
                 {
@@ -109,8 +113,13 @@ namespace BachAta.Enemies
                 // Each enemy of a tick draws its own type and lane, so the extras spread across both.
                 for (var i = 0; i < count; i++)
                 {
-                    var prefab = prefabs[spawner.Random.NextInt(slots)].Prefab;
-                    Spawn(ref spawner, prefab, entry, roundsCleared);
+                    var slot = spawner.Random.NextInt(slots);
+                    if (omitTurrets && slot >= prefabs.Length - spawner.GunshipSlots - spawner.TurretSlots)
+                    {
+                        slot += spawner.TurretSlots;
+                    }
+
+                    Spawn(ref spawner, prefabs[slot].Prefab, entry, roundsCleared);
                 }
             }
 

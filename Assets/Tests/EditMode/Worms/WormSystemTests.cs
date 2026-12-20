@@ -1,6 +1,7 @@
 using BachAta.Combat;
 using BachAta.Effects;
 using BachAta.Enemies;
+using BachAta.Looms;
 using BachAta.Pickups;
 using BachAta.Player;
 using BachAta.Rules;
@@ -81,6 +82,74 @@ namespace BachAta.Tests.Worms
             Tick(600);
 
             Assert.That(Holes().Length, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void Update_ShockwaveClearsLoomAndSkipsTheNextPassWithoutShorteningTheThird()
+        {
+            settings.Loom = new LoomSettings
+            {
+                Passes = 3, Warning = 0.3f, Sweep = 0.6f, Recovery = 0.1f, StartInset = 3.5f,
+                CoreRadius = 0.58f, GapWidth = 2f, Health = 30
+            };
+            entityManager.SetComponentData(spawner, settings);
+            entityManager.SetComponentData(spawner, new WormSpawner { LoomTurn = true, Random = Random.CreateFromIndex(43) });
+            var sweep = world.CreateSystem<LoomSystem>();
+            using var folds = entityManager.CreateEntityQuery(typeof(LoomFold));
+            Tick(1);
+            var core = folds.GetSingletonEntity();
+            entityManager.AddComponentData(effects, Shockwave.At(float2.zero));
+            sweep.Update(world.Unmanaged);
+            Assert.That(entityManager.IsComponentEnabled<Dead>(core), Is.True);
+            entityManager.DestroyEntity(core);
+            Tick(65);
+            Assert.That(entityManager.GetComponentData<WormSpawner>(spawner).LoomPass, Is.EqualTo(2));
+            entityManager.SetComponentData(effects, default(Shockwave));
+            Tick(50);
+            Assert.That(folds.IsEmptyIgnoreFilter, Is.True);
+            Tick(6);
+            Assert.That(folds.GetSingleton<LoomFold>().Age, Is.Zero);
+            Assert.That(folds.GetSingleton<LoomFold>().Moving, Is.False);
+        }
+
+        [Test]
+        public void Update_LoomWaitsForTurretThenRunsThreePassesAndReturnsToWorms()
+        {
+            settings.WaveDuration = 30f;
+            settings.Loom = new LoomSettings
+            {
+                Passes = 3, Warning = 1.35f, Sweep = 3.9f, Recovery = 0.15f, GapWidth = 2f, StartInset = 3.5f,
+                Health = 30, CoreRadius = 0.58f, TurretPauseLead = 4f
+            };
+            entityManager.SetComponentData(spawner, settings);
+            entityManager.SetComponentData(spawner, new WormSpawner { Cycle = 49.9f, Random = Random.CreateFromIndex(43) });
+            var turret = entityManager.CreateEntity(typeof(TurretTag));
+            using var folds = entityManager.CreateEntityQuery(typeof(LoomFold));
+            Tick(60);
+            Assert.That(folds.IsEmptyIgnoreFilter, Is.True);
+            Assert.That(entityManager.GetComponentData<WormSpawner>(spawner).Cycle, Is.Zero);
+            entityManager.DestroyEntity(turret);
+
+            var side = 1f;
+            for (var pass = 0; pass < 3; pass++)
+            {
+                Tick(2);
+                var fold = folds.GetSingleton<LoomFold>();
+                Assert.That(fold.Centre.x * side, Is.Positive);
+                Assert.That(fold.Gap * side, Is.Negative);
+                Assert.That(Holes().Length, Is.Zero);
+                entityManager.DestroyEntity(folds.GetSingletonEntity());
+                Tick(321);
+                Assert.That(folds.IsEmptyIgnoreFilter, Is.True, "a broken core stays gone until the next pass");
+                side = -side;
+                Tick(1);
+            }
+
+            Tick(1198);
+            Assert.That(Holes().Length, Is.Zero);
+            Tick(5);
+            Assert.That(Holes().Length, Is.Positive);
+            Assert.That(folds.IsEmptyIgnoreFilter, Is.True);
         }
 
         [TestCase(-0.25f)]

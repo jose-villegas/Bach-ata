@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using BachAta.Looms;
 using Unity.Mathematics;
 
 namespace BachAta.Bots
@@ -45,7 +46,7 @@ namespace BachAta.Bots
             var age = time - seen.Time;
             foreach (var threat in seen.Threats)
             {
-                into.Add(new BotThreat(threat.Position + threat.Velocity * age, threat.Velocity, threat.Radius, threat.IsBullet));
+                into.Add(new BotThreat(threat.Position + threat.Velocity * age, threat.Velocity, threat.Radius, threat.IsBullet, threat.HalfGap));
             }
         }
 
@@ -89,13 +90,21 @@ namespace BachAta.Bots
         /// <summary>Its hitbox: it touches the ship when their centres are closer than the two radii.</summary>
         public readonly float Radius;
         public readonly bool IsBullet;
+        public readonly float HalfGap;
 
-        public BotThreat(float2 position, float2 velocity, float radius, bool isBullet)
+        public BotThreat(float2 position, float2 velocity, float radius, bool isBullet, float halfGap = 0f)
         {
             Position = position;
             Velocity = velocity;
             Radius = radius;
             IsBullet = isBullet;
+            HalfGap = halfGap;
+        }
+
+        public float DistanceSq(float2 ship, float time)
+        {
+            var offset = ship - (Position + Velocity * time);
+            return HalfGap > 0f ? LoomFold.RowDistanceSq(offset.x, offset.y, HalfGap, Radius) : math.lengthsq(offset);
         }
     }
 }
