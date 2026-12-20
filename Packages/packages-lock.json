@@ -7,6 +7,16 @@
       "dependencies": {},
       "hash": "8cd40b86fd8fd2c5402dfcc93eb3cc3223ed5da0"
     },
+    "com.sharedkit.baiyuandian": {
+      "version": "https://github.com/jose-villegas/unity-shared.git?path=/Packages/com.sharedkit.baiyuandian#baiyuandian/v0.1.2",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {
+        "com.sharedkit.introvideo": "0.2.0",
+        "com.unity.ugui": "2.0.0"
+      },
+      "hash": "0b5574ee76286e45ff7ef76d71416e9d7da4356c"
+    },
     "com.sharedkit.haptics": {
       "version": "https://github.com/jose-villegas/unity-shared.git?path=/Packages/com.sharedkit.haptics#haptics/v0.1.1",
       "depth": 0,
@@ -15,14 +25,14 @@
       "hash": "a0910ab76e4055fc934c185b13ca98922f7f6e38"
     },
     "com.sharedkit.introvideo": {
-      "version": "https://github.com/jose-villegas/unity-shared.git?path=/Packages/com.sharedkit.introvideo#introvideo/v0.1.0",
+      "version": "https://github.com/jose-villegas/unity-shared.git?path=/Packages/com.sharedkit.introvideo#introvideo/v0.2.0",
       "depth": 0,
       "source": "git",
       "dependencies": {
         "com.unity.ugui": "2.0.0",
         "com.unity.modules.video": "1.0.0"
       },
-      "hash": "464612abc1af14b808e0b1796bd36021775a7c8f"
+      "hash": "7c91b48a9a1b060a84964abb542fe11cbef70d08"
     },
     "com.sharedkit.leaderboards": {
       "version": "https://github.com/jose-villegas/unity-shared.git?path=/Packages/com.sharedkit.leaderboards#leaderboards/v0.2.1",

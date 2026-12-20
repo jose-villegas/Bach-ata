@@ -10,6 +10,7 @@
         "Unity.RenderPipelines.Universal.Runtime",
         "Unity.TextMeshPro",
         "UnityEngine.UI",
+        "Shared.Baiyuandian",
         "Shared.IntroVideo",
         "Shared.IntroVideo.Editor",
         "Shared.Leaderboards",
