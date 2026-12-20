@@ -1,8 +1,8 @@
-using LunarDeploy.Presentation.Hud;
+using BachAta.Presentation.Hud;
 using NUnit.Framework;
 using Shared.Leaderboards;
 
-namespace LunarDeploy.Tests.Presentation
+namespace BachAta.Tests.Presentation
 {
     internal class LeaderboardSetupTests
     {

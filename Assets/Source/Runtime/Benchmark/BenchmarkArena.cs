@@ -1,7 +1,7 @@
-using LunarDeploy.Weapons;
+using BachAta.Weapons;
 using UnityEngine;
 
-namespace LunarDeploy.Benchmark
+namespace BachAta.Benchmark
 {
     /// <summary>
     /// The one workload both implementations run: fixed enemies firing spiral volleys at a

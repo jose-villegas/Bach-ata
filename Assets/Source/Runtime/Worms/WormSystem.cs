@@ -1,10 +1,10 @@
-using LunarDeploy.Combat;
-using LunarDeploy.Effects;
-using LunarDeploy.Pickups;
-using LunarDeploy.Player;
-using LunarDeploy.Rules;
-using LunarDeploy.Simulation;
-using LunarDeploy.Weapons;
+using BachAta.Combat;
+using BachAta.Effects;
+using BachAta.Pickups;
+using BachAta.Player;
+using BachAta.Rules;
+using BachAta.Simulation;
+using BachAta.Weapons;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Entities;
@@ -12,7 +12,7 @@ using Unity.Jobs;
 using Unity.Mathematics;
 using Unity.Transforms;
 
-namespace LunarDeploy.Worms
+namespace BachAta.Worms
 {
     /// <summary>
     /// Opens holes in the grid in waves once enough rounds are cleared. Through each wave

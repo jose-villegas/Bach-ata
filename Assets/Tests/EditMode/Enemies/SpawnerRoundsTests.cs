@@ -1,7 +1,7 @@
-using LunarDeploy.Enemies;
+using BachAta.Enemies;
 using NUnit.Framework;
 
-namespace LunarDeploy.Tests.Enemies
+namespace BachAta.Tests.Enemies
 {
     internal class SpawnerRoundsTests
     {

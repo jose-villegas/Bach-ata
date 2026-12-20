@@ -1,37 +1,24 @@
-# Lunar Deploy
+# Bach-ata
 
-A vertical scrolling shooter in the vein of *1942*, grown into a bullet hell. Built in Unity 6 (2D)
-on **ECS + Burst + Jobs** for everything numerous, with a Geometry Wars neon look on top.
+A portrait bullet-hell shooter built with **Unity 6.6, ECS, Jobs and Burst**. Dodge overlapping
+volleys, collect shields and shoot down worms before they retreat. The first level starts with
+three lives. Clear five rounds or score 25,000 points to win.
 
-- **Play (WebGL, desktop or phone):** https://jose-villegas.github.io/lunar-deploy/
-- **Design:** [Docs/DESIGN.md](Docs/DESIGN.md) · **Performance:** [Docs/PERFORMANCE.md](Docs/PERFORMANCE.md) · **AI usage:** [Docs/AI_USAGE.md](Docs/AI_USAGE.md)
+**[Play in your browser](https://jose-villegas.github.io/lunar-deploy/)** · [Source](https://github.com/jose-villegas/Bach-ata) · [Design](Docs/DESIGN.md) · [Performance](Docs/PERFORMANCE.md)
 
-## Features
+The browser link serves the last published build, still titled **Lunar Deploy**. The
+[Pages repository](https://github.com/jose-villegas/lunar-deploy) keeps its original URL.
 
-| Feature | Where |
+## Playing Bach-ata
+
+| Feature | How it works |
 |---|---|
-| Player plane, enemy planes, bullets | ECS simulation, `Assets/Source/Runtime` |
-| HUD: score and remaining lives | uGUI + TextMeshPro, fed by `HudModel` |
-| Keyboard controls | Input System → `PlayerInput` singleton |
-| Game-over dialog, play again | result dialog → `RestartRequest` → `RestartSystem` |
-| Assets loaded asynchronously | `GameLoader`: subscene streaming + Addressables HUD |
-| Win conditions configurable in the editor | `Assets/Settings/Levels/Level01.asset` (`LevelRules`): survive, score, kills, rounds; any or all |
-| Health bar that blinks when low | HUD health bar |
-| Saved high scores | `HighScores`: top 20 in PlayerPrefs, the top 5 on the result screen, all with MORE |
-
-## Highlights
-
-| | |
-|---|---|
-| **Performance** | Tens of thousands of bullets: at 12,700 objects, 1.4 ms with ECS vs 1,484 ms with classic GameObjects ([benchmark](Docs/PERFORMANCE.md)). Press **B** in the web build to stress it. |
-| **Look** | Neon vector shapes, bloom, spark explosions, screen shake, a spring grid that warps under explosions and bullets and glows with what flies over it |
-| **Progression** | Endless rounds; win targets grow with each win; kills score more each round; health and power pickups (5 weapon levels, a lost life costs one) |
-| **Enemies** | Each shape moves its own way (the kite aims, the pinwheel spins, the square pulses); from round 2, flank waves stop bottom-centre camping |
-| **Feel** | Hit sparks, score pop-ups, i-frame flashing, ship lean, synthesized sound effects |
-| **Platforms** | WebGL (desktop and mobile: drag to move), Windows and Android (64-bit, Android 8 and later, at the screen's refresh rate up to 120 fps); portrait 9:16 everywhere. Android and Windows open with the studio logo Balloon Party shares |
-
-The sprites are drawn as unlit instanced quads by a small custom renderer, not `SpriteRenderer`,
-so tens of thousands of bullets cost one draw call per 1,023 (see [Rendering](Docs/DESIGN.md#rendering)).
+| [Worm waves](Docs/WORM.md) | From round two, worms spiral out of holes in the grid. Destroy one before it retreats to earn a pickup. |
+| [Dodging](Docs/DODGING.md) | The volley guard skips a burst if it would close the last straight escape route it can predict. |
+| [Upgrades](Docs/DESIGN.md#pickups-and-weapon-levels) | Collect health, upgrade the gun through five levels and stack up to four [shield levels](Docs/DESIGN.md#shield). |
+| Progression | CONTINUE after a victory keeps your score, lives and weapon. The next level raises the targets. |
+| [Scores](Docs/SCOREBOARD.md) | The local board shows the top five. Select MORE to see up to 20 runs with dates, kills and times. |
+| [Language](Docs/LOCALIZATION.md) | Choose from 19 locales in Options or let the game follow your device. |
 
 ## Controls
 
@@ -41,33 +28,53 @@ so tens of thousands of bullets cost one draw call per 1,023 (see [Rendering](Do
 | WASD / arrows | move |
 | Space / Z | fire |
 | Shift / X | focus (slow, precise) |
-| Enter | play again |
+| Enter | play again after defeat or continue after victory |
 | Esc | pause / options |
 | M | mute |
 
 Dev tools: **I** stats overlay, **B** stress (multiply every volley), **P** benchmark every stress level.
 
-## Run it
+## Run and test
 
-1. Open the project in **Unity 6000.6.2f1**.
-2. Open `Assets/Scenes/Game.unity` and press Play. It streams `Gameplay` (the ECS subscene) and loads the HUD asynchronously.
-3. Tests: Test Runner → EditMode (about 180 tests) and PlayMode (a boot test).
-4. Git hooks: `git config core.hooksPath Tools` runs the style audit and diagram check on commit, and the tests on push.
+1. Open the `Bach-ata` project in **Unity 6000.6.3f1** ([version file](ProjectSettings/ProjectVersion.txt)).
+2. Open `Assets/Scenes/Game.unity`, press Play, then select **START**. The loader streams the `Gameplay` subscene and loads the HUD through Addressables.
+3. Run **EditMode** and **PlayMode** in Test Runner. PlayMode covers startup, pause and quit, language switching, and expanding the scoreboard.
+
+With the editor closed, run `unity test . --mode EditMode` and `unity test . --mode PlayMode`.
+To enable the repository's commit and push checks, run `git config core.hooksPath Tools`.
+
+## Build
+
+With the project open, run `unity status` and switch to the target in **File → Build Profiles**.
+The [build commands](Assets/Source/Editor/Setup/BuildSetup.cs) require the matching active target
+so Unity packs the HUD for the right platform. Wait for each build with `unity job wait <id>`.
+
+| Target | Command | Output |
+|---|---|---|
+| WebGL | `unity command bachata_build_webgl --detach` | `Builds/WebGL/` |
+| Windows x64 | `unity command bachata_build_windows --detach` | `Builds/Windows/Bach-ata.exe` |
+| Android 8+ ARM64 | `unity command bachata_build_android --detach` | `Builds/Android/Bach-ata.apk` |
+
+**Existing players:** Bach-ata starts with fresh Windows preferences and installs as a separate
+Android app (`com.DefaultCompany.BachAta`). Earlier scores and settings stay with the old game.
+Publishing a [WebGL build](Docs/DESIGN.md#hosting) is a separate step.
 
 ## Where to look
 
 | Folder | What |
 |---|---|
-| `Assets/Source/Runtime` | simulation (ECS), presentation, HUD and flow, one folder per feature |
-| `Assets/Source/Editor/Setup` | CLI commands: project settings, builds |
+| `Assets/Source/Runtime` | `BachAta.Runtime`: ECS simulation, [instanced rendering](Docs/DESIGN.md#rendering), HUD and game flow |
+| `Assets/Source/Editor/Setup` | `BachAta.Editor`: project settings, UI tools and builds |
+| `Assets/Settings/Levels` | `Level01.asset`: starting lives, [win conditions](Docs/DESIGN.md#win-conditions-editor-configurable) and target growth |
 | `Assets/Tests` | EditMode (isolated ECS worlds, pure helpers) and PlayMode |
-| `Docs` | design (diagrams and decision tables), benchmark, AI usage |
-| `Tools` | quality gates, test and benchmark runners, web publish |
+| `Docs` | [Design](Docs/DESIGN.md), [benchmarks](Docs/PERFORMANCE.md), [AI usage](Docs/AI_USAGE.md) |
+| `Tools` | checks, test runners, [bot runs](Docs/BOTS.md), [font generation](Tools/fonts/README.md) and web publishing |
 
 ## License
 
-Code: [MIT](LICENSE). Fonts: Orbitron and Liberation Sans, both under the SIL Open Font License 1.1
-(`Assets/Art/Fonts/OFL.txt`, `Assets/TextMesh Pro/Fonts/LiberationSans - OFL.txt`). Country flags:
+Code: [MIT](LICENSE). Fonts: Orbitron, Lunar Display, Liberation Sans and the
+[script fonts](Assets/Art/Fonts/Scripts) use the SIL Open Font License 1.1.
+See the [font guide](Tools/fonts/README.md) and [Liberation Sans license](Assets/TextMesh%20Pro/Fonts/LiberationSans%20-%20OFL.txt). Country flags:
 flag-icons, MIT (`Assets/Art/UI/Flags/LICENSE-flag-icons.txt`). The Play Games plugin for Unity
 (the package `com.google.play.games`, from `jose-villegas/unity-shared`): Google, Apache 2.0, as each of its
 files states; its post-build hook is changed to log a warning in place of its dialog.

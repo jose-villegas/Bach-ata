@@ -12,7 +12,7 @@
 // ride, and a spark is small enough that linear matches the grid's bilinear warp.
 // The quad's corners also ride the displacement (_RideWarp). Without a grid it falls back to
 // screen-space cells.
-Shader "LunarDeploy/DitheredSprite"
+Shader "BachAta/DitheredSprite"
 {
     Properties
     {

@@ -1,10 +1,10 @@
-using LunarDeploy.Combat;
+using BachAta.Combat;
 using Unity.Burst;
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Transforms;
 
-namespace LunarDeploy.Simulation
+namespace BachAta.Simulation
 {
     /// <summary>
     /// Moves every entity with a <see cref="Velocity"/> and marks it <see cref="Dead"/> once it leaves

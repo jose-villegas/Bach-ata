@@ -2,7 +2,7 @@ using Unity.Burst;
 using Unity.Entities;
 using Unity.Mathematics;
 
-namespace LunarDeploy.Effects
+namespace BachAta.Effects
 {
     /// <summary>Trauma fades every frame, round over or not, so a shake always settles.</summary>
     [BurstCompile]

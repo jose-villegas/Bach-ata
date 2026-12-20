@@ -7,7 +7,7 @@ using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace LunarDeploy.Effects
+namespace BachAta.Effects
 {
     /// <summary>
     /// Draws the grid as one line mesh in one call. Each frame a Burst job writes every point's

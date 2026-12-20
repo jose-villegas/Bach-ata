@@ -1,13 +1,13 @@
-using LunarDeploy.Combat;
-using LunarDeploy.Effects;
-using LunarDeploy.Simulation;
-using LunarDeploy.Weapons;
+using BachAta.Combat;
+using BachAta.Effects;
+using BachAta.Simulation;
+using BachAta.Weapons;
 using Unity.Burst;
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Transforms;
 
-namespace LunarDeploy.Player
+namespace BachAta.Player
 {
     /// <summary>
     /// Ticks i-frames; on zero health spends a life, clears the board with a <see cref="Shockwave"/>

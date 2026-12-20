@@ -242,7 +242,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: edb9c7784148a7249b5a5e79b62908cb, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: LunarDeploy.Runtime::LunarDeploy.Presentation.Loading.LoadingScreen
+  m_EditorClassIdentifier: BachAta.Runtime::BachAta.Presentation.Loading.LoadingScreen
 --- !u!1 &312129232
 GameObject:
   m_ObjectHideFlags: 0
@@ -560,7 +560,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 08f54a3bc63a8714987b77103e7805eb, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: LunarDeploy.Runtime::LunarDeploy.Presentation.Loading.GameLoader
+  m_EditorClassIdentifier: BachAta.Runtime::BachAta.Presentation.Loading.GameLoader
   gameplay: {fileID: 360197989}
   hud:
     m_AssetGUID: 9d95394c0d3aebf468f0a417f66e38fd
@@ -619,7 +619,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0f65358282f8cef4dbb751e855d07de5, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: LunarDeploy.Runtime::LunarDeploy.Presentation.Loading.StudioIntro
+  m_EditorClassIdentifier: BachAta.Runtime::BachAta.Presentation.Loading.StudioIntro
   player: {fileID: 1286816310}
   sound: {fileID: 1286816311}
   screen: {fileID: 1675933405}
@@ -987,7 +987,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 878af83f3c30a3b45b76f2c9a23bea9a, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: LunarDeploy.Runtime::LunarDeploy.Presentation.PortraitViewport
+  m_EditorClassIdentifier: BachAta.Runtime::BachAta.Presentation.PortraitViewport
   targetAspect: 0.5625
   backdrop: {fileID: 312129233}
 --- !u!20 &2118037201
@@ -1111,7 +1111,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a5e8ee6f5b77df14982bbe21102fd53c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: LunarDeploy.Runtime::LunarDeploy.Presentation.CameraShake
+  m_EditorClassIdentifier: BachAta.Runtime::BachAta.Presentation.CameraShake
   maxOffset: 0.35
   maxRollDegrees: 3
   frequency: 22
@@ -1126,7 +1126,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 94539affc87560d429406f7a3baf8954, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: LunarDeploy.Runtime::LunarDeploy.Presentation.GlowCapture
+  m_EditorClassIdentifier: BachAta.Runtime::BachAta.Presentation.GlowCapture
   downscale: 8
 --- !u!81 &2118037206
 AudioListener:

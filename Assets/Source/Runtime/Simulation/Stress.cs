@@ -1,6 +1,6 @@
 using Unity.Entities;
 
-namespace LunarDeploy.Simulation
+namespace BachAta.Simulation
 {
     /// <summary>
     /// Diagnostics load, written by the stats overlay. Every enemy volley and the player's fan carry

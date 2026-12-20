@@ -1,11 +1,11 @@
-using LunarDeploy.Pickups;
-using LunarDeploy.Player;
-using LunarDeploy.Simulation;
+using BachAta.Pickups;
+using BachAta.Player;
+using BachAta.Simulation;
 using Unity.Burst;
 using Unity.Entities;
 using Unity.Mathematics;
 
-namespace LunarDeploy.Weapons
+namespace BachAta.Weapons
 {
     /// <summary>
     /// Copies the current level's stats into the <see cref="Weapon"/> when the level changes, and

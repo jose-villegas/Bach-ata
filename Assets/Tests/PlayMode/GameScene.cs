@@ -1,13 +1,13 @@
 using System.Collections;
-using LunarDeploy.Presentation.Hud;
-using LunarDeploy.Presentation.Loading;
-using LunarDeploy.Simulation;
+using BachAta.Presentation.Hud;
+using BachAta.Presentation.Loading;
+using BachAta.Simulation;
 using Unity.Entities;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-namespace LunarDeploy.Tests.PlayMode
+namespace BachAta.Tests.PlayMode
 {
     /// <summary>Loads Game.unity, presses START, and reads the HUD's buttons and the round's state for the PlayMode tests.</summary>
     internal static class GameScene

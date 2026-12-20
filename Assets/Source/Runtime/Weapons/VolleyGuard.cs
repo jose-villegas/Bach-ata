@@ -1,8 +1,8 @@
-using LunarDeploy.Combat;
+using BachAta.Combat;
 using Unity.Entities;
 using Unity.Mathematics;
 
-namespace LunarDeploy.Weapons
+namespace BachAta.Weapons
 {
     internal struct VolleyGuard : IComponentData
     {

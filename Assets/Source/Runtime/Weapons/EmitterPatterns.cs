@@ -1,6 +1,6 @@
 using Unity.Mathematics;
 
-namespace LunarDeploy.Weapons
+namespace BachAta.Weapons
 {
     public enum EmitterPattern : byte
     {

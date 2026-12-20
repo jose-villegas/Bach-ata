@@ -48,7 +48,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 643cd63e8ff2b8e4e9026206220f1c79, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: LunarDeploy.Runtime::LunarDeploy.Rendering.SpriteAuthoring
+  m_EditorClassIdentifier: BachAta.Runtime::BachAta.Rendering.SpriteAuthoring
   material: {fileID: 2100000, guid: f65a0267590686a46a873ef9597540e5, type: 2}
 --- !u!114 &6412445022702952690
 MonoBehaviour:
@@ -61,7 +61,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f678a01fd5bd6d0449d835357da6900f, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: LunarDeploy.Runtime::LunarDeploy.Combat.HealthAuthoring
+  m_EditorClassIdentifier: BachAta.Runtime::BachAta.Combat.HealthAuthoring
   health: 2
   hitboxRadius: 0.35
 --- !u!114 &2213895845725518354
@@ -75,7 +75,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d8bebcc96a7fdb34bb019da0e76f15e4, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: LunarDeploy.Runtime::LunarDeploy.Enemies.EnemyAuthoring
+  m_EditorClassIdentifier: BachAta.Runtime::BachAta.Enemies.EnemyAuthoring
   speed: 3
   score: 100
   contactDamage: 1
@@ -95,7 +95,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5c9fda3e0b9208f4fa2b90f1eaec51d5, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: LunarDeploy.Runtime::LunarDeploy.Weapons.EmitterAuthoring
+  m_EditorClassIdentifier: BachAta.Runtime::BachAta.Weapons.EmitterAuthoring
   bulletPrefab: {fileID: 672687310267171595, guid: dfe13345526e7ec46ab92569cf50bd76, type: 3}
   pattern: 0
   bulletsPerVolley: 3
@@ -115,7 +115,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 41bdd4039db38a6418bcd45ec0ce3f82, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: LunarDeploy.Runtime::LunarDeploy.Effects.ExplosionAuthoring
+  m_EditorClassIdentifier: BachAta.Runtime::BachAta.Effects.ExplosionAuthoring
   sparkPrefab: {fileID: 4275215072640254653, guid: 575cd81234ccfda4d9c230cac34bbbbf, type: 3}
   sparkCount: 16
   sparkSpeed: 6
@@ -140,7 +140,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4b84bf6f66ae6214980456dc7fcfcbe9, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: LunarDeploy.Runtime::LunarDeploy.Pickups.DropAuthoring
+  m_EditorClassIdentifier: BachAta.Runtime::BachAta.Pickups.DropAuthoring
   healthPickup: {fileID: 3377966986096143855, guid: 2f58cd0c6e0665144bd0589b62f98e0b, type: 3}
   healthChance: 0.04
   powerPickup: {fileID: 1791655477646417515, guid: 7bf7197b68348a341acedf84eccf5543, type: 3}

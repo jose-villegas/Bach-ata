@@ -1,12 +1,12 @@
-using LunarDeploy.Combat;
-using LunarDeploy.Effects;
-using LunarDeploy.Rendering;
-using LunarDeploy.Simulation;
+using BachAta.Combat;
+using BachAta.Effects;
+using BachAta.Rendering;
+using BachAta.Simulation;
 using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
 
-namespace LunarDeploy.Pickups
+namespace BachAta.Pickups
 {
     /// <summary>A pickup prefab: drifts down with the scroll and expires if nobody grabs it.</summary>
     public class PickupAuthoring : MonoBehaviour

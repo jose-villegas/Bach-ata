@@ -2,7 +2,7 @@ using System;
 using Unity.Entities;
 using UnityEngine;
 
-namespace LunarDeploy.Rendering
+namespace BachAta.Rendering
 {
     /// <summary>
     /// Shared component: entities with the same material live in the same chunks and draw in one

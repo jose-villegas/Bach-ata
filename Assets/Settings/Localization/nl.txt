@@ -1,10 +1,10 @@
-# Lunar Deploy's text in Dutch.
+# Bach-ata's text in Dutch.
 @code = nl
 @name = NEDERLANDS
 @matches = nl
 @plural = one
 
-game.title = LUNAR DEPLOY
+game.title = Bach-ata
 hud.best = RECORD {score:N0}
 hud.round = RONDE {round}
 objective.survive = OVERLEEF {progress}/{target}

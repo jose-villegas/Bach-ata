@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace LunarDeploy.Presentation.Hud
+namespace BachAta.Presentation.Hud
 {
     /// <summary>
     /// Opens a UI element as a CRT screen powers on: first a thin horizontal line across its whole width, then that

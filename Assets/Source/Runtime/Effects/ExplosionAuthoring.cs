@@ -2,7 +2,7 @@ using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
 
-namespace LunarDeploy.Effects
+namespace BachAta.Effects
 {
     /// <summary>
     /// Makes an enemy or the player burst into sparks and shake the screen when it dies, spark when hit,

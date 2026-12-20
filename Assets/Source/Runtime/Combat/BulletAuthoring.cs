@@ -1,9 +1,9 @@
-using LunarDeploy.Effects;
-using LunarDeploy.Simulation;
+using BachAta.Effects;
+using BachAta.Simulation;
 using Unity.Entities;
 using UnityEngine;
 
-namespace LunarDeploy.Combat
+namespace BachAta.Combat
 {
     public enum Faction
     {

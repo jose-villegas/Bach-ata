@@ -1,12 +1,12 @@
 using System.Linq;
-using LunarDeploy.Editor.Setup;
-using LunarDeploy.Presentation.Hud;
+using BachAta.Editor.Setup;
+using BachAta.Presentation.Hud;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace LunarDeploy.Tests.Presentation
+namespace BachAta.Tests.Presentation
 {
     /// <summary>
     /// Every neon frame runs capsules of light round its line: the rim shader, fed by NeonRim through two extra
@@ -51,7 +51,7 @@ namespace LunarDeploy.Tests.Presentation
         {
             var rim = AssetDatabase.LoadAssetAtPath<Material>(RimPath);
 
-            Assert.That(rim.shader.name, Is.EqualTo("LunarDeploy/UINeonRim"));
+            Assert.That(rim.shader.name, Is.EqualTo("BachAta/UINeonRim"));
             Assert.That(ShaderUtil.ShaderHasError(rim.shader), Is.False);
         }
 

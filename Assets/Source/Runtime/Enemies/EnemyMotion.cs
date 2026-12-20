@@ -1,6 +1,6 @@
 using Unity.Entities;
 
-namespace LunarDeploy.Enemies
+namespace BachAta.Enemies
 {
     public enum EnemyMotionMode : byte
     {

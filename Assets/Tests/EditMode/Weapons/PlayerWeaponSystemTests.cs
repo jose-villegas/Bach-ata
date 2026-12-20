@@ -1,7 +1,7 @@
-using LunarDeploy.Input;
-using LunarDeploy.Player;
-using LunarDeploy.Simulation;
-using LunarDeploy.Weapons;
+using BachAta.Input;
+using BachAta.Player;
+using BachAta.Simulation;
+using BachAta.Weapons;
 using NUnit.Framework;
 using Unity.Collections;
 using Unity.Core;
@@ -9,7 +9,7 @@ using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Transforms;
 
-namespace LunarDeploy.Tests.Weapons
+namespace BachAta.Tests.Weapons
 {
     internal class PlayerWeaponSystemTests
     {

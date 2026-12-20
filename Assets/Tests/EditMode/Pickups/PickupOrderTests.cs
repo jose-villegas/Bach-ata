@@ -1,16 +1,16 @@
-using LunarDeploy.Combat;
-using LunarDeploy.Pickups;
-using LunarDeploy.Player;
-using LunarDeploy.Rendering;
-using LunarDeploy.Simulation;
-using LunarDeploy.Weapons;
+using BachAta.Combat;
+using BachAta.Pickups;
+using BachAta.Player;
+using BachAta.Rendering;
+using BachAta.Simulation;
+using BachAta.Weapons;
 using NUnit.Framework;
 using Unity.Core;
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Transforms;
 
-namespace LunarDeploy.Tests.Pickups
+namespace BachAta.Tests.Pickups
 {
     // Runs the real systems through the sorted gameplay group, so it pins their order, not just each one.
     internal class PickupOrderTests

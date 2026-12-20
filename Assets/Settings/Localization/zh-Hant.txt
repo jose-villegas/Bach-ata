@@ -1,4 +1,4 @@
-# Lunar Deploy's text in Traditional Chinese. Han comes from Noto Sans TC; Latin letters and digits stay in Lunar
+# Bach-ata's text in Traditional Chinese. Han comes from Noto Sans TC; Latin letters and digits stay in Lunar
 # Display.
 @code = zh-Hant
 @name = 繁體中文
@@ -6,7 +6,7 @@
 @plural = none
 @fonts = noto-tc
 
-game.title = LUNAR DEPLOY
+game.title = Bach-ata
 hud.best = 最高 {score:N0}
 hud.round = 第 {round} 回合
 objective.survive = 生存 {progress}/{target}

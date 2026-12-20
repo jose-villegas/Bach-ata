@@ -1,12 +1,12 @@
-using LunarDeploy.Combat;
-using LunarDeploy.Player;
-using LunarDeploy.Simulation;
-using LunarDeploy.Weapons;
+using BachAta.Combat;
+using BachAta.Player;
+using BachAta.Simulation;
+using BachAta.Weapons;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Entities;
 
-namespace LunarDeploy.Pickups
+namespace BachAta.Pickups
 {
     /// <summary>
     /// Counts how long the player has held the gun at max power (<see cref="GameState.FullPowerSeconds"/>)

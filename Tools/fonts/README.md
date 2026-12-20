@@ -28,7 +28,7 @@ It has no guillemets (« ») or low quotes („ ‚); the game's text doesn't qu
 After a string table changes, bake the atlas again in the open Editor:
 
 ```bash
-unity command lunardeploy_bake_hud_font
+unity command bachata_bake_hud_font
 ```
 
 It bakes ASCII, every character the tables write, each language's name and the characters its culture writes
@@ -68,7 +68,7 @@ python -I Tools/fonts/subset_fonts.py --check   # only check
 ```
 
 A rerun with the same tables writes the same bytes. A font no table names is not written. Each subset keeps its
-font's copyright and licence records and goes under its own family name (`... Lunar Deploy`), as the SIL Open Font
+font's copyright and licence records and goes under its own family name (`... Bach-ata`), as the SIL Open Font
 License asks of a changed font. A new subset goes in `LocalizationSettings`' fonts under its id.
 
 A font for a new script goes in `source/` with its licence, in `FONTS` in `subset_fonts.py`, and in

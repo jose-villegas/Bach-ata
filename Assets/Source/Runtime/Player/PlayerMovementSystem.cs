@@ -1,11 +1,11 @@
-using LunarDeploy.Input;
-using LunarDeploy.Simulation;
+using BachAta.Input;
+using BachAta.Simulation;
 using Unity.Burst;
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Transforms;
 
-namespace LunarDeploy.Player
+namespace BachAta.Player
 {
     [BurstCompile]
     [UpdateInGroup(typeof(GameplaySystemGroup))]

@@ -1,10 +1,10 @@
-using LunarDeploy.Player;
-using LunarDeploy.Rendering;
-using LunarDeploy.Simulation;
+using BachAta.Player;
+using BachAta.Rendering;
+using BachAta.Simulation;
 using NUnit.Framework;
 using Unity.Entities;
 
-namespace LunarDeploy.Tests.Player
+namespace BachAta.Tests.Player
 {
     internal class PlayerBlinkSystemTests
     {

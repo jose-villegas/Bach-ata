@@ -1,18 +1,18 @@
-using LunarDeploy.Combat;
-using LunarDeploy.Effects;
-using LunarDeploy.Enemies;
-using LunarDeploy.Pickups;
-using LunarDeploy.Player;
-using LunarDeploy.Simulation;
-using LunarDeploy.Weapons;
-using LunarDeploy.Worms;
+using BachAta.Combat;
+using BachAta.Effects;
+using BachAta.Enemies;
+using BachAta.Pickups;
+using BachAta.Player;
+using BachAta.Simulation;
+using BachAta.Weapons;
+using BachAta.Worms;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Transforms;
 
-namespace LunarDeploy.Rules
+namespace BachAta.Rules
 {
     /// <summary>
     /// "Play again" without reloading anything: clears every enemy and bullet, stops a shockwave the

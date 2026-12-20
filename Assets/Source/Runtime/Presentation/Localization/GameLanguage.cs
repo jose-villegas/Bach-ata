@@ -1,7 +1,7 @@
 using Shared.Localization;
 using UnityEngine;
 
-namespace LunarDeploy.Presentation.Localization
+namespace BachAta.Presentation.Localization
 {
     /// <summary>
     /// The game's language, set up once as the game scene starts (<c>GameLoader</c>), before the loading screen

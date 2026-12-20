@@ -1,7 +1,7 @@
-using LunarDeploy.Effects;
-using LunarDeploy.Player;
-using LunarDeploy.Rules;
-using LunarDeploy.Simulation;
+using BachAta.Effects;
+using BachAta.Player;
+using BachAta.Rules;
+using BachAta.Simulation;
 using Unity.Burst;
 using Unity.Burst.Intrinsics;
 using Unity.Collections;
@@ -10,7 +10,7 @@ using Unity.Jobs;
 using Unity.Mathematics;
 using Unity.Transforms;
 
-namespace LunarDeploy.Combat
+namespace BachAta.Combat
 {
     /// <summary>
     /// Circle-vs-circle collision on a uniform spatial hash. Targets (enemies, a few dozen) are hashed;

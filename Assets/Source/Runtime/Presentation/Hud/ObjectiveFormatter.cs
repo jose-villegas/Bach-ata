@@ -1,12 +1,12 @@
 using System.Collections.Generic;
 using System.Text;
-using LunarDeploy.Presentation.Localization;
-using LunarDeploy.Rules;
-using LunarDeploy.Simulation;
+using BachAta.Presentation.Localization;
+using BachAta.Rules;
+using BachAta.Simulation;
 using Shared.Localization;
 using Unity.Entities;
 
-namespace LunarDeploy.Presentation.Hud
+namespace BachAta.Presentation.Hud
 {
     /// <summary>
     /// Turns the baked win conditions into the HUD objective line, e.g. "ROUNDS 2/5  or  SCORE 1,200/25,000",

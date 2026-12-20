@@ -1,11 +1,11 @@
-using LunarDeploy.Player;
-using LunarDeploy.Simulation;
+using BachAta.Player;
+using BachAta.Simulation;
 using Unity.Entities;
 using Unity.Transforms;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace LunarDeploy.Rendering
+namespace BachAta.Rendering
 {
     /// <summary>
     /// Draws the player's <see cref="Shield"/> while it holds any points: one quad of its

@@ -1,10 +1,10 @@
-using LunarDeploy.Combat;
-using LunarDeploy.Simulation;
+using BachAta.Combat;
+using BachAta.Simulation;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Entities;
 
-namespace LunarDeploy.Pickups
+namespace BachAta.Pickups
 {
     /// <summary>
     /// The cap on pickups lying on the board (<see cref="WinRules.MaxPickups"/>), every kind

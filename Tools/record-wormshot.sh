@@ -7,14 +7,14 @@
 # bulge eases flat, about 8 s.
 #
 #   unity command switch_build_target --target StandaloneWindows64 --confirm true
-#   unity command lunardeploy_build_windows --detach     # then: unity job wait <id>
+#   unity command bachata_build_windows --detach     # then: unity job wait <id>
 #   Tools/record-wormshot.sh [output.mp4]            # default Builds/Showcase/wormshot.mp4
 #
 # The window is 540x960 (it must fit the screen) and each frame is captured at 2x.
 set -euo pipefail
 
 ROOT="$(git rev-parse --show-toplevel)"
-EXE="$ROOT/Builds/Windows/Lunar Deploy.exe"
+EXE="$ROOT/Builds/Windows/Bach-ata.exe"
 OUT_DIR="$ROOT/Builds/Showcase"
 FRAMES="$OUT_DIR/wormshot-frames"
 VIDEO="${1:-$OUT_DIR/wormshot.mp4}"

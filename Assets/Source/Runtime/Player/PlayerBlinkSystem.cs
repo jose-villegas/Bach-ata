@@ -1,10 +1,10 @@
-using LunarDeploy.Rendering;
-using LunarDeploy.Simulation;
+using BachAta.Rendering;
+using BachAta.Simulation;
 using Unity.Burst;
 using Unity.Entities;
 using Unity.Mathematics;
 
-namespace LunarDeploy.Player
+namespace BachAta.Player
 {
     /// <summary>
     /// The player flashes while invulnerable, so the i-frames after a hit or a respawn are visible.

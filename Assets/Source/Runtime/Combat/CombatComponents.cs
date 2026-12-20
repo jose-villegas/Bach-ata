@@ -1,7 +1,7 @@
 using Unity.Entities;
 using Unity.Mathematics;
 
-namespace LunarDeploy.Combat
+namespace BachAta.Combat
 {
     public struct CircleCollider : IComponentData
     {

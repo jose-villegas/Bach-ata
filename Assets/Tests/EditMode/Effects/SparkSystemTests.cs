@@ -1,11 +1,11 @@
-using LunarDeploy.Effects;
+using BachAta.Effects;
 using NUnit.Framework;
 using Unity.Core;
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Transforms;
 
-namespace LunarDeploy.Tests.Effects
+namespace BachAta.Tests.Effects
 {
     internal class SparkSystemTests
     {

@@ -1,10 +1,10 @@
-using LunarDeploy.Simulation;
+using BachAta.Simulation;
 using Unity.Burst;
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Transforms;
 
-namespace LunarDeploy.Player
+namespace BachAta.Player
 {
     /// <summary>
     /// Flies the ship while it is <see cref="Cruising"/>. Behind the start menu

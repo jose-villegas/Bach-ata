@@ -2,14 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Text;
-using LunarDeploy.Presentation.Localization;
-using LunarDeploy.Simulation;
+using BachAta.Presentation.Localization;
+using BachAta.Simulation;
 using Shared.Localization;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-namespace LunarDeploy.Presentation.Hud
+namespace BachAta.Presentation.Hud
 {
     /// <summary>
     /// uGUI view of <see cref="HudModel"/>: applies each change to its widgets, shows the result

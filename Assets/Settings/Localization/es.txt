@@ -1,10 +1,10 @@
-# Lunar Deploy's text in Spanish (Spain). Latin American Spanish (es-419) inherits what it doesn't change.
+# Bach-ata's text in Spanish (Spain). Latin American Spanish (es-419) inherits what it doesn't change.
 @code = es
 @name = ESPAÑOL (ESPAÑA)
 @matches = es es-ES
 @plural = one
 
-game.title = LUNAR DEPLOY
+game.title = Bach-ata
 hud.best = RÉCORD {score:N0}
 hud.round = RONDA {round}
 objective.survive = SOBREVIVE {progress}/{target}

@@ -1,4 +1,4 @@
-# Lunar Deploy's text in Japanese. Kana and kanji come from M PLUS 1 Code; Latin letters and digits stay in Lunar
+# Bach-ata's text in Japanese. Kana and kanji come from M PLUS 1 Code; Latin letters and digits stay in Lunar
 # Display.
 @code = ja
 @name = 日本語
@@ -6,7 +6,7 @@
 @plural = none
 @fonts = mplus-code
 
-game.title = LUNAR DEPLOY
+game.title = Bach-ata
 hud.best = ハイスコア {score:N0}
 hud.round = ラウンド {round}
 objective.survive = 生き残れ {progress}/{target}

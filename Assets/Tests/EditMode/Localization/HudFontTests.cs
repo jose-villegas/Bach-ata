@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using LunarDeploy.Editor.Setup;
+using BachAta.Editor.Setup;
 using NUnit.Framework;
 using Shared.Localization;
 using TMPro;
@@ -9,14 +9,14 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.TextCore.LowLevel;
 
-namespace LunarDeploy.Tests.Localization
+namespace BachAta.Tests.Localization
 {
     /// <summary>
     /// Pins the HUD font: its atlas is baked from Lunar Display (Orbitron with the languages' letters,
     /// <c>Tools/fonts/lunar_display.py</c>); Lunar Display draws every letter of each Latin and Cyrillic language the
     /// plan names; and every character a table writes (its text, its language's name, its culture's numbers and
     /// dates) is in the atlas, or, where Lunar Display lacks it, in one of that language's script fonts. A table
-    /// changed without baking again (<c>unity command lunardeploy_bake_hud_font</c>) fails here.
+    /// changed without baking again (<c>unity command bachata_bake_hud_font</c>) fails here.
     /// </summary>
     internal class HudFontTests
     {

@@ -1,17 +1,17 @@
 using System.Collections.Generic;
 using System.IO;
-using LunarDeploy.Bots;
-using LunarDeploy.Combat;
-using LunarDeploy.Pickups;
-using LunarDeploy.Simulation;
-using LunarDeploy.Worms;
+using BachAta.Bots;
+using BachAta.Combat;
+using BachAta.Pickups;
+using BachAta.Simulation;
+using BachAta.Worms;
 using NUnit.Framework;
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Transforms;
 using UnityEngine;
 
-namespace LunarDeploy.Tests.Bots
+namespace BachAta.Tests.Bots
 {
     internal class BotTests
     {

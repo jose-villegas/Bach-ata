@@ -1,7 +1,7 @@
 using System;
 using UnityEngine;
 
-namespace LunarDeploy.Presentation.Audio
+namespace BachAta.Presentation.Audio
 {
     /// <summary>
     /// What a volume slider sounds while it moves, so the player hears the level they are setting. The effects

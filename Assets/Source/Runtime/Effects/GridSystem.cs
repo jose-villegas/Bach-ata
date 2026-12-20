@@ -1,7 +1,7 @@
-using LunarDeploy.Combat;
-using LunarDeploy.Player;
-using LunarDeploy.Simulation;
-using LunarDeploy.Weapons;
+using BachAta.Combat;
+using BachAta.Player;
+using BachAta.Simulation;
+using BachAta.Weapons;
 using Unity.Burst;
 using Unity.Burst.Intrinsics;
 using Unity.Collections;
@@ -10,7 +10,7 @@ using Unity.Jobs;
 using Unity.Mathematics;
 using Unity.Transforms;
 
-namespace LunarDeploy.Effects
+namespace BachAta.Effects
 {
     /// <summary>
     /// Steps the background grid. It lives in <see cref="GameplaySystemGroup"/>, so at game over or

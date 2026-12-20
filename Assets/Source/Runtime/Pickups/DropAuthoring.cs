@@ -1,7 +1,7 @@
 using Unity.Entities;
 using UnityEngine;
 
-namespace LunarDeploy.Pickups
+namespace BachAta.Pickups
 {
     /// <summary>On an enemy prefab: the chance that a kill leaves a health, a power or a shield pickup.</summary>
     public class DropAuthoring : MonoBehaviour

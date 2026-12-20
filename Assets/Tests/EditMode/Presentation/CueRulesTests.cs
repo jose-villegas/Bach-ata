@@ -1,11 +1,11 @@
 using System.Collections.Generic;
-using LunarDeploy.Effects;
-using LunarDeploy.Presentation.Audio;
-using LunarDeploy.Simulation;
+using BachAta.Effects;
+using BachAta.Presentation.Audio;
+using BachAta.Simulation;
 using NUnit.Framework;
 using Unity.Collections;
 
-namespace LunarDeploy.Tests.Presentation
+namespace BachAta.Tests.Presentation
 {
     internal class CueRulesTests
     {

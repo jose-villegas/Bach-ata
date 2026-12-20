@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
-using LunarDeploy.Presentation.Localization;
-using LunarDeploy.Presentation.Scores;
+using BachAta.Presentation.Localization;
+using BachAta.Presentation.Scores;
 using Shared.Leaderboards;
 using Shared.Localization;
 
-namespace LunarDeploy.Presentation.Hud
+namespace BachAta.Presentation.Hud
 {
     /// <summary>
     /// What the scoreboard panel shows. With an online board it has two tabs, WORLD and the player's country (its

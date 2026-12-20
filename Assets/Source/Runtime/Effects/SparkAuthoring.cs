@@ -1,7 +1,7 @@
 using Unity.Entities;
 using UnityEngine;
 
-namespace LunarDeploy.Effects
+namespace BachAta.Effects
 {
     /// <summary>A spark prefab; <see cref="ExplosionSystem"/> sets its velocity, life and rotation.</summary>
     public class SparkAuthoring : MonoBehaviour

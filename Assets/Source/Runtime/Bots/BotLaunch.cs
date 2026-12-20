@@ -2,7 +2,7 @@ using System;
 using System.Globalization;
 using UnityEngine;
 
-namespace LunarDeploy.Bots
+namespace BachAta.Bots
 {
     /// <summary>
     /// The bot a run was launched with: a spec like <c>skill=expert runs=20 minutes=30 tag=n1</c>. On

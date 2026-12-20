@@ -1,6 +1,6 @@
 {
-    "name": "LunarDeploy.Runtime",
-    "rootNamespace": "LunarDeploy",
+    "name": "BachAta.Runtime",
+    "rootNamespace": "BachAta",
     "references": [
         "Google.Play.Games",
         "Unity.Addressables",

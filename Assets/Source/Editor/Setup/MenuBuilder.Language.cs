@@ -1,11 +1,11 @@
-using LunarDeploy.Presentation.Hud;
+using BachAta.Presentation.Hud;
 using Shared.Localization;
 using TMPro;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace LunarDeploy.Editor.Setup
+namespace BachAta.Editor.Setup
 {
     /// <summary>
     /// The options pop-up's LANGUAGE row, under the volumes in their layout (its name where theirs is, a framed

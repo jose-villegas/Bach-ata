@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace LunarDeploy.Presentation
+namespace BachAta.Presentation
 {
     /// <summary>
     /// On phones and tablets the game runs at the screen's refresh rate, up to 120: Android and iOS

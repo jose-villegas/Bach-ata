@@ -3,7 +3,7 @@ name: mermaid
 description: Author and validate Mermaid diagrams in this repo. Load before writing or editing any ```mermaid block — design docs, READMEs, agent outputs. Carries the traps that have actually broken diagrams here and the mermaid-cli validation command that must pass before you commit.
 ---
 
-# Mermaid in Lunar Deploy
+# Mermaid in Bach-ata
 
 Docs here are **visual first**: diagram, then a table or one-line caption. Diagrams live in
 `Docs/*.md` and `README.md`. They render on GitHub,
@@ -113,7 +113,7 @@ A1 -.BackgroundFieldService.Tick.-> G4
 A1 -."BackgroundFieldService.Tick".-> G4
 ```
 
-Namespaced type names (`LunarDeploy.Simulation.X`) hit this one.
+Namespaced type names (`BachAta.Simulation.X`) hit this one.
 
 ### 6. `end` is a reserved word — never a node id
 

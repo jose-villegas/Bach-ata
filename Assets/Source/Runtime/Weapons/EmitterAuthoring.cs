@@ -2,7 +2,7 @@ using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
 
-namespace LunarDeploy.Weapons
+namespace BachAta.Weapons
 {
     public class EmitterAuthoring : MonoBehaviour
     {

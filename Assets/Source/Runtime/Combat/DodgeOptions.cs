@@ -1,7 +1,7 @@
 using Unity.Collections;
 using Unity.Mathematics;
 
-namespace LunarDeploy.Combat
+namespace BachAta.Combat
 {
     /// <summary>
     /// A shortlist of real inputs: wait in place, then stay or hold one of eight directions

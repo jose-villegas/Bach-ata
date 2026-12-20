@@ -1,6 +1,6 @@
 ---
 name: reviewer
-description: Post-change code reviewer for Lunar Deploy. Checks a diff for correctness, reuse, layer boundaries (ECS sim vs flow/UI), ECS/Burst rules and code conventions. READ-ONLY; returns a prioritized findings list, never edits.
+description: Post-change code reviewer for Bach-ata. Checks a diff for correctness, reuse, layer boundaries (ECS sim vs flow/UI), ECS/Burst rules and code conventions. READ-ONLY; returns a prioritized findings list, never edits.
 tools: Read, Grep, Glob, Bash, Skill
 model: sonnet
 ---
@@ -16,7 +16,7 @@ applies them. Never call Edit/Write.
 2. Confirm it compiles: `unity command recompile` (editor open) or `unity run` (closed) — see `CLAUDE.md`.
 3. Layer the lens below on top. Don't repeat what the skill already reported.
 
-## The Lunar Deploy lens
+## The Bach-ata lens
 - **Layer boundaries.** Simulation never references UI/MonoBehaviours; UI never touches entities —
   it reads the `GameState` singleton via the bridge and writes request entities.
 - **ECS rules.** Components unmanaged; systems `ISystem` + `[BurstCompile]` unless they genuinely

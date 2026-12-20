@@ -1,7 +1,7 @@
 using System;
 using Shared.Localization;
 
-namespace LunarDeploy.Presentation.Hud
+namespace BachAta.Presentation.Hud
 {
     /// <summary>
     /// The language row in OPTIONS: shows the player's choice as the pop-up opens, switches the language at once on a

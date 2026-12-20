@@ -1,7 +1,7 @@
 using Unity.Entities;
 using Unity.Mathematics;
 
-namespace LunarDeploy.Input
+namespace BachAta.Input
 {
     /// <summary>Singleton: this frame's player intent, decoupled from devices.</summary>
     public struct PlayerInput : IComponentData

@@ -1,13 +1,13 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace LunarDeploy.Rules
+namespace BachAta.Rules
 {
     /// <summary>
     /// A level's rules as a designer-editable asset: starting lives and how the level is won.
     /// Each win condition is a stat (<see cref="WinConditionKind"/>) and the target to reach.
     /// </summary>
-    [CreateAssetMenu(menuName = "Lunar Deploy/Level Rules", fileName = "LevelRules")]
+    [CreateAssetMenu(menuName = "Bach-ata/Level Rules", fileName = "LevelRules")]
     public class LevelRules : ScriptableObject
     {
         [SerializeField, Min(1)] private int startingLives = 3;

@@ -1,8 +1,8 @@
-using LunarDeploy.Weapons;
+using BachAta.Weapons;
 using NUnit.Framework;
 using Unity.Mathematics;
 
-namespace LunarDeploy.Tests.Weapons
+namespace BachAta.Tests.Weapons
 {
     internal class EmitterPatternsTests
     {

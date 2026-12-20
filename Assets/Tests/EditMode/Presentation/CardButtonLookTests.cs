@@ -1,10 +1,10 @@
-using LunarDeploy.Editor.Setup;
+using BachAta.Editor.Setup;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace LunarDeploy.Tests.Presentation
+namespace BachAta.Tests.Presentation
 {
     /// <summary>
     /// The smaller buttons, in the pop-up's card and under the result screen's big button, are DONE's hollow frame

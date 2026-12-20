@@ -469,7 +469,7 @@ def rename(font):
             record.string = POSTSCRIPT
         elif record.nameID == 25:
             names.removeNames(nameID=25)
-    names.setName('Orbitron Regular with the letters of Lunar Deploy\'s languages: Latin Extended-A, Vietnamese '
+    names.setName('Orbitron Regular with the letters of Bach-ata\'s languages: Latin Extended-A, Vietnamese '
                   'and Cyrillic capitals. A modified version of Orbitron under the SIL Open Font License 1.1.',
                   10, 3, 1, 0x409)
 

@@ -1,8 +1,8 @@
-using LunarDeploy.Effects;
+using BachAta.Effects;
 using Unity.Entities;
 using UnityEngine;
 
-namespace LunarDeploy.Presentation
+namespace BachAta.Presentation
 {
     /// <summary>
     /// Shakes the camera by the simulation's <see cref="ScreenShake"/> trauma, squared, with smooth

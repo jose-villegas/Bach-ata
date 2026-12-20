@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using Unity.Mathematics;
 
-namespace LunarDeploy.Showcase
+namespace BachAta.Showcase
 {
     /// <summary>Which enemy a placement uses: the prefabs ranked by speed (scouts fastest, gunships slowest).</summary>
     internal enum ShowcaseRole : byte

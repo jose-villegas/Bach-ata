@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
 
-namespace LunarDeploy.Tests.PlayMode
+namespace BachAta.Tests.PlayMode
 {
     /// <summary>
     /// MORE on the start menu spreads the board over the title and lets it scroll; LESS folds it back. Each switch

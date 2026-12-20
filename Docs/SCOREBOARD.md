@@ -1,9 +1,8 @@
-# Plan: the menus, the scoreboard and a Google Play build
+# Bach-ata menus, scores and Google Play setup
 
-The start menu and the result screen get a phone-first layout, and the scores get a scoreboard
-with world and country boards on Android, through Google Play Games. A Google Play build follows
-once the owner's Play Console setup is done. This page is the plan; each part's own doc takes over
-as it lands.
+The current release configuration uses local scores. The [leaderboard settings](../Assets/Settings/LeaderboardSettings.asset)
+have empty board IDs. The editor and builds with checks can show sample players so the online
+tabs can be tested before Google Play Games is configured.
 
 ## The screens
 
@@ -11,7 +10,7 @@ as it lands.
  Start                      Result (game over / victory)
  ┌──────────────────────┐   ┌──────────────────────┐
  │ ┌──────────────────┐ │   │ ┌──────────────────┐ │
- │ │   LUNAR DEPLOY   │ │   │ │    GAME OVER     │ │
+ │ │     Bach-ata     │ │   │ │    GAME OVER     │ │
  │ └──────────────────┘ │   │ │  rounds · score  │ │
  │                    ⚙ │   │ └──────────────────┘ │
  │ ┌──────────────────┐ │   │ ┌──────────────────┐ │
@@ -55,8 +54,13 @@ touch build leaves them out. The keys still work wherever there is a keyboard.
 
 ## Scores
 
+- **Save locations**: the Windows player uses `HKCU\Software\DefaultCompany\Bach-ata`.
+  Android uses the app's own storage under `com.DefaultCompany.BachAta`. Both start with
+  fresh preferences. Scores, wins and options from the earlier game stay in its own storage.
+  WebGL uses the browser's IndexedDB.
 - **Local**: the existing `HighScores` (JSON in PlayerPrefs), kept to the top 20 so the expanded
-  list has more to show; the folded panel shows the top five. Each entry keeps the run's kills,
+  list has more to show; the folded panel shows the top five. Earlier scores win ties, including
+  after a reload. Each entry keeps the run's kills,
   its length and the date it ended; entries saved before have none of them, and their details
   line leaves each out.
 - **World and country**: ranked by score, larger better, the same number as the local board.
@@ -72,7 +76,7 @@ touch build leaves them out. The keys still work wherever there is a keyboard.
   from the public repo `jose-villegas/unity-shared` (MIT), pinned to a release tag in
   `Packages/manifest.json` (its README describes it). It holds the panel's logic too
   (`LeaderboardBrowser`: which board and span are shown, loading, the player's row pinned, a late
-  answer dropped). Lunar Deploy's own part is `LeaderboardSetup` (the test or live board, the
+  answer dropped). Bach-ata's own part is `LeaderboardSetup` (the test or live board, the
   stand-in's made-up page and the PlayerPrefs key) and `Scoreboard`, which writes what the browser
   shows in the panel, in the player's language.
 - **Play Games** is the Play Games plugin for Unity v2, the package `com.google.play.games` from
@@ -85,9 +89,10 @@ touch build leaves them out. The keys still work wherever there is a keyboard.
 
 ## The Google Play build
 
-An Android App Bundle (`.aab`), ARM64, signed with an upload key, for the Play Console's internal
-test track first. The package name is still Unity's placeholder (`com.DefaultCompany.LunarDeploy`);
-it is set for good before the first upload, as Play never lets it change.
+`bachata_build_android` produces a debug-signed ARM64 APK at `Builds/Android/Bach-ata.apk`.
+The planned Play Console upload requires a signed Android App Bundle (`.aab`) for internal testing.
+Choose the permanent package name before the first upload. The current development ID is
+`com.DefaultCompany.BachAta`; Play locks the ID on first upload.
 
 ## What the owner does
 
@@ -103,14 +108,4 @@ it is set for good before the first upload, as Play never lets it change.
    with the resources the console gives, and publish the game services configuration with the
    testers listed.
 
-## Steps
-
-1. The layout: title panel, scoreboard panel with the local top five, the big button, the hints
-   hidden on touch builds. Built by an editor script, so the prefab can be rebuilt.
-2. The options pop-up and its dithered dim.
-3. MORE and LESS: the expanded, scrolling list; the local board kept to 20 with dates.
-4. The leaderboard seam, the submitter and the unsent-score store, against the service that does
-   nothing, with tests; the tabs, hidden without a service.
-5. Play Games: the plugin and its patched post-build hook, the service, the country boards and the
-   flags, dormant until the board ids are set.
-6. The Play build command (`.aab`, signed), once the owner's keystore and package name exist.
+Once the package name and keystore are ready, add a signed `.aab` build command for the internal test track.

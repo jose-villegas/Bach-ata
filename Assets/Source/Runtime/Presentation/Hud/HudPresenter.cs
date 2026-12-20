@@ -1,18 +1,18 @@
-using LunarDeploy.Combat;
-using LunarDeploy.Player;
-using LunarDeploy.Presentation.Audio;
-using LunarDeploy.Presentation.Localization;
-using LunarDeploy.Presentation.Scores;
-using LunarDeploy.Presentation.Vibration;
-using LunarDeploy.Rules;
-using LunarDeploy.Simulation;
+using BachAta.Combat;
+using BachAta.Player;
+using BachAta.Presentation.Audio;
+using BachAta.Presentation.Localization;
+using BachAta.Presentation.Scores;
+using BachAta.Presentation.Vibration;
+using BachAta.Rules;
+using BachAta.Simulation;
 using Shared.Leaderboards;
 using Shared.Localization;
 using Unity.Entities;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-namespace LunarDeploy.Presentation.Hud
+namespace BachAta.Presentation.Hud
 {
     /// <summary>
     /// The bridge from the simulation into <see cref="HudModel"/> and <see cref="HudView"/> (the popups and

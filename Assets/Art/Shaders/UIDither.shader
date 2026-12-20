@@ -3,7 +3,7 @@
 // an even screen of dark and clear dots in keeping with the neon look. The vertex colour's alpha
 // (the graphic's colour times its CanvasGroup) sets how many pixels survive, so fading the
 // CanvasGroup grows and thins the pattern.
-Shader "LunarDeploy/UIDither"
+Shader "BachAta/UIDither"
 {
     Properties
     {

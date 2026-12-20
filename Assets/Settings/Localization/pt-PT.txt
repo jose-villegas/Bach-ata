@@ -1,10 +1,10 @@
-# Lunar Deploy's text in European Portuguese.
+# Bach-ata's text in European Portuguese.
 @code = pt-PT
 @name = PORTUGUÊS (PORTUGAL)
 @matches = pt pt-PT
 @plural = one
 
-game.title = LUNAR DEPLOY
+game.title = Bach-ata
 hud.best = RECORDE {score:N0}
 hud.round = RONDA {round}
 objective.survive = SOBREVIVE {progress}/{target}

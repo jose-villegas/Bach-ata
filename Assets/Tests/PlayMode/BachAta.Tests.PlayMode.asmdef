@@ -1,27 +1,17 @@
 {
-    "name": "LunarDeploy.Tests.EditMode",
-    "rootNamespace": "LunarDeploy.Tests",
+    "name": "BachAta.Tests.PlayMode",
+    "rootNamespace": "BachAta.Tests",
     "references": [
-        "LunarDeploy.Runtime",
-        "LunarDeploy.Editor",
+        "BachAta.Runtime",
+        "Shared.Localization",
         "Unity.Collections",
         "Unity.Entities",
-        "Unity.InputSystem",
-        "Unity.InputSystem.TestFramework",
-        "Unity.Mathematics",
-        "Unity.Scenes",
         "Unity.TextMeshPro",
-        "Unity.Transforms",
         "UnityEditor.TestRunner",
         "UnityEngine.TestRunner",
-        "UnityEngine.UI",
-        "Shared.Haptics",
-        "Shared.Leaderboards",
-        "Shared.Localization"
+        "UnityEngine.UI"
     ],
-    "includePlatforms": [
-        "Editor"
-    ],
+    "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,
     "overrideReferences": true,

@@ -1,10 +1,10 @@
-# Lunar Deploy's text in Vietnamese.
+# Bach-ata's text in Vietnamese.
 @code = vi
 @name = TIẾNG VIỆT
 @matches = vi
 @plural = none
 
-game.title = LUNAR DEPLOY
+game.title = Bach-ata
 hud.best = KỶ LỤC {score:N0}
 hud.round = VÒNG {round}
 objective.survive = SỐNG SÓT {progress}/{target}

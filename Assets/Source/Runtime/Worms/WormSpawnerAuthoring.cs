@@ -2,7 +2,7 @@ using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
 
-namespace LunarDeploy.Worms
+namespace BachAta.Worms
 {
     /// <summary>
     /// The worms: how often holes open in the grid, how they move, and the worm in each (see

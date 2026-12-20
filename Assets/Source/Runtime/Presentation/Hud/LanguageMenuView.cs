@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
-using LunarDeploy.Presentation.Localization;
+using BachAta.Presentation.Localization;
 using Shared.Localization;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace LunarDeploy.Presentation.Hud
+namespace BachAta.Presentation.Hud
 {
     /// <summary>
     /// The options pop-up's LANGUAGE row and its list. The row's button shows the choice in the current language, or

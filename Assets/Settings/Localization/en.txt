@@ -1,4 +1,4 @@
-# Lunar Deploy's text in English: the source every other table is checked against and falls back to.
+# Bach-ata's text in English: the source every other table is checked against and falls back to.
 # A line is key = value; {name} is a value the game fills in, {name:N0} a number with its digits grouped in
 # the language's way. Write the text as it shows: the game doesn't change its case.
 @code = en
@@ -7,7 +7,7 @@
 @plural = one
 
 # The game's name, over the start menu.
-game.title = LUNAR DEPLOY
+game.title = Bach-ata
 
 # The top bar: the best score so far, and the round being played.
 hud.best = HI {score:N0}

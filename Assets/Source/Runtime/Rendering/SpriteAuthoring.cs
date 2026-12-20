@@ -1,7 +1,7 @@
 using Unity.Entities;
 using UnityEngine;
 
-namespace LunarDeploy.Rendering
+namespace BachAta.Rendering
 {
     public class SpriteAuthoring : MonoBehaviour
     {

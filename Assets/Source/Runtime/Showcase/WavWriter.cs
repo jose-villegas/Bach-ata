@@ -2,7 +2,7 @@ using System;
 using System.IO;
 using Unity.Collections;
 
-namespace LunarDeploy.Showcase
+namespace BachAta.Showcase
 {
     /// <summary>Streams interleaved float samples to a 32-bit float WAV file; the sizes are patched on dispose.</summary>
     internal sealed class WavWriter : IDisposable

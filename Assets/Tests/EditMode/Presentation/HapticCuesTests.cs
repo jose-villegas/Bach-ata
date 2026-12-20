@@ -1,16 +1,16 @@
 using System.Linq;
-using LunarDeploy.Editor.Setup;
-using LunarDeploy.Presentation.Audio;
-using LunarDeploy.Presentation.Hud;
-using LunarDeploy.Presentation.Localization;
-using LunarDeploy.Presentation.Vibration;
+using BachAta.Editor.Setup;
+using BachAta.Presentation.Audio;
+using BachAta.Presentation.Hud;
+using BachAta.Presentation.Localization;
+using BachAta.Presentation.Vibration;
 using NUnit.Framework;
 using Shared.Localization;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace LunarDeploy.Tests.Presentation
+namespace BachAta.Tests.Presentation
 {
     /// <summary>
     /// The haptics follow the sound cues, a player feeling the hits and the kills but not every shot, at the intensity

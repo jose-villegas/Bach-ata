@@ -1,7 +1,7 @@
 using Unity.Entities;
 using Unity.Mathematics;
 
-namespace LunarDeploy.Worms
+namespace BachAta.Worms
 {
     public enum WormPhase : byte
     {

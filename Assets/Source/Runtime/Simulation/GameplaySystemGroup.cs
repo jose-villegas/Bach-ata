@@ -1,9 +1,9 @@
-using LunarDeploy.Combat;
-using LunarDeploy.Effects;
-using LunarDeploy.Player;
+using BachAta.Combat;
+using BachAta.Effects;
+using BachAta.Player;
 using Unity.Entities;
 
-namespace LunarDeploy.Simulation
+namespace BachAta.Simulation
 {
     /// <summary>
     /// Every gameplay system runs here, on the fixed step, so the simulation is independent of

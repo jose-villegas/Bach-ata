@@ -1,9 +1,9 @@
-using LunarDeploy.Enemies;
-using LunarDeploy.Simulation;
+using BachAta.Enemies;
+using BachAta.Simulation;
 using NUnit.Framework;
 using Unity.Mathematics;
 
-namespace LunarDeploy.Tests.Enemies
+namespace BachAta.Tests.Enemies
 {
     internal class SpawnLanesTests
     {

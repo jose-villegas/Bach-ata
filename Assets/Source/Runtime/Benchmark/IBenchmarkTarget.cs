@@ -1,7 +1,7 @@
 using System.Threading;
 using UnityEngine;
 
-namespace LunarDeploy.Benchmark
+namespace BachAta.Benchmark
 {
     /// <summary>One implementation of <see cref="BenchmarkArena"/> that the benchmark can measure.</summary>
     public interface IBenchmarkTarget

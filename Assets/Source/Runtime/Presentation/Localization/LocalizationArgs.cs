@@ -1,4 +1,4 @@
-namespace LunarDeploy.Presentation.Localization
+namespace BachAta.Presentation.Localization
 {
     /// <summary>
     /// The names the tables' templates fill (<c>{round}</c>), so each language puts each value where its grammar

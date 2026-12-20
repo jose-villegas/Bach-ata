@@ -1,13 +1,13 @@
-using LunarDeploy.Combat;
-using LunarDeploy.Pickups;
-using LunarDeploy.Player;
-using LunarDeploy.Simulation;
-using LunarDeploy.Weapons;
+using BachAta.Combat;
+using BachAta.Pickups;
+using BachAta.Player;
+using BachAta.Simulation;
+using BachAta.Weapons;
 using NUnit.Framework;
 using Unity.Core;
 using Unity.Entities;
 
-namespace LunarDeploy.Tests.Pickups
+namespace BachAta.Tests.Pickups
 {
     public class FullTimeSystemTests
     {

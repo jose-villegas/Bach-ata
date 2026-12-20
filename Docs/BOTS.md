@@ -45,7 +45,7 @@ launch intent's `bot` extra; on a desktop build, the argument after `-bot`:
 
 ```
 adb shell am start -n <app id>/<activity> -e bot "skill=expert runs=20 minutes=30 tag=n1"
-"Lunar Deploy.exe" -bot "skill=average runs=5"
+"Bach-ata.exe" -bot "skill=average runs=5"
 ```
 
 | Key | Meaning | Default |
@@ -66,7 +66,7 @@ projectile that hit the ship may already be gone. Hits count damage to the ship,
 ## Many runs on the Legion tablet
 
 The tablet shows apps in freeform windows, so several copies of the game play at once. Each copy
-is its own app (`com.lunardeploy.bot.n1`, `.n2`, ...), built to keep playing while another window
+is its own app (`com.bachata.bot.n1`, `.n2`, ...), built to keep playing while another window
 has the focus. The tablet must be unlocked, awake and plugged in.
 
 ```
@@ -77,7 +77,7 @@ python Tools/bots/device_bots.py run <serial> 6 expert,average --runs 20 --minut
 python Tools/bots/summary.py Logs/bots/<stamp>
 ```
 
-`build` runs `lunardeploy_build_android_bots` (`Editor/Setup/BotBuildSetup`) as one detached Editor job; it
+`build` runs `bachata_build_android_bots` (`Editor/Setup/BotBuildSetup`) as one detached Editor job; it
 changes the app id and the settings a copy needs over the game's own, and puts every one back after
 the builds. `run` deals the skills out
 to the copies in turn, places their windows in a grid, pulls the reports every five minutes and

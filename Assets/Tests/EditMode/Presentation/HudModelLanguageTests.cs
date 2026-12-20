@@ -1,13 +1,13 @@
 using System.Collections.Generic;
 using System.IO;
-using LunarDeploy.Presentation.Hud;
-using LunarDeploy.Presentation.Scores;
-using LunarDeploy.Simulation;
-using LunarDeploy.Tests.Localization;
+using BachAta.Presentation.Hud;
+using BachAta.Presentation.Scores;
+using BachAta.Simulation;
+using BachAta.Tests.Localization;
 using NUnit.Framework;
 using Shared.Localization;
 
-namespace LunarDeploy.Tests.Presentation
+namespace BachAta.Tests.Presentation
 {
     /// <summary>
     /// The HUD model in a language other than English (a small Spanish table written here over the shipped English):

@@ -1,7 +1,7 @@
 using System;
 using System.Collections.Generic;
 
-namespace LunarDeploy.Presentation.Hud
+namespace BachAta.Presentation.Hud
 {
     /// <summary>What the scoreboard panel shows: the runs saved on this device (where there is no online board, and no tab), the world's board or the player's country's.</summary>
     public enum BoardTab

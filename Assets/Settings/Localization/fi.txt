@@ -1,10 +1,10 @@
-# Lunar Deploy's text in Finnish.
+# Bach-ata's text in Finnish.
 @code = fi
 @name = SUOMI
 @matches = fi
 @plural = one
 
-game.title = LUNAR DEPLOY
+game.title = Bach-ata
 hud.best = ENNÄTYS {score:N0}
 hud.round = KIERROS {round}
 objective.survive = SELVIYDY {progress}/{target}

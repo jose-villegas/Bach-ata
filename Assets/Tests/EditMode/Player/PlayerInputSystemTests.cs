@@ -1,15 +1,15 @@
-using LunarDeploy.Input;
-using LunarDeploy.Player;
-using LunarDeploy.Simulation;
+using BachAta.Input;
+using BachAta.Player;
+using BachAta.Simulation;
 using NUnit.Framework;
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Transforms;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using PlayerInput = LunarDeploy.Input.PlayerInput;
+using PlayerInput = BachAta.Input.PlayerInput;
 
-namespace LunarDeploy.Tests.Player
+namespace BachAta.Tests.Player
 {
     /// <summary>
     /// Device-level: virtual mouse and touchscreen devices drive the real input system, so these

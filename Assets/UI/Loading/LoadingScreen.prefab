@@ -356,7 +356,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: edb9c7784148a7249b5a5e79b62908cb, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: LunarDeploy.Runtime::LunarDeploy.Presentation.Loading.LoadingScreen
+  m_EditorClassIdentifier: BachAta.Runtime::BachAta.Presentation.Loading.LoadingScreen
   progressFill: {fileID: 2511931610524192704}
   statusText: {fileID: 275358257584176288}
   errorColor: {r: 1, g: 0.15, b: 0.5, a: 1}

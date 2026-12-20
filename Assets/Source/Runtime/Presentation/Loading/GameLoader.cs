@@ -1,9 +1,9 @@
 using System;
-using LunarDeploy.Presentation.Audio;
-using LunarDeploy.Presentation.Hud;
-using LunarDeploy.Presentation.Localization;
-using LunarDeploy.Presentation.Scores;
-using LunarDeploy.Simulation;
+using BachAta.Presentation.Audio;
+using BachAta.Presentation.Hud;
+using BachAta.Presentation.Localization;
+using BachAta.Presentation.Scores;
+using BachAta.Simulation;
 using Shared.Localization;
 using Unity.Entities;
 using Unity.Scenes;
@@ -11,7 +11,7 @@ using UnityEngine;
 using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
 
-namespace LunarDeploy.Presentation.Loading
+namespace BachAta.Presentation.Loading
 {
     /// <summary>
     /// Boots the game asynchronously: instantiates the HUD through Addressables while the gameplay

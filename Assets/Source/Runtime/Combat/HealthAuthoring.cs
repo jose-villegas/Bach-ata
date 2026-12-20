@@ -1,7 +1,7 @@
 using Unity.Entities;
 using UnityEngine;
 
-namespace LunarDeploy.Combat
+namespace BachAta.Combat
 {
     public class HealthAuthoring : MonoBehaviour
     {

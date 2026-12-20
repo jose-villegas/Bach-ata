@@ -1,10 +1,10 @@
 using System;
 using System.Globalization;
 using System.Text;
-using LunarDeploy.Benchmark;
-using LunarDeploy.Benchmark.Classic;
-using LunarDeploy.Combat;
-using LunarDeploy.Simulation;
+using BachAta.Benchmark;
+using BachAta.Benchmark.Classic;
+using BachAta.Combat;
+using BachAta.Simulation;
 using TMPro;
 using Unity.Burst;
 using Unity.Entities;
@@ -12,7 +12,7 @@ using Unity.Jobs.LowLevel.Unsafe;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-namespace LunarDeploy.Presentation.Diagnostics
+namespace BachAta.Presentation.Diagnostics
 {
     /// <summary>
     /// Stats overlay and stress controls: [I] shows frame time and entity counts, [B] cycles the

@@ -1,14 +1,14 @@
-using LunarDeploy.Combat;
-using LunarDeploy.Player;
-using LunarDeploy.Simulation;
-using LunarDeploy.Weapons;
+using BachAta.Combat;
+using BachAta.Player;
+using BachAta.Simulation;
+using BachAta.Weapons;
 using NUnit.Framework;
 using Unity.Core;
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Transforms;
 
-namespace LunarDeploy.Tests.Weapons
+namespace BachAta.Tests.Weapons
 {
     internal class VolleyGuardTests
     {
@@ -93,7 +93,7 @@ namespace LunarDeploy.Tests.Weapons
         public void VisibleWormLinks_RestrictRoutesWithoutVelocity()
         {
             Formation(30f);
-            var link = manager.CreateEntity(typeof(EnemyTag), typeof(Dead), typeof(LocalTransform), typeof(CircleCollider), typeof(LunarDeploy.Worms.WormLink));
+            var link = manager.CreateEntity(typeof(EnemyTag), typeof(Dead), typeof(LocalTransform), typeof(CircleCollider), typeof(BachAta.Worms.WormLink));
             manager.SetComponentEnabled<Dead>(link, false);
             manager.SetComponentData(link, At(Corner + new float2(1.5f, 0f)));
             manager.SetComponentData(link, new CircleCollider { Radius = 0.2f });

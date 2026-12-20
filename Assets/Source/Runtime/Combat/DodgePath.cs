@@ -1,6 +1,6 @@
 using Unity.Mathematics;
 
-namespace LunarDeploy.Combat
+namespace BachAta.Combat
 {
     /// <summary>A stationary reaction interval followed by one constant velocity. Times are in seconds.</summary>
     internal readonly struct DodgePath

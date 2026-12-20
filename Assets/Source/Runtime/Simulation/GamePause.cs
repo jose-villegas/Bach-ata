@@ -1,6 +1,6 @@
 using Unity.Entities;
 
-namespace LunarDeploy.Simulation
+namespace BachAta.Simulation
 {
     /// <summary>
     /// Singleton tag: the player has paused (the options pop-up during a round). While it exists the

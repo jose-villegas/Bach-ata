@@ -1,4 +1,4 @@
-# Design
+# Bach-ata design
 
 **1942-style shooter grown into a bullet hell**, on **Unity ECS + Jobs + Burst** for everything
 that exists in the thousands.
@@ -27,21 +27,24 @@ flowchart LR
     subgraph Sim["Simulation · Entities + Jobs + Burst"]
         Systems[Systems]
         State[(GameState singleton)]
-        Request[(RestartRequest entity)]
+        Request[(Run requests and GamePause)]
     end
 
     Render[Instanced sprite renderer · URP]
 
     Systems --> State
     State -->|read by bridge, on change| HUD
-    HUD -->|start / play again| Request
+    Boot -->|first START| Request
+    HUD -->|restart, continue, quit, pause| Request
     Request --> Systems
     Systems --> Render
     HUD --> Scores
     Boot -->|loads| Sim
 ```
 
-**Rule:** ECS for the many, MonoBehaviours for the one. UI only reads the simulation; its one write is a `RestartRequest` entity.
+`GameLoader` posts the first `RestartRequest`. `HudPresenter` reads `GameState`, posts
+`RestartRequest`, `ContinueRequest` or `QuitRequest`, and toggles the `GamePause` singleton.
+The simulation owns movement, combat and scoring.
 
 ## Frame pipeline
 
@@ -109,7 +112,7 @@ flowchart LR
 
 | Layer | Knows about | Tech |
 |---|---|---|
-| `HudPresenter` | ECS (reads only) + the model | MonoBehaviour |
+| `HudPresenter` | ECS state, menu requests, pause and the model | MonoBehaviour |
 | `HudModel` | nothing: plain C#, `INotifyPropertyChanged` | .NET only, unit-tested |
 | `HudView` | the model + its widgets | uGUI, TextMeshPro |
 
@@ -121,7 +124,7 @@ flowchart LR
 | Canvas in Screen Space - Camera | it fills the camera's portrait viewport, and the game's Bloom lights it too |
 | Glow by brightness: `UIGlow` / `Orbitron SDF Glow` materials (×5 / ×3 HDR) | frames, bars and headings bloom like the ships; body text stays crisp. No per-colour materials |
 | Every panel and button frame runs capsules of light round its line (`UINeonRim` shader, fed by `NeonRim`): soft, about 110 units long, one per 420 units of line, at 120 units a second, adding the frame's own tint around the line so the bloom swells as they pass | the frames feel live; the same pace and spacing on a small tab as on a big panel |
-| Orbitron font (OFL) | geometric, matches the vector art |
+| Lunar Display, derived from Orbitron (OFL) | the [HUD atlas and script fonts](../Tools/fonts/README.md) cover all 19 locales |
 | Every word from a string table (`Assets/Settings/Localization/en.txt`), through the shared package `com.sharedkit.localization`; keys named in `LocalizationKeys`, each label tagged with where its text comes from | a language is a table, not a code change; tests fail on a word written in code or a label left untagged ([Localization](LOCALIZATION.md)) |
 | Blink via `CanvasRenderer.SetAlpha` | no canvas mesh rebuild per blink |
 
@@ -131,14 +134,19 @@ flowchart LR
 stateDiagram-v2
     [*] --> Loading
     Loading --> Ready: subscene + HUD loaded
-    Ready --> Playing: loader posts RestartRequest
+    Ready --> Playing: START
     Playing --> GameOver: lives = 0
     Playing --> Victory: win conditions met
     GameOver --> Playing: play again
-    Victory --> Playing: play again
+    Victory --> Playing: continue to next level
+    Playing --> Ready: quit from pause
+    GameOver --> Ready: quit to menu
+    Victory --> Ready: quit to menu
 ```
 
-`Ready` is the baked starting phase: the world exists but nothing simulates until the loader starts the round.
+In `Ready`, only the ship's cruise, trail, grid and entity cleanup run. Opening Options during
+play adds `GamePause`, freezing `GameplaySystemGroup` without changing the phase. RESUME
+removes the tag. Quitting a paused run leaves it off the scoreboard.
 
 ## Explosions and screen shake
 
@@ -162,7 +170,7 @@ flowchart LR
 | Showcase (`-showcase <folder>`, Windows player only): `ShowcaseDirector` stages a veteran's run (about 500,000 points, round 46): the spawner is frozen and `ShowcaseWaves` formations open calm (up to 6 alive, one every 1.8 s), surge 7.5 s into the take and refill to 16 after the shockwave, kills drop pickups often, and a steering autopilot holds the bottom, weaving through predicted bullet paths and darting up for pickups; camera shake is held low, and ends on a lost life's shockwave, capturing frames at a fixed 60 fps (`captureFramerate`) and the mix through `AudioRenderer` (`TakeCapture`); `Tools/record-showcase.sh` encodes the 20 s MP4. The worm take (`-wormshot <folder>`, `WormShotDirector`, `Tools/record-wormshot.sh`) films about 5 s the same way on a quiet board, rolling as the first of three worm holes opens, each opening where the take places it: the shielded ship lines up under the first worm, high up on the left, where no other worm is in the way, and shoots it down; the other two grow on through its burst, then the wave ends and they go back down; a stream of scouts down the far side keeps the ship firing until the last hole's bulge eases flat | a filming rig, not gameplay: it writes simulation state directly (input, health, shield, score, spawner, drops, shake), the one exception to the UI's request-entity rule, and never runs in the editor or WebGL |
 | Board-clearing shockwave on a lost life (from the wreck) and on continuing (from the ship): `ShockwaveSystem` grows one ring; enemies and enemy bullets it reaches are marked Dead, enemies burst in their own sparks, no score, no shake; the grid is shoved along the ring; `ShockwaveRenderSystem` draws the ring (one line mesh, fading) | the wave front is visible and is exactly what kills; chunks skip in one check while no wave runs |
 | Sparks carry their own velocity and run outside the gameplay group | a final death plays out over the result screen instead of freezing |
-| Sparks draw with `LunarDeploy/DitheredSprite`: pixels kept or dropped by a Bayer pattern that lives in the warped grid's space (one uniform tiling, 8 cells per grid square), looked up by inverting the warp per corner (`_GridWarpTex`, written by `GridRenderSystem`) and interpolated across the quad; the quads ride the displacement too; player sparks tinted the ship's cyan | smoke reads as painted on the rippling grid, bending and scrolling with it; see-through without blending order issues; falls back to screen-space cells without a grid |
+| Sparks draw with `BachAta/DitheredSprite`: pixels kept or dropped by a Bayer pattern that lives in the warped grid's space (one uniform tiling, 8 cells per grid square), looked up by inverting the warp per corner (`_GridWarpTex`, written by `GridRenderSystem`) and interpolated across the quad; the quads ride the displacement too; player sparks tinted the ship's cyan | smoke reads as painted on the rippling grid, bending and scrolling with it; see-through without blending order issues; falls back to screen-space cells without a grid |
 | Trails: `TrailSystem` sheds the entity's own sparks every `Spacing` units travelled, laid along the step's path and kicked backward; from `Offset` (the ship's exhaust); a change of velocity adds `Kick` sparks per unit/s; `Heat` builds over `RampSeconds` with speed plus velocity change and scales it all | Geometry Wars flair from the existing spark path, one colour per entity; a tap leaves a wisp, hard flying a full plume, idle is quiet; a spawn or respawn jump leaves no streak |
 | Shake = trauma², Perlin noise, decaying | small hits barely register, big ones stack; the camera only reads the value |
 
@@ -243,7 +251,7 @@ ship no harm; its running dry has a sound of its own, the power-up's notes falli
 over a crackle (`ShieldHit`, `ShieldBreak`, made by `Tools/audio/shield_sounds.py`).
 
 `ShieldRenderSystem` draws it as one quad on the ship, turning and leaning with it, in
-`LunarDeploy/Shield`: the ship's outline 0.26 of the ship out from it, worked out in the shader
+`BachAta/Shield`: the ship's outline 0.26 of the ship out from it, worked out in the shader
 from the ship's polygon as a distance field. Each level makes the line thicker. A glitch runs over
 it (sliding slices, split colours, static, flicker, a rolling scanline) and flares for a moment
 after each hit. Inside the outline a faint, tight grid covers the ship, glitches running along a
@@ -353,7 +361,9 @@ sequenceDiagram
     R->>W: consume request
 ```
 
-No scene reload: the round resets in one frame. The UI's only write into the simulation is that request.
+`RestartSystem` resets the run in one frame without a scene reload. After a victory, CONTINUE
+sends `ContinueRequest` instead: `ContinueSystem` keeps the score, lives, weapon and rounds,
+raises the targets and starts counting each objective from the new level's starting values.
 
 ## High scores
 
@@ -397,8 +407,12 @@ sequenceDiagram
         A-->>L: HUD sound clips loaded (after the HUD)
         L->>L: weighted progress bar
     end
-    L->>W: RestartRequest (Ready → Playing)
-    L->>L: hide loading screen
+    opt Interactive run
+        L->>L: hide loading screen and show start menu
+        L->>L: wait for START
+    end
+    L->>W: RestartRequest
+    W-->>L: Playing
 ```
 
 | Choice | Why |
@@ -406,11 +420,10 @@ sequenceDiagram
 | HUD is an Addressable (`UI/Hud`, LZ4, built with the player) | loaded, not scene-referenced; released on destroy |
 | Subscene `AutoLoadScene` off | the loader owns when gameplay streams in; still packed into builds |
 | Wait for the HUD's sound clips (`SoundCues.LoadClips`) before starting | WebGL decodes audio asynchronously after the bundle loads; starting earlier opens the round in silence |
-| Browser audio still locked after loading → start screen: the HUD's result dialog with the title, "tap to start" and the top 5 (it's already loaded; `WebAudioUnlock.jslib` resumes on `touchend`/`pointerup`/`click`/`keydown`) | Unity only resumes on `touchstart`, which mobile browsers don't count as activation: a player dragging straight in stayed silent until the first finger lift |
+| Show the start menu on all platforms; benchmarks, showcase recordings and bots skip it | START also provides the user gesture browsers require to unlock audio |
 | Poll with `Awaitable.NextFrameAsync` | `WaitForCompletion` throws on WebGL |
 | Progress is weighted and never goes backwards; any failure throws | one error path to the loading screen |
-| Victory → CONTINUE: `ContinueSystem` keeps score, lives, weapon and rounds, raises the level (targets grow) and restarts every objective from `LevelStart*`; one high-score row per run | a win is a checkpoint, not an ending |
-| Lives are stacked health bars: a heal past full starts the next life with the rest (a third per pickup), its icon pops; the bar always shows the top life | nothing hidden to explain: the bar is the meter |
+| A heal past full starts the next life with the remaining health | the bar always shows the top life |
 | Start = the play-again path | one reset code path; the loader's only write into the sim |
 | Failure shows on the loading screen | never a silent frozen frame |
 
@@ -419,6 +432,9 @@ sequenceDiagram
 | Feature | Where |
 |---|---|
 | Player, enemies, bullets | ECS simulation |
+| [Overlapping volleys](DODGING.md) | `DodgeOptions` samples straight paths; `VolleyGuard` rejects a volley that removes the last surviving option |
+| [Worm waves](WORM.md) | `Worms/` handles the links and waves; `GridHole` deforms the grid |
+| [Automated runs](BOTS.md) | `BotSight` and `BotPilot` feed movement and fire into `PlayerInput` |
 | HUD: score, lives | uGUI + TextMeshPro, fed by `HudModel` |
 | Keyboard control | Input System → `PlayerInput` singleton |
 | Mouse / touch: drag to move, auto-fire while held | `PlayerInputSystem` (`Pointer`, relative drag) → `PlayerInput.Target`; keyboard wins |
@@ -448,14 +464,17 @@ Sprites are ECS quads rather than `SpriteRenderer`s, because a `SpriteRenderer` 
 
 ## Platforms
 
-| | Web (primary) | Windows |
-|---|---|---|
-| Build | WebGL **wasm32**, Gzip + decompression fallback | x64 |
-| Burst | on: compiled to wasm, statically linked | on |
-| Jobs | main thread | all cores |
-| Window | portrait template, canvas locked 9:16 | 540×960, fixed |
+| | Web | Windows | Android |
+|---|---|---|---|
+| Build | WebGL **wasm32**, Gzip + decompression fallback | x64 | ARM64, IL2CPP, Android 8+ |
+| Jobs | main thread | worker threads | worker threads |
+| Display | portrait template, canvas locked 9:16 | 540×960, fixed | upright portrait, 9:16 viewport |
 
 Why wasm32: every browser runs it. Burst still compiles to it, so the web build runs the same Burst code, only on one thread.
+
+[`ProjectSetup`](../Assets/Source/Editor/Setup/ProjectSetup.cs) sets the Unity product name
+`Bach-ata` and Android ID `com.DefaultCompany.BachAta`. Assemblies, C# namespaces and shader
+paths use `BachAta`. [Build commands](../README.md#build) use the `bachata_` prefix.
 
 ## Portrait 9:16 everywhere
 
@@ -469,24 +488,29 @@ Why wasm32: every browser runs it. Burst still compiles to it, so the web build 
 
 ```mermaid
 flowchart LR
-    Src[Source repo] -->|lunardeploy_build_webgl| Out[Builds/WebGL]
-    Out -->|Tools/publish-webgl.sh, build only| Pub[Pages repo: lunar-deploy]
+    Src["Source: jose-villegas/Bach-ata"] -->|bachata_build_webgl| Out[Builds/WebGL]
+    Out -->|Tools/publish-webgl.sh, build only| Pub["Pages: jose-villegas/lunar-deploy"]
     Pub --> Pages[GitHub Pages]
 ```
 
 Each publish goes to `builds/<version>/` (last 3 kept); only `index.html` changes. Pages caches
 files for 10 minutes, so a browser with a stale file still gets a complete older build, never a mix.
 
-The Pages repo holds only the built game. Its page and window title is `ProjectSetup.PublicName`.
+The [source repository](https://github.com/jose-villegas/Bach-ata) and
+[Pages repository](https://github.com/jose-villegas/lunar-deploy) are separate.
+The [play URL](https://jose-villegas.github.io/lunar-deploy/) stays the same across the rename.
+The page title comes from `ProjectSetup.PublicName` when Unity builds the player. Only publishing
+that build updates the live title.
 
 ## Packages
 
 ECS is core in Unity 6.6: Entities 6.6.0, Burst 2.0.0, URP 17.6.0 ship with the editor.
-Registry: Input System 1.20.0, Addressables 2.10.3, Pipeline 0.7.0-exp.1 (CLI editor control).
+Registry: Input System 1.20.0, Addressables 2.11.2, Pipeline 0.7.0-exp.1 (CLI editor control).
+See the [manifest](../Packages/manifest.json) for the shared packages and their pinned tags.
 
 Project settings and builds come from `[CliCommand]`s run through the official `unity` CLI. Scenes, prefabs and UI were generated by code in the first milestones and are now ordinary assets, edited in the editor.
 
 ## Tests
 
-- **EditMode tests** on isolated Worlds: collision, patterns, win conditions, damage, stress.
-- **PlayMode boot test**: `Game.unity` loads, the HUD arrives, the round is Playing.
+- **`BachAta.Tests.EditMode`**: isolated ECS worlds, dodge geometry, bots, scoring, localization, HUD layout and asset checks.
+- **`BachAta.Tests.PlayMode`**: boot into `Playing`, pause/resume and quit, language switching, and scoreboard expansion and collapse.

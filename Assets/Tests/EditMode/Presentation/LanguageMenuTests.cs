@@ -1,10 +1,10 @@
 using System;
 using System.Collections.Generic;
-using LunarDeploy.Presentation.Hud;
+using BachAta.Presentation.Hud;
 using NUnit.Framework;
 using Shared.Localization;
 
-namespace LunarDeploy.Tests.Presentation
+namespace BachAta.Tests.Presentation
 {
     /// <summary>The language row in OPTIONS: what it shows as the pop-up opens, what a pick from the list chooses, and the keeping on close.</summary>
     internal class LanguageMenuTests

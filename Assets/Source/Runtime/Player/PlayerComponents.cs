@@ -1,6 +1,6 @@
 using Unity.Entities;
 
-namespace LunarDeploy.Player
+namespace BachAta.Player
 {
     public struct PlayerTag : IComponentData
     {

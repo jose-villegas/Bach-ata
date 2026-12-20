@@ -1,10 +1,10 @@
-# Lunar Deploy's text in Russian. Lunar Display draws Cyrillic in capitals only; lower case shows as capitals.
+# Bach-ata's text in Russian. Lunar Display draws Cyrillic in capitals only; lower case shows as capitals.
 @code = ru
 @name = РУССКИЙ
 @matches = ru
 @plural = east-slavic
 
-game.title = LUNAR DEPLOY
+game.title = Bach-ata
 hud.best = РЕКОРД {score:N0}
 hud.round = РАУНД {round}
 objective.survive = ВЫЖИТЬ {progress}/{target}

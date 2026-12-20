@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
 # Publish Builds/WebGL to the public GitHub Pages repo: the built game only, never source.
-#   unity command lunardeploy_build_webgl --detach   # then: unity job wait <id>
+#   unity command bachata_build_webgl --detach   # then: unity job wait <id>
 #   Tools/publish-webgl.sh
 # Creates the public repo and enables Pages on first run. Everything pushed there is public, so
 # its README and commit messages use the public title only.
 set -euo pipefail
 
 REPO="${PAGES_REPO:-jose-villegas/lunar-deploy}"
-TITLE="Lunar Deploy"
+TITLE="Bach-ata"
 BUILD="Builds/WebGL"
 URL="https://${REPO%%/*}.github.io/${REPO#*/}/"
 
 ROOT="$(git rev-parse --show-toplevel)"
-[ -f "$ROOT/$BUILD/index.html" ] || { echo "No build at $BUILD. Run: unity command lunardeploy_build_webgl --detach" >&2; exit 1; }
+[ -f "$ROOT/$BUILD/index.html" ] || { echo "No build at $BUILD. Run: unity command bachata_build_webgl --detach" >&2; exit 1; }
 
 if ! gh repo view "$REPO" >/dev/null 2>&1; then
     gh repo create "$REPO" --public --description "$TITLE: a vertical bullet-hell shooter, playable in the browser"

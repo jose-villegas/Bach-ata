@@ -1,4 +1,4 @@
-namespace LunarDeploy.Presentation.Localization
+namespace BachAta.Presentation.Localization
 {
     /// <summary>
     /// The catalogue of string-table keys (<c>Assets/Settings/Localization</c>): one nested class per screen, each

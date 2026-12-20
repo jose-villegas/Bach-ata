@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using Unity.Mathematics;
 
-namespace LunarDeploy.Bots
+namespace BachAta.Bots
 {
     /// <summary>
     /// A bot's hand. Always firing, it heads for a pickup worth having, else the bottom of the field

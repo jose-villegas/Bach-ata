@@ -7,7 +7,7 @@
     python Tools/bots/device_bots.py tile SERIAL 6               # lay the running copies out again (after a rotation)
     python Tools/bots/summary.py Logs/bots/<stamp>              # the distributions
 
-Copy n is the app com.lunardeploy.bot.n<n>; the skills are dealt out to the copies in turn, so with
+Copy n is the app com.bachata.bot.n<n>; the skills are dealt out to the copies in turn, so with
 "expert,average" and six copies three play each. A copy plays its runs one after another, each from
 level 1, writes one JSON line per run (see Assets/Source/Runtime/Bots/BotReport.cs) and quits when
 done. `run` places each copy's window in a grid on the screen (am task resize: a covered window
@@ -26,7 +26,7 @@ import sys
 import time
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
-PACKAGE = "com.lunardeploy.bot.n{}"
+PACKAGE = "com.bachata.bot.n{}"
 APK = os.path.join(REPO, "Builds", "Android", "bot-n{}.apk")
 PULL_EVERY = 300
 
@@ -62,7 +62,7 @@ def build(copies):
     """Every copy in one detached Editor job (BotBuildSetup), so the CLI never times out on a build."""
     env = dict(os.environ, UNITY_PROJECT_PATH=REPO.replace("\\", "/"))
     unity = dict(capture_output=True, text=True, env=env, shell=os.name == "nt")
-    queued = subprocess.run(["unity", "command", "lunardeploy_build_android_bots", "--copies", str(copies), "--detach"], **unity)
+    queued = subprocess.run(["unity", "command", "bachata_build_android_bots", "--copies", str(copies), "--detach"], **unity)
     job = next((word for line in queued.stdout.splitlines() for word in line.split() if len(word) == 32), None)
     if not job:
         sys.exit(f"the build did not start:\n{queued.stdout}{queued.stderr}")

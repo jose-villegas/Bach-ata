@@ -1,11 +1,11 @@
-using LunarDeploy.Combat;
-using LunarDeploy.Effects;
-using LunarDeploy.Simulation;
+using BachAta.Combat;
+using BachAta.Effects;
+using BachAta.Simulation;
 using Unity.Burst;
 using Unity.Entities;
 using Unity.Transforms;
 
-namespace LunarDeploy.Player
+namespace BachAta.Player
 {
     /// <summary>
     /// A shield that ran dry leaves its outline on the grid where the ship was, again and again,

@@ -1,4 +1,4 @@
-# Lunar Deploy — Claude Code Guide
+# Bach-ata — Claude Code Guide
 
 Bullet hell (1942-style vertical shooter) on **Unity 6.6 ECS + Jobs + Burst**.
 Design: `Docs/DESIGN.md`.
@@ -22,7 +22,7 @@ Design: `Docs/DESIGN.md`.
 - Allman braces, braces always. Why-comments only; no banners; XML docs only on non-obvious API.
 - Field order: `const` → `static readonly` → `[SerializeField]` → `readonly` → mutable → properties.
 - Methods: constructors → Unity lifecycle → interface impls → public → internal/protected → private.
-- `private` by default, `internal` over `public`. Namespaces mirror folders (`LunarDeploy.<Folder>`).
+- `private` by default, `internal` over `public`. Namespaces mirror folders (`BachAta.<Folder>`).
 - Async: `Awaitable` / `async`, no coroutines.
 - Scenes, prefabs, UI and Addressables groups are ordinary assets. Structural changes go through the editor (Pipeline commands); small value changes may edit the prefab/scene YAML directly, keeping fileIDs and GUIDs intact, then reimport.
 
@@ -49,11 +49,11 @@ Use the `unity-cli` skill (Unity plugin, project-local). `unity status` first.
 |---|---|
 | `Tools/recompile.sh` (recompile + structured errors; exit 0/1/2) | `unity run` |
 | `Tools/run-tests.sh editmode\|playmode` (exit 0/1/2) | `unity test --mode EditMode\|PlayMode` (exit 8 = failures, 6 = no verdict) |
-| `unity command lunardeploy_project_setup` | `unity run --command lunardeploy_project_setup` |
-| `unity command lunardeploy_build_webgl --detach` + `unity job wait <id>` | — (batch can't open the project while the editor has it) |
-| `unity command lunardeploy_build_windows --detach` (target Windows first) | — |
-| `unity command lunardeploy_build_android --detach` (target Android first) | — |
-| `unity command lunardeploy_build_studio_intro` | rebuilds the studio logo into Game.unity |
+| `unity command bachata_project_setup` | `unity run --command bachata_project_setup` |
+| `unity command bachata_build_webgl --detach` + `unity job wait <id>` | — (batch can't open the project while the editor has it) |
+| `unity command bachata_build_windows --detach` (target Windows first) | — |
+| `unity command bachata_build_android --detach` (target Android first) | — |
+| `unity command bachata_build_studio_intro` | rebuilds the studio logo into Game.unity |
 | `Tools/benchmark-windows.sh`: ECS vs classic GameObjects, 2 runs of the Windows build, one merged table (`--merge` re-merges) | same |
 | `Tools/publish-webgl.sh` (build → public Pages repo) | same |
 | `unity command capture_game_view` / `editor_play` | — |
@@ -70,7 +70,7 @@ Gotchas (all hit in practice):
 - PlayMode `run_tests` must be `--async_tests true` + `test_status` polling (play-mode entry reloads the domain and drops a sync request → 0 tests), filtered by test name, not assembly. `Tools/run-tests.sh playmode` does this.
 - Play-testing high scores writes the real PlayerPrefs board: back up the `HighScores` key first and restore it after.
 - `capture_game_view --save_path` is relative to `Assets/`; move the file out and delete the stray `.meta`.
-- WebGL build: the active target must already be WebGL; Addressables packs bundles for the active target, so a Windows editor ships Windows bundles (no HUD). `lunardeploy_build_webgl` refuses otherwise.
+- WebGL build: the active target must already be WebGL; Addressables packs bundles for the active target, so a Windows editor ships Windows bundles (no HUD). `bachata_build_webgl` refuses otherwise.
 - Addressables' first content build pops a modal dialog that freezes CLI builds; `AddressablesSetup.SkipFirstBuildDialog` pre-answers it.
 - Never enable `InputAction`s in a system's `OnCreate`: in players the world is created before the Input System's BeforeSceneLoad reset, which silently drops them (editor unaffected). Enable in `OnStartRunning`.
 - Every WebGL build re-saves the URP assets and `DefaultVolumeProfile` with no real change: revert them before committing.
@@ -80,7 +80,7 @@ Gotchas (all hit in practice):
 - Addressables: the HUD is `UI/Hud` in the `UI` group (LZ4, built with the player). No `WaitForCompletion` (throws on WebGL).
 
 Our editor commands are `[CliCommand]` methods in `Assets/Source/Editor/Setup/`: project settings
-(`lunardeploy_project_setup`) and builds. Change `ProjectSettings/*.asset` through `ProjectSetup`, not by hand.
+(`bachata_project_setup`) and builds. Change `ProjectSettings/*.asset` through `ProjectSetup`, not by hand.
 
 ## Agents (`.claude/agents/`)
 architect (design) · researcher (verify APIs, prior art) · test-everything (tests) ·

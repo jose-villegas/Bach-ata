@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
-using LunarDeploy.Presentation.Hud;
-using LunarDeploy.Presentation.Vibration;
+using BachAta.Presentation.Hud;
+using BachAta.Presentation.Vibration;
 using Shared.Leaderboards;
 using TMPro;
 using Unity.Pipeline.Commands;
@@ -9,7 +9,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace LunarDeploy.Editor.Setup
+namespace BachAta.Editor.Setup
 {
     /// <summary>
     /// Lays out the HUD's menu screens in Hud.prefab: the start menu and the result screen share one
@@ -20,7 +20,7 @@ namespace LunarDeploy.Editor.Setup
     /// of it, with the language list over that (<c>MenuBuilder.Language.cs</c>). Moves the prefab's
     /// own title, board text, button, hint and volume rows into place rather than making new ones, so
     /// <see cref="HudView"/> keeps its references, and finds what an earlier run built, so it can run
-    /// again after a change: <c>unity command lunardeploy_build_menu</c>.
+    /// again after a change: <c>unity command bachata_build_menu</c>.
     /// </summary>
     internal static partial class MenuBuilder
     {
@@ -29,9 +29,9 @@ namespace LunarDeploy.Editor.Setup
         private const string CogPath = "Assets/Art/UI/Cog.png";
         private const string GlowPath = "Assets/Art/UI/UIGlow.mat";
         private const string DitherPath = "Assets/Art/UI/UIDither.mat";
-        private const string DitherShader = "LunarDeploy/UIDither";
+        private const string DitherShader = "BachAta/UIDither";
         private const string RimPath = "Assets/Art/UI/UINeonRim.mat";
-        private const string RimShader = "LunarDeploy/UINeonRim";
+        private const string RimShader = "BachAta/UINeonRim";
         private const string FlagsFolder = "Assets/Art/UI/Flags";
         private const string SettingsPath = "Assets/Settings/LeaderboardSettings.asset";
         private const float TabHeight = 48f;
@@ -55,7 +55,7 @@ namespace LunarDeploy.Editor.Setup
         private static readonly Color DimColor = new(0.008f, 0.012f, 0.03f, 0.85f);
         private static readonly Color HeadingColor = new(0.45f, 0.9f, 1f, 1f);
 
-        [CliCommand("lunardeploy_build_menu", "Lay out the HUD's start menu, result screen and options pop-up in Hud.prefab.")]
+        [CliCommand("bachata_build_menu", "Lay out the HUD's start menu, result screen and options pop-up in Hud.prefab.")]
         public static object BuildCommand()
         {
             Build();

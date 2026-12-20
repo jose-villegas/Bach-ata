@@ -1,7 +1,7 @@
 using Unity.Entities;
 using Unity.Mathematics;
 
-namespace LunarDeploy.Enemies
+namespace BachAta.Enemies
 {
     public enum SpawnerPhase : byte
     {

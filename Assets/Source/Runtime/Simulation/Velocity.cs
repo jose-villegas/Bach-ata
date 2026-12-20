@@ -1,7 +1,7 @@
 using Unity.Entities;
 using Unity.Mathematics;
 
-namespace LunarDeploy.Simulation
+namespace BachAta.Simulation
 {
     public struct Velocity : IComponentData
     {

@@ -1,12 +1,12 @@
-using LunarDeploy.Combat;
-using LunarDeploy.Simulation;
+using BachAta.Combat;
+using BachAta.Simulation;
 using NUnit.Framework;
 using Unity.Core;
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Transforms;
 
-namespace LunarDeploy.Tests.Simulation
+namespace BachAta.Tests.Simulation
 {
     internal class GameplaySystemGroupTests
     {
@@ -78,16 +78,16 @@ namespace LunarDeploy.Tests.Simulation
         [Test]
         public void Update_NotPlaying_FreezesTheGrid()
         {
-            group.AddSystemToUpdateList(world.CreateSystem<LunarDeploy.Effects.GridSystem>());
-            var grid = entityManager.CreateEntity(typeof(LunarDeploy.Effects.Grid));
-            entityManager.SetComponentData(grid, new LunarDeploy.Effects.Grid { Columns = 2, Rows = 2, Spacing = 1f, ScrollSpeed = 1f });
-            entityManager.AddBuffer<LunarDeploy.Effects.GridDisplacement>(grid).Resize(4, Unity.Collections.NativeArrayOptions.ClearMemory);
-            entityManager.AddBuffer<LunarDeploy.Effects.GridVelocity>(grid).Resize(4, Unity.Collections.NativeArrayOptions.ClearMemory);
+            group.AddSystemToUpdateList(world.CreateSystem<BachAta.Effects.GridSystem>());
+            var grid = entityManager.CreateEntity(typeof(BachAta.Effects.Grid));
+            entityManager.SetComponentData(grid, new BachAta.Effects.Grid { Columns = 2, Rows = 2, Spacing = 1f, ScrollSpeed = 1f });
+            entityManager.AddBuffer<BachAta.Effects.GridDisplacement>(grid).Resize(4, Unity.Collections.NativeArrayOptions.ClearMemory);
+            entityManager.AddBuffer<BachAta.Effects.GridVelocity>(grid).Resize(4, Unity.Collections.NativeArrayOptions.ClearMemory);
             entityManager.SetComponentData(gameState, new GameState { Phase = GamePhase.GameOver });
 
             Step();
 
-            Assert.That(entityManager.GetComponentData<LunarDeploy.Effects.Grid>(grid).Scroll, Is.EqualTo(0f));
+            Assert.That(entityManager.GetComponentData<BachAta.Effects.Grid>(grid).Scroll, Is.EqualTo(0f));
         }
 
         private void Step()

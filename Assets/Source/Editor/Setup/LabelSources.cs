@@ -1,12 +1,12 @@
 using System;
-using LunarDeploy.Presentation.Localization;
+using BachAta.Presentation.Localization;
 using Shared.Localization;
 using TMPro;
 using Unity.Pipeline.Commands;
 using UnityEditor;
 using UnityEngine;
 
-namespace LunarDeploy.Editor.Setup
+namespace BachAta.Editor.Setup
 {
     /// <summary>
     /// Puts a <see cref="LocalizedText"/> on every label of the HUD and the loading screen, saying where its text
@@ -15,7 +15,7 @@ namespace LunarDeploy.Editor.Setup
     /// except the result's detail and the scoreboard's list, which their layouts grow a line at a time, and the
     /// pop-ups, which scale as they pop. A label that shrinks stays on one line (the result's title alone breaks
     /// between words first), and one filling a framed button keeps clear of the frame's border and glow.
-    /// <see cref="MenuBuilder"/> tags the HUD as it saves it; <c>unity command lunardeploy_tag_labels</c> tags both.
+    /// <see cref="MenuBuilder"/> tags the HUD as it saves it; <c>unity command bachata_tag_labels</c> tags both.
     /// A label added to either prefab goes in the lists here: a test fails on one without a source.
     /// </summary>
     internal static class LabelSources
@@ -60,7 +60,7 @@ namespace LunarDeploy.Editor.Setup
             new("Status", LabelSource.Code),
         };
 
-        [CliCommand("lunardeploy_tag_labels", "Say where each label's text comes from in Hud.prefab and LoadingScreen.prefab.")]
+        [CliCommand("bachata_tag_labels", "Say where each label's text comes from in Hud.prefab and LoadingScreen.prefab.")]
         public static object TagCommand()
         {
             TagPrefab(MenuBuilder.HudPath, Hud);

@@ -2,7 +2,7 @@
 // Pass 0 paints outline lines (rgb = colour, a = strength: 1 for a kill, more for a longer-lived
 // scar), replacing what's there, so a new death restarts the dissolve. Pass 1 fades the map: a Blit
 // that lowers alpha by _Decay.
-Shader "LunarDeploy/GridScarPaint"
+Shader "BachAta/GridScarPaint"
 {
     Properties
     {

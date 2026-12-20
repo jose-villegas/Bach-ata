@@ -1,11 +1,11 @@
 using System.Collections.Generic;
-using LunarDeploy.Presentation.Hud;
-using LunarDeploy.Tests.Localization;
-using LunarDeploy.Presentation.Scores;
-using LunarDeploy.Simulation;
+using BachAta.Presentation.Hud;
+using BachAta.Tests.Localization;
+using BachAta.Presentation.Scores;
+using BachAta.Simulation;
 using NUnit.Framework;
 
-namespace LunarDeploy.Tests.Presentation
+namespace BachAta.Tests.Presentation
 {
     internal class HudModelTests
     {

@@ -1,8 +1,8 @@
-using LunarDeploy.Simulation;
+using BachAta.Simulation;
 using Unity.Burst;
 using Unity.Entities;
 
-namespace LunarDeploy.Combat
+namespace BachAta.Combat
 {
     /// <summary>
     /// The step's single destroy point: every entity marked <see cref="Dead"/> is destroyed in one

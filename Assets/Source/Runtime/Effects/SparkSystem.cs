@@ -3,7 +3,7 @@ using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Transforms;
 
-namespace LunarDeploy.Effects
+namespace BachAta.Effects
 {
     /// <summary>
     /// Moves, slows and shrinks sparks, and destroys them when their life runs out. Runs every

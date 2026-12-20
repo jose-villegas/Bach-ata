@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using Shared.Localization;
 
-namespace LunarDeploy.Presentation.Hud
+namespace BachAta.Presentation.Hud
 {
     /// <summary>The options pop-up's language row and its list, as <see cref="LanguageMenu"/> sees them.</summary>
     internal interface ILanguageMenuView

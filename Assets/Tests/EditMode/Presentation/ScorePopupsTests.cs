@@ -1,7 +1,7 @@
-using LunarDeploy.Presentation.Hud;
+using BachAta.Presentation.Hud;
 using NUnit.Framework;
 
-namespace LunarDeploy.Tests.Presentation
+namespace BachAta.Tests.Presentation
 {
     internal class ScorePopupsTests
     {

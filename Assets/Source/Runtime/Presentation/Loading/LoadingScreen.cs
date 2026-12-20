@@ -1,9 +1,9 @@
-using LunarDeploy.Presentation.Localization;
+using BachAta.Presentation.Localization;
 using Shared.Localization;
 using TMPro;
 using UnityEngine;
 
-namespace LunarDeploy.Presentation.Loading
+namespace BachAta.Presentation.Loading
 {
     /// <summary>
     /// uGUI loading overlay, present in the scene from the first frame (it is not loaded itself). Its lines are

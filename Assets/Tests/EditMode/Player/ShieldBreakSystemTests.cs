@@ -1,12 +1,12 @@
-using LunarDeploy.Effects;
-using LunarDeploy.Player;
-using LunarDeploy.Simulation;
+using BachAta.Effects;
+using BachAta.Player;
+using BachAta.Simulation;
 using NUnit.Framework;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
 
-namespace LunarDeploy.Tests.Player
+namespace BachAta.Tests.Player
 {
     internal class ShieldBreakSystemTests
     {

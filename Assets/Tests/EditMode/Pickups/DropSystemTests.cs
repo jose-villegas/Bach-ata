@@ -1,13 +1,13 @@
-using LunarDeploy.Combat;
-using LunarDeploy.Pickups;
-using LunarDeploy.Rules;
-using LunarDeploy.Simulation;
+using BachAta.Combat;
+using BachAta.Pickups;
+using BachAta.Rules;
+using BachAta.Simulation;
 using NUnit.Framework;
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Transforms;
 
-namespace LunarDeploy.Tests.Pickups
+namespace BachAta.Tests.Pickups
 {
     internal class DropSystemTests
     {
@@ -190,7 +190,7 @@ namespace LunarDeploy.Tests.Pickups
                 state.SetSingleton(new GameState { Lives = 1, MaxLives = 3 });
             }
 
-            var player = entityManager.CreateEntity(typeof(LunarDeploy.Player.PlayerTag), typeof(Health));
+            var player = entityManager.CreateEntity(typeof(BachAta.Player.PlayerTag), typeof(Health));
             entityManager.SetComponentData(player, new Health { Value = 0, Max = 3 });
 
             // 0.77 alone misses often across 20 kills; boosted by 30% it is certain.

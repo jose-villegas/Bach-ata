@@ -1,11 +1,11 @@
-using LunarDeploy.Effects;
-using LunarDeploy.Player;
-using LunarDeploy.Simulation;
+using BachAta.Effects;
+using BachAta.Player;
+using BachAta.Simulation;
 using Unity.Burst;
 using Unity.Entities;
 using Unity.Transforms;
 
-namespace LunarDeploy.Rules
+namespace BachAta.Rules
 {
     /// <summary>
     /// "Continue" after a victory: the run keeps its score, lives, weapon and rounds, but the level

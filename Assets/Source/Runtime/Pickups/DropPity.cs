@@ -1,8 +1,8 @@
-using LunarDeploy.Rules;
-using LunarDeploy.Simulation;
+using BachAta.Rules;
+using BachAta.Simulation;
 using Unity.Mathematics;
 
-namespace LunarDeploy.Pickups
+namespace BachAta.Pickups
 {
     /// <summary>
     /// Self-balancing drops: a struggling player's drop chances rise, up to a capped boost. Health

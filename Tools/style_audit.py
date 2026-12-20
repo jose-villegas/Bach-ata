@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Lunar Deploy code-style audit: the CLAUDE.md rules the compiler and editor don't enforce.
+Bach-ata code-style audit: the CLAUDE.md rules the compiler and editor don't enforce.
 
     python Tools/style_audit.py              # all of Assets/Source
     python Tools/style_audit.py --file Foo   # files whose path contains "Foo"
@@ -58,9 +58,9 @@ def read_lines(path: Path) -> list[str]:
 
 
 def expected_namespace(path: Path) -> str:
-    """Runtime/X -> LunarDeploy.X, Editor/X -> LunarDeploy.Editor.X."""
+    """Runtime/X -> BachAta.X, Editor/X -> BachAta.Editor.X."""
     rel = path.relative_to(SOURCE_ROOT).parent
-    return ".".join(["LunarDeploy"] + [p for p in rel.parts if p not in (".", "", "Runtime")])
+    return ".".join(["BachAta"] + [p for p in rel.parts if p not in (".", "", "Runtime")])
 
 
 def check_namespace(path: Path, lines: list[str], result: AuditResult):
@@ -618,7 +618,7 @@ def run_audit(file_filter: str | None = None) -> AuditResult:
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Lunar Deploy code-style audit")
+    parser = argparse.ArgumentParser(description="Bach-ata code-style audit")
     parser.add_argument("--file", type=str, default=None, help="Audit only files whose path contains this")
     args = parser.parse_args()
 

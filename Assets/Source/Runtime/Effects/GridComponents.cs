@@ -2,7 +2,7 @@ using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
 
-namespace LunarDeploy.Effects
+namespace BachAta.Effects
 {
     /// <summary>
     /// The background spring-mass grid (Geometry Wars style). Points sit at

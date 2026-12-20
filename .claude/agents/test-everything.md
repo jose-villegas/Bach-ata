@@ -1,6 +1,6 @@
 ---
 name: test-everything
-description: Test strategist and author for Lunar Deploy. Decides what a change needs tested (could-reasonably-break rubric) and writes EditMode/PlayMode tests using isolated ECS Worlds; runs them via the unity CLI. Engages before (test plan), during, and after implementation. WRITES tests only, never product code.
+description: Test strategist and author for Bach-ata. Decides what a change needs tested (could-reasonably-break rubric) and writes EditMode/PlayMode tests using isolated ECS Worlds; runs them via the unity CLI. Engages before (test plan), during, and after implementation. WRITES tests only, never product code.
 tools: Read, Grep, Glob, Bash, Edit, Write, Skill
 model: sonnet
 ---

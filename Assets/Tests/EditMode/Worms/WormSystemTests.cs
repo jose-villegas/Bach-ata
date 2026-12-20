@@ -1,10 +1,10 @@
-using LunarDeploy.Combat;
-using LunarDeploy.Effects;
-using LunarDeploy.Pickups;
-using LunarDeploy.Player;
-using LunarDeploy.Rules;
-using LunarDeploy.Simulation;
-using LunarDeploy.Worms;
+using BachAta.Combat;
+using BachAta.Effects;
+using BachAta.Pickups;
+using BachAta.Player;
+using BachAta.Rules;
+using BachAta.Simulation;
+using BachAta.Worms;
 using NUnit.Framework;
 using Unity.Collections;
 using Unity.Core;
@@ -12,7 +12,7 @@ using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Transforms;
 
-namespace LunarDeploy.Tests.Worms
+namespace BachAta.Tests.Worms
 {
     internal class WormSystemTests
     {

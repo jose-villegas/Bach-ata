@@ -4,7 +4,7 @@ using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
 
-namespace LunarDeploy.Weapons
+namespace BachAta.Weapons
 {
     /// <summary>The player's gun: the fields are level 0; each power pickup moves one step down <c>upgrades</c>.</summary>
     public class WeaponAuthoring : MonoBehaviour

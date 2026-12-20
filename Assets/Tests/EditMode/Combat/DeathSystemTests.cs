@@ -1,8 +1,8 @@
-using LunarDeploy.Combat;
+using BachAta.Combat;
 using NUnit.Framework;
 using Unity.Entities;
 
-namespace LunarDeploy.Tests.Combat
+namespace BachAta.Tests.Combat
 {
     internal class DeathSystemTests
     {

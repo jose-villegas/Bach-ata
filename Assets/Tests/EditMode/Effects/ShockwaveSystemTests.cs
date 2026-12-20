@@ -1,13 +1,13 @@
-using LunarDeploy.Combat;
-using LunarDeploy.Effects;
-using LunarDeploy.Enemies;
+using BachAta.Combat;
+using BachAta.Effects;
+using BachAta.Enemies;
 using NUnit.Framework;
 using Unity.Core;
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Transforms;
 
-namespace LunarDeploy.Tests.Effects
+namespace BachAta.Tests.Effects
 {
     internal class ShockwaveSystemTests
     {
@@ -105,13 +105,13 @@ namespace LunarDeploy.Tests.Effects
         [Test]
         public void Update_ClearedEnemies_AreCountedForTheirSound_NotScored()
         {
-            var game = entityManager.CreateEntity(typeof(LunarDeploy.Simulation.GameState));
+            var game = entityManager.CreateEntity(typeof(BachAta.Simulation.GameState));
             Enemy(new float2(0.5f, 0f));
             entityManager.SetComponentData(effects, Shockwave.At(float2.zero));
 
             Tick();
 
-            var state = entityManager.GetComponentData<LunarDeploy.Simulation.GameState>(game);
+            var state = entityManager.GetComponentData<BachAta.Simulation.GameState>(game);
             Assert.That(state.WaveKills, Is.EqualTo(1));
             Assert.That(state.Kills, Is.EqualTo(0));
             Assert.That(state.Score, Is.EqualTo(0));
@@ -153,7 +153,7 @@ namespace LunarDeploy.Tests.Effects
         public void Update_TheRingCrossesAPickup_StampsItOnce_AndLeavesItCollectible()
         {
             var blob = Outline();
-            var pickup = entityManager.CreateEntity(typeof(LunarDeploy.Pickups.Pickup), typeof(Dead), typeof(LocalTransform));
+            var pickup = entityManager.CreateEntity(typeof(BachAta.Pickups.Pickup), typeof(Dead), typeof(LocalTransform));
             entityManager.SetComponentEnabled<Dead>(pickup, false);
             entityManager.SetComponentData(pickup, LocalTransform.FromPosition(new float3(1.5f, 0f, 0f)));
             entityManager.AddComponentData(pickup, new DeathScar { Shape = blob });
@@ -176,7 +176,7 @@ namespace LunarDeploy.Tests.Effects
         public void Update_APickupAlreadyTakenThisStep_IsNotStampedAgain()
         {
             var blob = Outline();
-            var pickup = entityManager.CreateEntity(typeof(LunarDeploy.Pickups.Pickup), typeof(Dead), typeof(LocalTransform));
+            var pickup = entityManager.CreateEntity(typeof(BachAta.Pickups.Pickup), typeof(Dead), typeof(LocalTransform));
             entityManager.SetComponentEnabled<Dead>(pickup, true);
             entityManager.SetComponentData(pickup, LocalTransform.FromPosition(new float3(0.5f, 0f, 0f)));
             entityManager.AddComponentData(pickup, new DeathScar { Shape = blob });

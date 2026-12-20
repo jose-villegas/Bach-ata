@@ -5,11 +5,11 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
-namespace LunarDeploy.Editor.Setup
+namespace BachAta.Editor.Setup
 {
     /// <summary>
     /// Idempotent project configuration, kept in code instead of hand-edited ProjectSettings YAML
-    /// so it is reviewable and reproducible: <c>unity run --command lunardeploy_project_setup</c>
+    /// so it is reviewable and reproducible: <c>unity run --command bachata_project_setup</c>
     /// </summary>
     internal static class ProjectSetup
     {
@@ -17,9 +17,9 @@ namespace LunarDeploy.Editor.Setup
         private const string PipelineAssetPath = "Assets/Settings/Rendering/UniversalRP.asset";
 
         // The title the window, the web page and the Pages repo show.
-        internal const string PublicName = "Lunar Deploy";
-        private const string PackageName = "LunarDeploy";
-        internal const string AndroidId = "com.DefaultCompany.LunarDeploy";
+        internal const string PublicName = "Bach-ata";
+        private const string PackageName = "BachAta";
+        internal const string AndroidId = "com.DefaultCompany.BachAta";
 
         private const int PortraitWidth = 540;
         private const int PortraitHeight = 960;
@@ -28,7 +28,7 @@ namespace LunarDeploy.Editor.Setup
         // PlayerSettings.activeInputHandler: 0 = Input Manager, 1 = Input System, 2 = both.
         private const int InputSystemOnly = 1;
 
-        [CliCommand("lunardeploy_project_setup",
+        [CliCommand("bachata_project_setup",
             "Apply project settings: Input System only, URP on Forward, 9:16 portrait window and web template, Gzip web build, portrait 64-bit Android. Idempotent. Not undoable via Ctrl+Z.")]
         public static object RunCommand()
         {
@@ -42,7 +42,7 @@ namespace LunarDeploy.Editor.Setup
             };
         }
 
-        [MenuItem("Tools/Lunar Deploy/Run Project Setup")]
+        [MenuItem("Tools/Bach-ata/Run Project Setup")]
         internal static void Run()
         {
             ConfigureInput();

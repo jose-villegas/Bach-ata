@@ -1,6 +1,6 @@
 using Unity.Entities;
 
-namespace LunarDeploy.Weapons
+namespace BachAta.Weapons
 {
     /// <summary>The player's gun: a fan of <see cref="Count"/> bullets straight up while Fire is held.</summary>
     public struct Weapon : IComponentData

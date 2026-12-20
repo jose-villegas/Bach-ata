@@ -1,15 +1,15 @@
-using LunarDeploy.Combat;
-using LunarDeploy.Player;
-using LunarDeploy.Rules;
-using LunarDeploy.Simulation;
-using LunarDeploy.Weapons;
+using BachAta.Combat;
+using BachAta.Player;
+using BachAta.Rules;
+using BachAta.Simulation;
+using BachAta.Weapons;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Transforms;
 
-namespace LunarDeploy.Pickups
+namespace BachAta.Pickups
 {
     /// <summary>
     /// Rolls each killed enemy's <see cref="Drop"/> before <see cref="DeathSystem"/> destroys it.

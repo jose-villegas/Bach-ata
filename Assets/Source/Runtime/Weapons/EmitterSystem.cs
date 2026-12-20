@@ -1,6 +1,6 @@
-using LunarDeploy.Combat;
-using LunarDeploy.Player;
-using LunarDeploy.Simulation;
+using BachAta.Combat;
+using BachAta.Player;
+using BachAta.Simulation;
 using Unity.Burst;
 using Unity.Burst.Intrinsics;
 using Unity.Collections;
@@ -9,7 +9,7 @@ using Unity.Jobs;
 using Unity.Mathematics;
 using Unity.Transforms;
 
-namespace LunarDeploy.Weapons
+namespace BachAta.Weapons
 {
     [BurstCompile]
     [UpdateInGroup(typeof(GameplaySystemGroup))]

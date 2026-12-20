@@ -1,8 +1,8 @@
 {
-    "name": "LunarDeploy.Editor",
-    "rootNamespace": "LunarDeploy.Editor",
+    "name": "BachAta.Editor",
+    "rootNamespace": "BachAta.Editor",
     "references": [
-        "LunarDeploy.Runtime",
+        "BachAta.Runtime",
         "Unity.Addressables",
         "Unity.Addressables.Editor",
         "Unity.Pipeline",

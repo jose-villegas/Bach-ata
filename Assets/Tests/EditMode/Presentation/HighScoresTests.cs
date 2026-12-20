@@ -1,10 +1,10 @@
 using System.Linq;
-using LunarDeploy.Presentation.Scores;
+using BachAta.Presentation.Scores;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-namespace LunarDeploy.Tests.Presentation
+namespace BachAta.Tests.Presentation
 {
     internal class HighScoresTests
     {

@@ -1,11 +1,11 @@
-using LunarDeploy.Player;
-using LunarDeploy.Simulation;
+using BachAta.Player;
+using BachAta.Simulation;
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Transforms;
 using UnityEngine.InputSystem;
 
-namespace LunarDeploy.Input
+namespace BachAta.Input
 {
     /// <summary>
     /// The only system that touches devices. Managed (<see cref="SystemBase"/>) because

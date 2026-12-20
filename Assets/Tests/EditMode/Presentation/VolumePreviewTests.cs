@@ -1,7 +1,7 @@
-using LunarDeploy.Presentation.Audio;
+using BachAta.Presentation.Audio;
 using NUnit.Framework;
 
-namespace LunarDeploy.Tests.Presentation
+namespace BachAta.Tests.Presentation
 {
     /// <summary>The timing of the sounds a volume slider makes while it moves.</summary>
     internal class VolumePreviewTests

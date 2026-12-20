@@ -1,9 +1,9 @@
 using System;
-using LunarDeploy.Simulation;
+using BachAta.Simulation;
 using Unity.Entities;
 using Unity.Mathematics;
 
-namespace LunarDeploy.Rules
+namespace BachAta.Rules
 {
     public enum WinConditionKind : byte
     {

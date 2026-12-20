@@ -1,8 +1,8 @@
-using LunarDeploy.Effects;
+using BachAta.Effects;
 using Unity.Entities;
 using UnityEngine;
 
-namespace LunarDeploy.Player
+namespace BachAta.Player
 {
     /// <summary>On the player: the shield that shield pickups fill (<see cref="Shield"/>), its look and its scar.</summary>
     public class ShieldAuthoring : MonoBehaviour

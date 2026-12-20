@@ -1,7 +1,7 @@
 using Unity.Collections;
 using Unity.Mathematics;
 
-namespace LunarDeploy.Worms
+namespace BachAta.Worms
 {
     /// <summary>
     /// The worm's shapes and motions as plain functions. Its path starts as an Archimedean spiral

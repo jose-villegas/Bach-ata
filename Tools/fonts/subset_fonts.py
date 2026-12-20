@@ -27,10 +27,10 @@ HUD_FONT = os.path.join(ROOT, 'Assets', 'Art', 'Fonts', 'LunarDisplay.ttf')
 # id (a table's @fonts names it), source, subset, and the family the subset is renamed to, as the OFL asks of a
 # changed font.
 FONTS = [
-    ('mplus-code', 'MPLUS1Code-Regular-JIS.ttf', 'MPLUS1Code-Subset.ttf', 'M PLUS 1 Code Lunar Deploy'),
-    ('noto-sc', 'NotoSansSC-Regular-GB2312.ttf', 'NotoSansSC-Subset.ttf', 'Noto Sans SC Lunar Deploy'),
-    ('noto-tc', 'NotoSansTC-Regular-Big5.ttf', 'NotoSansTC-Subset.ttf', 'Noto Sans TC Lunar Deploy'),
-    ('orbit', 'Orbit-Regular.ttf', 'Orbit-Subset.ttf', 'Orbit Lunar Deploy'),
+    ('mplus-code', 'MPLUS1Code-Regular-JIS.ttf', 'MPLUS1Code-Subset.ttf', 'M PLUS 1 Code Bach-ata'),
+    ('noto-sc', 'NotoSansSC-Regular-GB2312.ttf', 'NotoSansSC-Subset.ttf', 'Noto Sans SC Bach-ata'),
+    ('noto-tc', 'NotoSansTC-Regular-Big5.ttf', 'NotoSansTC-Subset.ttf', 'Noto Sans TC Bach-ata'),
+    ('orbit', 'Orbit-Regular.ttf', 'Orbit-Subset.ttf', 'Orbit Bach-ata'),
 ]
 
 

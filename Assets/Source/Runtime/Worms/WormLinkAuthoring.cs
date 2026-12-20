@@ -1,8 +1,8 @@
-using LunarDeploy.Combat;
+using BachAta.Combat;
 using Unity.Entities;
 using UnityEngine;
 
-namespace LunarDeploy.Worms
+namespace BachAta.Worms
 {
     /// <summary>
     /// A worm link prefab: an enemy the player's bullets hit and that hurts on contact, but with no

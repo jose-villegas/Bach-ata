@@ -1,8 +1,8 @@
-using LunarDeploy.Simulation;
+using BachAta.Simulation;
 using Unity.Entities;
 using UnityEngine;
 
-namespace LunarDeploy.Rules
+namespace BachAta.Rules
 {
     /// <summary>Bakes a <see cref="LevelRules"/> asset into the GameState, WinRules and win-condition singletons.</summary>
     public class LevelRulesAuthoring : MonoBehaviour

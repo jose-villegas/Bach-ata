@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace LunarDeploy.Benchmark.Classic
+namespace BachAta.Benchmark.Classic
 {
     /// <summary>
     /// A standard GameObject pool for one bullet type: reuse deactivated bullets, instantiate only

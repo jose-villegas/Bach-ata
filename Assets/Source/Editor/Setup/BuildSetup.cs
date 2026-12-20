@@ -6,34 +6,34 @@ using Unity.Pipeline.Commands;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
 
-namespace LunarDeploy.Editor.Setup
+namespace BachAta.Editor.Setup
 {
     /// <summary>
     /// Player builds from code. Switch the active target first, then run detached (builds take
-    /// minutes): <c>unity command lunardeploy_build_webgl --detach</c>, then <c>unity job wait &lt;id&gt;</c>.
+    /// minutes): <c>unity command bachata_build_webgl --detach</c>, then <c>unity job wait &lt;id&gt;</c>.
     /// Addressables content is built with the player (see <see cref="AddressablesSetup"/>).
     /// </summary>
     internal static class BuildSetup
     {
         internal const string WebGLOutput = "Builds/WebGL";
         internal const string WindowsOutput = "Builds/Windows/" + ProjectSetup.PublicName + ".exe";
-        internal const string AndroidOutput = "Builds/Android/LunarDeploy.apk";
+        internal const string AndroidOutput = "Builds/Android/" + ProjectSetup.PublicName + ".apk";
 
-        [CliCommand("lunardeploy_build_webgl",
+        [CliCommand("bachata_build_webgl",
             "Apply project settings, then build the WebGL (wasm32) release player into Builds/WebGL. Takes minutes; run with --detach.")]
         public static object BuildWebGLCommand()
         {
             return Build(BuildTarget.WebGL, WebGLOutput, BuildOptions.None);
         }
 
-        [CliCommand("lunardeploy_build_windows",
+        [CliCommand("bachata_build_windows",
             "Build the Windows x64 player into Builds/Windows, for Tools/benchmark-windows.sh. Takes minutes; run with --detach.")]
         public static object BuildWindowsCommand()
         {
             return Build(BuildTarget.StandaloneWindows64, WindowsOutput, BuildOptions.None);
         }
 
-        [CliCommand("lunardeploy_build_android",
+        [CliCommand("bachata_build_android",
             "Build the Android (ARM64, debug-signed) release APK into Builds/Android. Takes minutes; run with --detach.")]
         public static object BuildAndroidCommand()
         {

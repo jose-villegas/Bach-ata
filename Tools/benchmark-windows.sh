@@ -3,7 +3,7 @@
 # the Windows player runs the benchmark twice and the two tables are merged into one.
 #
 #   unity command switch_build_target --target StandaloneWindows64 --confirm true
-#   unity command lunardeploy_build_windows --detach     # release build; then: unity job wait <id>
+#   unity command bachata_build_windows --detach     # release build; then: unity job wait <id>
 #   Tools/benchmark-windows.sh             # run both, then merge
 #   Tools/benchmark-windows.sh --merge     # only re-merge the last run's logs
 #
@@ -11,7 +11,7 @@
 set -uo pipefail
 
 ROOT="$(git rev-parse --show-toplevel)"
-EXE="$ROOT/Builds/Windows/Lunar Deploy.exe"
+EXE="$ROOT/Builds/Windows/Bach-ata.exe"
 LOGS="$ROOT/Logs/benchmark"
 [ -f "$EXE" ] || { echo "No Windows build at $EXE" >&2; exit 1; }
 mkdir -p "$LOGS"

@@ -147,7 +147,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b3afb1aa0486e4544bf1f1b10f859cfc, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: LunarDeploy.Runtime::LunarDeploy.Worms.WormSpawnerAuthoring
+  m_EditorClassIdentifier: BachAta.Runtime::BachAta.Worms.WormSpawnerAuthoring
   loopPrefab: {fileID: 3218968286620309967, guid: 884ef4b0e8ef4ea4ea379b9564fbed3f, type: 3}
   barPrefab: {fileID: 4491295243438767478, guid: 560f25ea8081f84459db6fc1942071b9, type: 3}
   waveDuration: 30
@@ -229,7 +229,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 73c3c99a4164cf24ea5f83ce394664eb, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: LunarDeploy.Runtime::LunarDeploy.Simulation.PlayfieldAuthoring
+  m_EditorClassIdentifier: BachAta.Runtime::BachAta.Simulation.PlayfieldAuthoring
   halfExtents: {x: 4.5, y: 8}
 --- !u!4 &1286941257
 Transform:
@@ -275,7 +275,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c38873a0b7851e046bee842bfd8b1169, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: LunarDeploy.Runtime::LunarDeploy.Enemies.EnemySpawnerAuthoring
+  m_EditorClassIdentifier: BachAta.Runtime::BachAta.Enemies.EnemySpawnerAuthoring
   enemyPrefabs:
   - {fileID: 1121484849679533629, guid: afd638a1b717f6a47b8406b602f79a1d, type: 3}
   - {fileID: 1121484849679533629, guid: afd638a1b717f6a47b8406b602f79a1d, type: 3}
@@ -306,7 +306,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d06f0ca2ebfb83d48adb48af50dcfc42, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: LunarDeploy.Runtime::LunarDeploy.Rules.LevelRulesAuthoring
+  m_EditorClassIdentifier: BachAta.Runtime::BachAta.Rules.LevelRulesAuthoring
   rules: {fileID: 11400000, guid: 083b76c17ed504146aa5796655f8828d, type: 2}
 --- !u!4 &1360103097
 Transform:
@@ -351,7 +351,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 32902223463f89f45b5ca2f5c83431a0, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: LunarDeploy.Runtime::LunarDeploy.Effects.GridAuthoring
+  m_EditorClassIdentifier: BachAta.Runtime::BachAta.Effects.GridAuthoring
   material: {fileID: 2100000, guid: a4d060a66bf810741a38eca5c1c6484f, type: 2}
   halfExtents: {x: 5.5, y: 9}
   spacing: 0.5
@@ -420,7 +420,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ffd544451a3ed654f810778e8e643a84, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: LunarDeploy.Runtime::LunarDeploy.Weapons.WeaponAuthoring
+  m_EditorClassIdentifier: BachAta.Runtime::BachAta.Weapons.WeaponAuthoring
   bulletPrefab: {fileID: 2651856291015613882, guid: 5f3a8d496a28ebf41bd5e3384e01dd41, type: 3}
   fireInterval: 0.08
   bulletSpeed: 16
@@ -451,7 +451,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 4d3cc379847272240b8d1409e00c20cc, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: LunarDeploy.Runtime::LunarDeploy.Player.PlayerAuthoring
+  m_EditorClassIdentifier: BachAta.Runtime::BachAta.Player.PlayerAuthoring
   speed: 9
   focusSpeed: 3.5
   boundsMargin: 0.5
@@ -472,7 +472,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f678a01fd5bd6d0449d835357da6900f, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: LunarDeploy.Runtime::LunarDeploy.Combat.HealthAuthoring
+  m_EditorClassIdentifier: BachAta.Runtime::BachAta.Combat.HealthAuthoring
   health: 3
   hitboxRadius: 0.12
 --- !u!114 &1958950733
@@ -486,7 +486,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 643cd63e8ff2b8e4e9026206220f1c79, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: LunarDeploy.Runtime::LunarDeploy.Rendering.SpriteAuthoring
+  m_EditorClassIdentifier: BachAta.Runtime::BachAta.Rendering.SpriteAuthoring
   material: {fileID: 2100000, guid: b330c877088e626429942ef8f8774f6d, type: 2}
 --- !u!4 &1958950734
 Transform:
@@ -514,7 +514,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 41bdd4039db38a6418bcd45ec0ce3f82, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: LunarDeploy.Runtime::LunarDeploy.Effects.ExplosionAuthoring
+  m_EditorClassIdentifier: BachAta.Runtime::BachAta.Effects.ExplosionAuthoring
   sparkPrefab: {fileID: 7292260661215173583, guid: c3a3d60dddc494a4eaf5da646134ed23, type: 3}
   sparkCount: 48
   sparkSpeed: 9
@@ -553,7 +553,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 45a402b7b6eb414da5f5beedd8b7ee7c, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: LunarDeploy.Runtime::LunarDeploy.Player.ShieldAuthoring
+  m_EditorClassIdentifier: BachAta.Runtime::BachAta.Player.ShieldAuthoring
   pointsPerLevel: 10
   levels: 4
   radius: 0.65

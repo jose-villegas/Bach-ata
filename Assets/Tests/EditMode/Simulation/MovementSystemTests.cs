@@ -1,12 +1,12 @@
-using LunarDeploy.Combat;
-using LunarDeploy.Simulation;
+using BachAta.Combat;
+using BachAta.Simulation;
 using NUnit.Framework;
 using Unity.Core;
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Transforms;
 
-namespace LunarDeploy.Tests.Simulation
+namespace BachAta.Tests.Simulation
 {
     internal class MovementSystemTests
     {

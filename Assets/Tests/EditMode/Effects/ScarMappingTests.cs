@@ -1,9 +1,9 @@
-using LunarDeploy.Effects;
+using BachAta.Effects;
 using NUnit.Framework;
 using Unity.Collections;
 using Unity.Mathematics;
 
-namespace LunarDeploy.Tests.Effects
+namespace BachAta.Tests.Effects
 {
     internal class ScarMappingTests
     {

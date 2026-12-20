@@ -10,14 +10,14 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.TextCore.LowLevel;
 
-namespace LunarDeploy.Editor.Setup
+namespace BachAta.Editor.Setup
 {
     /// <summary>
     /// Bakes the HUD font's static atlas (<c>Orbitron SDF</c>) from Lunar Display (<c>Tools/fonts/lunar_display.py</c>):
     /// ASCII, every character the string tables write, each language's name and the characters its culture writes
     /// numbers and dates with. The atlas is the smallest of 1024x1024, 2048x1024 and 2048x2048 that holds them, in one
     /// texture. Characters the font lacks (kana, Han, Hangul) are left to the script fonts and listed. Run it after a
-    /// table changes: <c>unity command lunardeploy_bake_hud_font</c>.
+    /// table changes: <c>unity command bachata_bake_hud_font</c>.
     /// </summary>
     internal static class HudFontBaker
     {
@@ -27,7 +27,7 @@ namespace LunarDeploy.Editor.Setup
 
         private static readonly Vector2Int[] AtlasSizes = { new(1024, 1024), new(2048, 1024), new(2048, 2048) };
 
-        [CliCommand("lunardeploy_bake_hud_font", "Bake the HUD font's atlas with every character the string tables write.")]
+        [CliCommand("bachata_bake_hud_font", "Bake the HUD font's atlas with every character the string tables write.")]
         public static object BakeCommand()
         {
             var settings = AssetDatabase.LoadAssetAtPath<LocalizationSettings>(SettingsPath);

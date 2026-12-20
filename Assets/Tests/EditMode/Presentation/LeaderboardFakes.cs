@@ -2,10 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using LunarDeploy.Presentation.Hud;
+using BachAta.Presentation.Hud;
 using Shared.Leaderboards;
 
-namespace LunarDeploy.Tests.Presentation
+namespace BachAta.Tests.Presentation
 {
     /// <summary>A leaderboard service whose answers the test gives, now or later.</summary>
     internal sealed class FakeLeaderboardService : ILeaderboardService

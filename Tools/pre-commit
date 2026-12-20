@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Lunar Deploy pre-commit hook: style audit (incl. cognitive complexity) on staged .cs,
+# Bach-ata pre-commit hook: style audit (incl. cognitive complexity) on staged .cs,
 # the auditor's self-tests when it changes, Mermaid validation on staged .md.
 # Install once:  git config core.hooksPath Tools   (keeps the hooks tracked in-repo)
 #

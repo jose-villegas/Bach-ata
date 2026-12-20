@@ -1,7 +1,7 @@
 using Unity.Collections;
 using Unity.Mathematics;
 
-namespace LunarDeploy.Effects
+namespace BachAta.Effects
 {
     /// <summary>
     /// Maps a world position into the grid's mesh space (the UVs <see cref="GridRenderSystem"/> gives

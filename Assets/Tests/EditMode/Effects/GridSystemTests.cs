@@ -1,15 +1,15 @@
-using LunarDeploy.Combat;
-using LunarDeploy.Effects;
-using LunarDeploy.Player;
-using LunarDeploy.Simulation;
-using LunarDeploy.Weapons;
+using BachAta.Combat;
+using BachAta.Effects;
+using BachAta.Player;
+using BachAta.Simulation;
+using BachAta.Weapons;
 using NUnit.Framework;
 using Unity.Core;
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Transforms;
 
-namespace LunarDeploy.Tests.Effects
+namespace BachAta.Tests.Effects
 {
     internal class GridSystemTests
     {

@@ -1,6 +1,6 @@
 ---
 name: optimizer
-description: Performance reviewer for Lunar Deploy, a bullet hell on ECS/Jobs/Burst. Hunts main-thread sync points, structural-change churn, non-Burst hot paths, managed allocations, poor parallelism and draw-batch breaks in a diff. READ-ONLY; returns prioritized findings.
+description: Performance reviewer for Bach-ata, a bullet hell on ECS/Jobs/Burst. Hunts main-thread sync points, structural-change churn, non-Burst hot paths, managed allocations, poor parallelism and draw-batch breaks in a diff. READ-ONLY; returns prioritized findings.
 tools: Read, Grep, Glob, Bash, Skill
 model: opus
 ---

@@ -4,7 +4,7 @@ using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
 
-namespace LunarDeploy.Effects
+namespace BachAta.Effects
 {
     /// <summary>The outline a sprite leaves on the grid, baked to a <see cref="DeathScar"/>. No segments = no scar.</summary>
     [Serializable]

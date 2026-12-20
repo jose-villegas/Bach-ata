@@ -2,7 +2,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 
-namespace LunarDeploy.Tests.Effects
+namespace BachAta.Tests.Effects
 {
     /// <summary>
     /// A spark is drawn additively at its colour times its alpha, every visible pixel at full strength. In the

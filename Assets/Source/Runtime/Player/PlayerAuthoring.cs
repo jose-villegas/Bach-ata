@@ -1,11 +1,11 @@
-using LunarDeploy.Combat;
-using LunarDeploy.Rendering;
-using LunarDeploy.Weapons;
+using BachAta.Combat;
+using BachAta.Rendering;
+using BachAta.Weapons;
 using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
 
-namespace LunarDeploy.Player
+namespace BachAta.Player
 {
     [RequireComponent(typeof(HealthAuthoring))]
     public class PlayerAuthoring : MonoBehaviour

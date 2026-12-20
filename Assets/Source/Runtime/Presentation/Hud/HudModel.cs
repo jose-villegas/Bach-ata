@@ -2,12 +2,12 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
-using LunarDeploy.Presentation.Localization;
-using LunarDeploy.Presentation.Scores;
-using LunarDeploy.Simulation;
+using BachAta.Presentation.Localization;
+using BachAta.Presentation.Scores;
+using BachAta.Simulation;
 using Shared.Localization;
 
-namespace LunarDeploy.Presentation.Hud
+namespace BachAta.Presentation.Hud
 {
     /// <summary>What the HUD shows, copied out of the simulation once per frame.</summary>
     public readonly struct HudSnapshot

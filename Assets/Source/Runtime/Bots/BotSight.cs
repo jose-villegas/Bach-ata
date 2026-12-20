@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using Unity.Mathematics;
 
-namespace LunarDeploy.Bots
+namespace BachAta.Bots
 {
     /// <summary>
     /// What a bot has seen, frame by frame: the threats near the ship. It acts on the field as it

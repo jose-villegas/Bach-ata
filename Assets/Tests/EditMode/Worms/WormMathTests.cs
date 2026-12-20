@@ -1,10 +1,10 @@
-using LunarDeploy.Effects;
-using LunarDeploy.Worms;
+using BachAta.Effects;
+using BachAta.Worms;
 using NUnit.Framework;
 using Unity.Collections;
 using Unity.Mathematics;
 
-namespace LunarDeploy.Tests.Worms
+namespace BachAta.Tests.Worms
 {
     internal class WormMathTests
     {

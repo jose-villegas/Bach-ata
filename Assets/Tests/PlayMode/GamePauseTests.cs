@@ -1,11 +1,11 @@
 using System.Collections;
-using LunarDeploy.Simulation;
+using BachAta.Simulation;
 using NUnit.Framework;
 using TMPro;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-namespace LunarDeploy.Tests.PlayMode
+namespace BachAta.Tests.PlayMode
 {
     /// <summary>
     /// The cog during a round, end to end: it pauses (the round's clock stops), RESUME plays on, and

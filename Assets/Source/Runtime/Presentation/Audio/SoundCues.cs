@@ -1,17 +1,17 @@
 using System;
 using System.Collections.Generic;
-using LunarDeploy.Combat;
-using LunarDeploy.Effects;
-using LunarDeploy.Player;
-using LunarDeploy.Simulation;
-using LunarDeploy.Weapons;
+using BachAta.Combat;
+using BachAta.Effects;
+using BachAta.Player;
+using BachAta.Simulation;
+using BachAta.Weapons;
 using Unity.Entities;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
 using UnityEngine.InputSystem;
-using PlayerInput = LunarDeploy.Input.PlayerInput;
+using PlayerInput = BachAta.Input.PlayerInput;
 
-namespace LunarDeploy.Presentation.Audio
+namespace BachAta.Presentation.Audio
 {
     /// <summary>
     /// Plays the game's sounds from what the simulation already exposes: the score-popup ring

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 
-namespace LunarDeploy.Bots
+namespace BachAta.Bots
 {
     /// <summary>
     /// A bot's runs, one JSON line each in <c>bots/&lt;tag&gt;.jsonl</c> under the app's persistent data

@@ -1,6 +1,6 @@
 using Unity.Mathematics;
 
-namespace LunarDeploy.Showcase
+namespace BachAta.Showcase
 {
     /// <summary>
     /// The showcase autopilot's steering: seek a goal, pushed off by every threat's predicted path.

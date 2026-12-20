@@ -3,7 +3,7 @@
 // with every ripple after it was drawn. Pixels are kept or dropped against a Bayer pattern tiled in
 // the same mesh space (_CellsPerSquare a side, like the sparks), with the map's strength as the
 // coverage, so a scar dissolves cell by cell. Added on top, so it glows through Bloom. WebGL 2 safe.
-Shader "LunarDeploy/GridScarSurface"
+Shader "BachAta/GridScarSurface"
 {
     Properties
     {

@@ -1,8 +1,8 @@
-using LunarDeploy.Presentation;
+using BachAta.Presentation;
 using NUnit.Framework;
 using UnityEngine;
 
-namespace LunarDeploy.Tests.Presentation
+namespace BachAta.Tests.Presentation
 {
     internal class GlowCaptureTests
     {

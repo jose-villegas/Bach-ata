@@ -1,6 +1,6 @@
 using Unity.Mathematics;
 
-namespace LunarDeploy.Player
+namespace BachAta.Player
 {
     /// <summary>The shield's arithmetic: a pickup's gain, a hit's cost and a contact's toll. Pure, so it is unit-tested without a World.</summary>
     internal static class ShieldMath

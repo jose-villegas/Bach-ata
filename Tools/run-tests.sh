@@ -38,11 +38,11 @@ sys.exit(1 if failed else 0)
 
 case "$MODE" in
     editmode)
-        unity command run_tests --mode editor --filter LunarDeploy --filter_type assembly --timeout 600 "${ARGS[@]}" | summarize
+        unity command run_tests --mode editor --filter BachAta --filter_type assembly --timeout 600 "${ARGS[@]}" | summarize
         exit $?
         ;;
     playmode)
-        unity command run_tests --mode playmode --filter LunarDeploy.Tests.PlayMode --async_tests true --timeout 600 "${ARGS[@]}" >/dev/null || exit 2
+        unity command run_tests --mode playmode --filter BachAta.Tests.PlayMode --async_tests true --timeout 600 "${ARGS[@]}" >/dev/null || exit 2
         for _ in $(seq 1 120); do
             sleep 3
             status=$(unity command test_status "${ARGS[@]}" 2>/dev/null) || continue   # drops during the domain reload

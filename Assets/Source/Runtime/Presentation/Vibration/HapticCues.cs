@@ -1,8 +1,8 @@
-using LunarDeploy.Presentation.Audio;
+using BachAta.Presentation.Audio;
 using Shared.Haptics;
 using UnityEngine;
 
-namespace LunarDeploy.Presentation.Vibration
+namespace BachAta.Presentation.Vibration
 {
     /// <summary>
     /// The game's haptics: a pulse for each cue the sounds play (<see cref="SoundCues.Cued"/>) that a player should

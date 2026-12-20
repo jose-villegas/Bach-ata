@@ -1,5 +1,5 @@
 using System.Collections;
-using LunarDeploy.Presentation.Hud;
+using BachAta.Presentation.Hud;
 using NUnit.Framework;
 using Shared.Localization;
 using TMPro;
@@ -8,7 +8,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
 
-namespace LunarDeploy.Tests.PlayMode
+namespace BachAta.Tests.PlayMode
 {
     /// <summary>
     /// OPTIONS' language row, end to end on the start menu: the row's button opens the list with every language, a

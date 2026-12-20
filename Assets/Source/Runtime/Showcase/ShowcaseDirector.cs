@@ -1,20 +1,20 @@
 using System.Collections.Generic;
 using System.IO;
-using LunarDeploy.Combat;
-using LunarDeploy.Enemies;
-using LunarDeploy.Input;
-using LunarDeploy.Pickups;
-using LunarDeploy.Player;
-using LunarDeploy.Rules;
-using LunarDeploy.Simulation;
-using LunarDeploy.Weapons;
+using BachAta.Combat;
+using BachAta.Enemies;
+using BachAta.Input;
+using BachAta.Pickups;
+using BachAta.Player;
+using BachAta.Rules;
+using BachAta.Simulation;
+using BachAta.Weapons;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Transforms;
 using UnityEngine;
 
-namespace LunarDeploy.Showcase
+namespace BachAta.Showcase
 {
     /// <summary>
     /// Films the trailer's "money shots" in one take. A player launched with

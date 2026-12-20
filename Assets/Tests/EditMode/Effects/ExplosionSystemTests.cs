@@ -1,6 +1,6 @@
-using LunarDeploy.Combat;
-using LunarDeploy.Effects;
-using LunarDeploy.Simulation;
+using BachAta.Combat;
+using BachAta.Effects;
+using BachAta.Simulation;
 using NUnit.Framework;
 using Unity.Collections;
 using Unity.Core;
@@ -8,7 +8,7 @@ using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Transforms;
 
-namespace LunarDeploy.Tests.Effects
+namespace BachAta.Tests.Effects
 {
     internal class ExplosionSystemTests
     {

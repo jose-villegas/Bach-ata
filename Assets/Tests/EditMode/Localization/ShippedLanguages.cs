@@ -1,7 +1,7 @@
 using Shared.Localization;
 using UnityEditor;
 
-namespace LunarDeploy.Tests.Localization
+namespace BachAta.Tests.Localization
 {
     /// <summary>The shipped localization settings, and a localizer over their tables, reading English.</summary>
     internal static class ShippedLanguages

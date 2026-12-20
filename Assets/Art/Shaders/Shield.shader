@@ -9,7 +9,7 @@
 // _AlarmColor at _Alarm, and _LowColor at _Bare, where only the outline is left; at each step it
 // also fades, an ordered dither keeping fewer of its pixels (_WarnKeep, _AlarmKeep, _LowKeep). Drawn by ShieldRenderSystem on one quad
 // around the ship, which sets _Level, _Left and _HitAge. WebGL 2 safe.
-Shader "LunarDeploy/Shield"
+Shader "BachAta/Shield"
 {
     Properties
     {

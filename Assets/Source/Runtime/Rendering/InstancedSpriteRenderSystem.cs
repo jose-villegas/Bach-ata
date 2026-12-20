@@ -4,7 +4,7 @@ using Unity.Transforms;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace LunarDeploy.Rendering
+namespace BachAta.Rendering
 {
     /// <summary>
     /// Draws every <see cref="RenderSprite"/> entity with <see cref="Graphics.RenderMeshInstanced"/>,

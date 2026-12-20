@@ -45,7 +45,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 643cd63e8ff2b8e4e9026206220f1c79, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: LunarDeploy.Runtime::LunarDeploy.Rendering.SpriteAuthoring
+  m_EditorClassIdentifier: BachAta.Runtime::BachAta.Rendering.SpriteAuthoring
   material: {fileID: 2100000, guid: 0ae41b2efc0185749884c3b30d9d4842, type: 2}
 --- !u!114 &2000426829811795520
 MonoBehaviour:
@@ -58,7 +58,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 41bdd4039db38a6418bcd45ec0ce3f82, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: LunarDeploy.Runtime::LunarDeploy.Effects.ExplosionAuthoring
+  m_EditorClassIdentifier: BachAta.Runtime::BachAta.Effects.ExplosionAuthoring
   sparkPrefab: {fileID: 4275215072640254653, guid: 48ba104ac3f152f4abcd4963d9ba2c47, type: 3}
   sparkCount: 10
   sparkSpeed: 5
@@ -107,5 +107,5 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 44e43086d1d8dd849bfd14226b5b29dd, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: LunarDeploy.Runtime::LunarDeploy.Worms.WormLinkAuthoring
+  m_EditorClassIdentifier: BachAta.Runtime::BachAta.Worms.WormLinkAuthoring
   contactDamage: 1

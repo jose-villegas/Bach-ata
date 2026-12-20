@@ -2,7 +2,7 @@
 using System.Runtime.InteropServices;
 #endif
 
-namespace LunarDeploy.Presentation.Audio
+namespace BachAta.Presentation.Audio
 {
     /// <summary>
     /// The browser's audio lock (WebAudioUnlock.jslib). Everywhere but a WebGL player,

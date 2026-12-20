@@ -1,13 +1,13 @@
 using System.Collections;
-using LunarDeploy.Presentation.Audio;
-using LunarDeploy.Presentation.Hud;
-using LunarDeploy.Presentation.Loading;
-using LunarDeploy.Simulation;
+using BachAta.Presentation.Audio;
+using BachAta.Presentation.Hud;
+using BachAta.Presentation.Loading;
+using BachAta.Simulation;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-namespace LunarDeploy.Tests.PlayMode
+namespace BachAta.Tests.PlayMode
 {
     /// <summary>
     /// End-to-end boot: Game.unity must load the HUD (Addressables) and the gameplay subscene

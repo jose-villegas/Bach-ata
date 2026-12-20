@@ -1,6 +1,6 @@
 using Unity.Entities;
 
-namespace LunarDeploy.Pickups
+namespace BachAta.Pickups
 {
     public enum PickupKind : byte
     {

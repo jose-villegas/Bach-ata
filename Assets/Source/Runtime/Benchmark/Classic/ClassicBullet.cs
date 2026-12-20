@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace LunarDeploy.Benchmark.Classic
+namespace BachAta.Benchmark.Classic
 {
     /// <summary>
     /// The textbook Unity bullet: its own GameObject, SpriteRenderer, kinematic Rigidbody2D and

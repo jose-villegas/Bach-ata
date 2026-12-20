@@ -1,7 +1,7 @@
-using LunarDeploy.Presentation;
+using BachAta.Presentation;
 using NUnit.Framework;
 
-namespace LunarDeploy.Tests.Presentation
+namespace BachAta.Tests.Presentation
 {
     internal class PortraitViewportTests
     {

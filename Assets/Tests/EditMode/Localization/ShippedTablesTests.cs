@@ -4,8 +4,8 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
-using LunarDeploy.Editor.Setup;
-using LunarDeploy.Presentation.Localization;
+using BachAta.Editor.Setup;
+using BachAta.Presentation.Localization;
 using NUnit.Framework;
 using Shared.Localization;
 using TMPro;
@@ -14,7 +14,7 @@ using UnityEngine;
 using UnityEngine.TextCore.LowLevel;
 using UnityEngine.UI;
 
-namespace LunarDeploy.Tests.Localization
+namespace BachAta.Tests.Localization
 {
     /// <summary>
     /// Pins the shipped string tables and the labels that read them: every table in the folder is in the settings,

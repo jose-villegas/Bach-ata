@@ -1,13 +1,13 @@
 using System;
 using System.Collections.Generic;
-using LunarDeploy.Effects;
-using LunarDeploy.Presentation.Localization;
+using BachAta.Effects;
+using BachAta.Presentation.Localization;
 using Shared.Localization;
 using TMPro;
 using Unity.Entities;
 using UnityEngine;
 
-namespace LunarDeploy.Presentation.Hud
+namespace BachAta.Presentation.Hud
 {
     /// <summary>
     /// Floating score labels where enemies die: each pops in with an overshoot, drifts up and fades.

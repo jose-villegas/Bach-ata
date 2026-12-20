@@ -1,8 +1,8 @@
-using LunarDeploy.Weapons;
+using BachAta.Weapons;
 using Unity.Mathematics;
 using UnityEngine;
 
-namespace LunarDeploy.Benchmark.Classic
+namespace BachAta.Benchmark.Classic
 {
     /// <summary>
     /// A gun as a MonoBehaviour: fires <see cref="Count"/> × multiplier bullets every interval in

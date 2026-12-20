@@ -1,10 +1,10 @@
 using System;
 using Shared.Leaderboards;
 
-namespace LunarDeploy.Presentation.Hud
+namespace BachAta.Presentation.Hud
 {
     /// <summary>
-    /// Lunar Deploy's part of the shared leaderboards: which board a build sends to, the stand-in where there is no
+    /// Bach-ata's part of the shared leaderboards: which board a build sends to, the stand-in where there is no
     /// leaderboard with its made-up page, and where unsent scores are kept.
     /// </summary>
     internal static class LeaderboardSetup

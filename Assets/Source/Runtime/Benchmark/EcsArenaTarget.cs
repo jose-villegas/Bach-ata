@@ -1,15 +1,15 @@
 using System.Threading;
-using LunarDeploy.Combat;
-using LunarDeploy.Enemies;
-using LunarDeploy.Player;
-using LunarDeploy.Simulation;
-using LunarDeploy.Weapons;
+using BachAta.Combat;
+using BachAta.Enemies;
+using BachAta.Player;
+using BachAta.Simulation;
+using BachAta.Weapons;
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Transforms;
 using UnityEngine;
 
-namespace LunarDeploy.Benchmark
+namespace BachAta.Benchmark
 {
     /// <summary>
     /// The arena on the real game: the same systems, jobs and renderer as play. Each reset restarts

@@ -1,10 +1,10 @@
-# Lunar Deploy's text in Italian.
+# Bach-ata's text in Italian.
 @code = it
 @name = ITALIANO
 @matches = it
 @plural = one
 
-game.title = LUNAR DEPLOY
+game.title = Bach-ata
 hud.best = RECORD {score:N0}
 hud.round = ROUND {round}
 objective.survive = SOPRAVVIVI {progress}/{target}

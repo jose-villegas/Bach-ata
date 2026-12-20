@@ -1,10 +1,10 @@
-using LunarDeploy.Benchmark;
-using LunarDeploy.Combat;
+using BachAta.Benchmark;
+using BachAta.Combat;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 
-namespace LunarDeploy.Tests.Benchmark
+namespace BachAta.Tests.Benchmark
 {
     internal class BenchmarkArenaTests
     {

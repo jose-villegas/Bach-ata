@@ -1,7 +1,7 @@
-using LunarDeploy.Presentation.Audio;
+using BachAta.Presentation.Audio;
 using NUnit.Framework;
 
-namespace LunarDeploy.Tests.Presentation
+namespace BachAta.Tests.Presentation
 {
     internal class MusicFlowTests
     {

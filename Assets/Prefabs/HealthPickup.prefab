@@ -44,7 +44,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 643cd63e8ff2b8e4e9026206220f1c79, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: LunarDeploy.Runtime::LunarDeploy.Rendering.SpriteAuthoring
+  m_EditorClassIdentifier: BachAta.Runtime::BachAta.Rendering.SpriteAuthoring
   material: {fileID: 2100000, guid: 0fa8aa4ef050e7241b394852a5f49556, type: 2}
 --- !u!114 &4130723285868730564
 MonoBehaviour:
@@ -57,7 +57,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 3a76c38d8690ba542a21dc96c69061bf, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: LunarDeploy.Runtime::LunarDeploy.Pickups.PickupAuthoring
+  m_EditorClassIdentifier: BachAta.Runtime::BachAta.Pickups.PickupAuthoring
   kind: 0
   amount: 1
   lifetime: 3

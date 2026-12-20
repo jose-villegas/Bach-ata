@@ -1,19 +1,19 @@
 using System.Collections.Generic;
 using System.IO;
-using LunarDeploy.Combat;
-using LunarDeploy.Input;
-using LunarDeploy.Pickups;
-using LunarDeploy.Player;
-using LunarDeploy.Simulation;
-using LunarDeploy.Weapons;
-using LunarDeploy.Worms;
+using BachAta.Combat;
+using BachAta.Input;
+using BachAta.Pickups;
+using BachAta.Player;
+using BachAta.Simulation;
+using BachAta.Weapons;
+using BachAta.Worms;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Transforms;
 using UnityEngine;
 
-namespace LunarDeploy.Bots
+namespace BachAta.Bots
 {
     /// <summary>
     /// Plays the game unattended when launched with a bot (<see cref="BotLaunch"/>): each run from

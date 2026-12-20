@@ -44,7 +44,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 643cd63e8ff2b8e4e9026206220f1c79, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: LunarDeploy.Runtime::LunarDeploy.Rendering.SpriteAuthoring
+  m_EditorClassIdentifier: BachAta.Runtime::BachAta.Rendering.SpriteAuthoring
   material: {fileID: 2100000, guid: ecf7ea780fa76064882b6c78e3fb53bf, type: 2}
 --- !u!114 &6453705383729300477
 MonoBehaviour:
@@ -57,7 +57,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 93ce800093b69fb43b93833de7af5b08, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: LunarDeploy.Runtime::LunarDeploy.Combat.BulletAuthoring
+  m_EditorClassIdentifier: BachAta.Runtime::BachAta.Combat.BulletAuthoring
   faction: 1
   damage: 1
   hitboxRadius: 0.09

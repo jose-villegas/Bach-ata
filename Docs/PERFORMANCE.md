@@ -13,4 +13,7 @@ Classic GameObjects against ECS with Burst and jobs: the same bullet workload on
 
 Frame time, release build, vsync off. The classic version (pooled GameObjects, `SpriteRenderer`, Physics2D triggers) breaks down in the physics broadphase. ECS stays around 4 ms at 50,000 objects.
 
-Reproduce: `Tools/benchmark-windows.sh`.
+To reproduce, [build the Windows player](../README.md#build) and run
+`Tools/benchmark-windows.sh` from Git Bash. It runs `Builds/Windows/Bach-ata.exe` twice
+and combines the logs in `Logs/benchmark/`. Use `Tools/benchmark-windows.sh --merge`
+to compare the existing logs again.

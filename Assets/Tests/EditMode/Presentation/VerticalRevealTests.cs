@@ -1,11 +1,11 @@
-using LunarDeploy.Editor.Setup;
-using LunarDeploy.Presentation.Hud;
+using BachAta.Editor.Setup;
+using BachAta.Presentation.Hud;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace LunarDeploy.Tests.Presentation
+namespace BachAta.Tests.Presentation
 {
     /// <summary>
     /// A UI element opens as a CRT screen powers on: a thin line across its whole width, then growing to its full

@@ -2,7 +2,7 @@ using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
 
-namespace LunarDeploy.Enemies
+namespace BachAta.Enemies
 {
     public class EnemySpawnerAuthoring : MonoBehaviour
     {

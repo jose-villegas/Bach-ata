@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Lunar Deploy pre-push hook: tests must be green before anything leaves the machine.
+# Bach-ata pre-push hook: tests must be green before anything leaves the machine.
 # Install once:  git config core.hooksPath Tools
 #
 #   EditMode  always.

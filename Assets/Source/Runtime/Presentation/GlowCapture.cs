@@ -1,8 +1,8 @@
-using LunarDeploy.Effects;
+using BachAta.Effects;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
 
-namespace LunarDeploy.Presentation
+namespace BachAta.Presentation
 {
     /// <summary>
     /// Renders every sprite (not the grid, not the UI) into a small HDR texture with mipmaps and

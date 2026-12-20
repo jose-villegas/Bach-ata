@@ -1,10 +1,10 @@
-using LunarDeploy.Combat;
-using LunarDeploy.Simulation;
+using BachAta.Combat;
+using BachAta.Simulation;
 using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
 
-namespace LunarDeploy.Enemies
+namespace BachAta.Enemies
 {
     /// <summary>
     /// An enemy prefab: flies at <c>speed</c> (straight down from the top, or inward from a flank

@@ -1,14 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
-using LunarDeploy.Presentation.Hud;
-using LunarDeploy.Tests.Localization;
+using BachAta.Presentation.Hud;
+using BachAta.Tests.Localization;
 using NUnit.Framework;
 using Shared.Leaderboards;
 using UnityEngine.TestTools;
-using Board = LunarDeploy.Presentation.Hud.Scoreboard;
+using Board = BachAta.Presentation.Hud.Scoreboard;
 
-namespace LunarDeploy.Tests.Presentation
+namespace BachAta.Tests.Presentation
 {
     internal class ScoreboardTests
     {

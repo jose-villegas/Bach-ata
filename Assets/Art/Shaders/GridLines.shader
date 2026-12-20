@@ -1,7 +1,7 @@
 // Background grid lines: vertex colour (brightness from displacement) times an HDR tint, plus
 // the colour of whatever is drawn near each point (GlowCapture's texture; a blurrier mip is a
 // wider glow). Added on top of what's behind, so it all glows through Bloom. WebGL 2 safe.
-Shader "LunarDeploy/GridLines"
+Shader "BachAta/GridLines"
 {
     Properties
     {

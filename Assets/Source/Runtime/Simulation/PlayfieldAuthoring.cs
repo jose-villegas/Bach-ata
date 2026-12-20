@@ -1,7 +1,7 @@
 using Unity.Entities;
 using UnityEngine;
 
-namespace LunarDeploy.Simulation
+namespace BachAta.Simulation
 {
     public class PlayfieldAuthoring : MonoBehaviour
     {

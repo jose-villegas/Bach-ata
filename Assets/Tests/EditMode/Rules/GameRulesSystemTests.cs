@@ -1,10 +1,10 @@
-using LunarDeploy.Rules;
-using LunarDeploy.Simulation;
+using BachAta.Rules;
+using BachAta.Simulation;
 using NUnit.Framework;
 using Unity.Core;
 using Unity.Entities;
 
-namespace LunarDeploy.Tests.Rules
+namespace BachAta.Tests.Rules
 {
     internal class GameRulesSystemTests
     {

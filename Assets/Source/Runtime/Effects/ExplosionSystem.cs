@@ -1,11 +1,11 @@
-using LunarDeploy.Simulation;
+using BachAta.Simulation;
 using Unity.Burst;
 using Unity.Entities;
 using Unity.Jobs;
 using Unity.Mathematics;
 using Unity.Transforms;
 
-namespace LunarDeploy.Effects
+namespace BachAta.Effects
 {
     /// <summary>
     /// Turns this step's <see cref="ExplosionEvent"/>s into rings of sparks (through the fixed-step

@@ -1,8 +1,8 @@
-using LunarDeploy.Simulation;
+using BachAta.Simulation;
 using Unity.Entities;
 using Unity.Mathematics;
 
-namespace LunarDeploy.Enemies
+namespace BachAta.Enemies
 {
     /// <summary>
     /// Flank waves, baked once on the spawner entity: from round to round a growing share of enemies

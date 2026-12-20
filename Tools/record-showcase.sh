@@ -4,14 +4,14 @@
 # game's own audio.
 #
 #   unity command switch_build_target --target StandaloneWindows64 --confirm true
-#   unity command lunardeploy_build_windows --detach     # then: unity job wait <id>
+#   unity command bachata_build_windows --detach     # then: unity job wait <id>
 #   Tools/record-showcase.sh [output.mp4]            # default Builds/Showcase/showcase.mp4
 #
 # The window is 540x960 (it must fit the screen) and each frame is captured at 2x.
 set -euo pipefail
 
 ROOT="$(git rev-parse --show-toplevel)"
-EXE="$ROOT/Builds/Windows/Lunar Deploy.exe"
+EXE="$ROOT/Builds/Windows/Bach-ata.exe"
 OUT_DIR="$ROOT/Builds/Showcase"
 FRAMES="$OUT_DIR/frames"
 VIDEO="${1:-$OUT_DIR/showcase.mp4}"

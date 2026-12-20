@@ -1,11 +1,11 @@
-# Lunar Deploy's text in Korean. Hangul comes from Orbit; Latin letters and digits stay in Lunar Display.
+# Bach-ata's text in Korean. Hangul comes from Orbit; Latin letters and digits stay in Lunar Display.
 @code = ko
 @name = 한국어
 @matches = ko
 @plural = none
 @fonts = orbit
 
-game.title = LUNAR DEPLOY
+game.title = Bach-ata
 hud.best = 최고 {score:N0}
 hud.round = 라운드 {round}
 objective.survive = 생존 {progress}/{target}

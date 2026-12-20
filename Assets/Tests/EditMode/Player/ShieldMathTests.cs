@@ -1,7 +1,7 @@
-using LunarDeploy.Player;
+using BachAta.Player;
 using NUnit.Framework;
 
-namespace LunarDeploy.Tests.Player
+namespace BachAta.Tests.Player
 {
     internal class ShieldMathTests
     {

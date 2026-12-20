@@ -1,13 +1,13 @@
-using LunarDeploy.Editor.Setup;
-using LunarDeploy.Presentation.Hud;
-using LunarDeploy.Presentation.Localization;
+using BachAta.Editor.Setup;
+using BachAta.Presentation.Hud;
+using BachAta.Presentation.Localization;
 using NUnit.Framework;
 using Shared.Localization;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace LunarDeploy.Tests.Presentation
+namespace BachAta.Tests.Presentation
 {
     /// <summary>
     /// The shipped HUD's LANGUAGE row and list (MenuBuilder): the row under the volumes, the list closed over the

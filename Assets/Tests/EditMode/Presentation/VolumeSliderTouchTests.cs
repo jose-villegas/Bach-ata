@@ -1,10 +1,10 @@
-using LunarDeploy.Editor.Setup;
+using BachAta.Editor.Setup;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 
-namespace LunarDeploy.Tests.Presentation
+namespace BachAta.Tests.Presentation
 {
     /// <summary>
     /// The volume sliders take a finger anywhere on their row, as tall as the card's buttons, not only on the thin

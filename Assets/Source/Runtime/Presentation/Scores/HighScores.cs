@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-namespace LunarDeploy.Presentation.Scores
+namespace BachAta.Presentation.Scores
 {
     /// <summary>
     /// One finished run on the board. Kills, time and date came later: an entry saved before them

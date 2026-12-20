@@ -1,13 +1,13 @@
-using LunarDeploy.Enemies;
-using LunarDeploy.Player;
-using LunarDeploy.Weapons;
+using BachAta.Enemies;
+using BachAta.Player;
+using BachAta.Weapons;
 using NUnit.Framework;
 using Unity.Core;
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Transforms;
 
-namespace LunarDeploy.Tests.Enemies
+namespace BachAta.Tests.Enemies
 {
     internal class EnemyMotionSystemTests
     {

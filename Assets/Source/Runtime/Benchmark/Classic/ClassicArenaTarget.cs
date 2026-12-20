@@ -1,11 +1,11 @@
 using System.Collections.Generic;
 using System.Threading;
-using LunarDeploy.Simulation;
-using LunarDeploy.Weapons;
+using BachAta.Simulation;
+using BachAta.Weapons;
 using Unity.Entities;
 using UnityEngine;
 
-namespace LunarDeploy.Benchmark.Classic
+namespace BachAta.Benchmark.Classic
 {
     /// <summary>
     /// The arena as a typical Unity game would build it: GameObjects, MonoBehaviours, pooling,

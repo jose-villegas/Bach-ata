@@ -7,7 +7,7 @@
 // the line's path. From those a pixel finds how far round the frame it sits, so the capsules follow
 // the line at the same speed and spacing on a small button as on a big panel, and meet themselves
 // seamlessly at the end of a lap.
-Shader "LunarDeploy/UINeonRim"
+Shader "BachAta/UINeonRim"
 {
     Properties
     {

@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>LunarDeploy · Dodge experiment</title>
+<title>Bach-ata · Dodge experiment</title>
 <style>
   * { box-sizing:border-box }
   :root { color-scheme:dark; --cyan:#5de9dc; --pink:#ff819d; --gray:#abbace; --line:#2a394f }
@@ -45,7 +45,7 @@
   }
 </style>
 <main>
-  <header>LUNARDEPLOY / DODGE EXPERIMENT <button id="reset">Reset</button></header>
+  <header>Bach-ata / DODGE EXPERIMENT <button id="reset">Reset</button></header>
   <h1>Can you escape the corner?</h1>
   <p>Four Scouts, twelve shots. Move one Scout in B and see how long you can wait before dodging right.</p>
   <div class="controls">
@@ -87,7 +87,7 @@
     <p>Both plots show game units right and up from the bottom-left movement limit. Time runs from 0 to 400 ms at 60 steps/s. The four Scouts start 2.4 units away at 11.25°, 33.75°, 56.25° and 78.75° above horizontal. Each fires three shots toward the corner at offsets of −10°, 0° and +10°, traveling at 5.5 units/s. The pink disks include the ship’s radius: 0.09 + 0.12 = 0.21 units.</p>
     <p>A allows any direction from the start. Blue is an upper bound: some shaded positions may be unreachable. On a 0.01-unit grid we allow 0.16515 units of movement per tick instead of 0.15 and shrink the exclusion radius to 0.20192 to cover rounding. When even that generous set empties, a hit is unavoidable from this start.</p>
     <p>B tests one path: wait, then hold right at 9 units/s. Its verdict uses the minimum clearance over the entire 400 ms, including between ticks. A negative value means overlap along that path. Other paths may work. The path continues past contact to show the full maneuver.</p>
-    <p>Constructed example using LunarDeploy’s Gameplay.unity, Scout.prefab and ScoutBullet.prefab at 280a06f. Only the shots already fired are modeled. No enemy bodies, extra volleys, pickups or immunity.</p>
+    <p>Constructed example using Bach-ata’s Gameplay.unity, Scout.prefab and ScoutBullet.prefab at 280a06f. Only the shots already fired are modeled. No enemy bodies, extra volleys, pickups or immunity.</p>
   </details>
 </main>
 <script>

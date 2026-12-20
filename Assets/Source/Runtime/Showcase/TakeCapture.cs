@@ -4,7 +4,7 @@ using Unity.Collections;
 using Unity.Mathematics;
 using UnityEngine;
 
-namespace LunarDeploy.Showcase
+namespace BachAta.Showcase
 {
     /// <summary>
     /// A filmed take's frames and sound: each frame as a PNG and the game's own mix as a WAV, in step

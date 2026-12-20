@@ -1,8 +1,8 @@
-using LunarDeploy.Combat;
-using LunarDeploy.Enemies;
-using LunarDeploy.Pickups;
-using LunarDeploy.Player;
-using LunarDeploy.Simulation;
+using BachAta.Combat;
+using BachAta.Enemies;
+using BachAta.Pickups;
+using BachAta.Player;
+using BachAta.Simulation;
 using Unity.Burst;
 using Unity.Burst.Intrinsics;
 using Unity.Collections;
@@ -11,7 +11,7 @@ using Unity.Jobs;
 using Unity.Mathematics;
 using Unity.Transforms;
 
-namespace LunarDeploy.Effects
+namespace BachAta.Effects
 {
     /// <summary>
     /// Grows the <see cref="Shockwave"/> and clears the board with it: every enemy and enemy bullet

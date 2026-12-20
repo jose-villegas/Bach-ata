@@ -1,9 +1,9 @@
-using LunarDeploy.Effects;
+using BachAta.Effects;
 using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
 
-namespace LunarDeploy.Player
+namespace BachAta.Player
 {
     /// <summary>
     /// The player's shield: one pool of <see cref="Points"/>. Each shield pickup adds

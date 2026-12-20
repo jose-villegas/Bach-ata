@@ -1,7 +1,7 @@
-using LunarDeploy.Simulation;
+using BachAta.Simulation;
 using NUnit.Framework;
 
-namespace LunarDeploy.Tests.Simulation
+namespace BachAta.Tests.Simulation
 {
     internal class GamePhaseTests
     {

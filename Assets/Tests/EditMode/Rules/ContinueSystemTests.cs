@@ -1,13 +1,13 @@
-using LunarDeploy.Effects;
-using LunarDeploy.Player;
-using LunarDeploy.Rules;
-using LunarDeploy.Simulation;
+using BachAta.Effects;
+using BachAta.Player;
+using BachAta.Rules;
+using BachAta.Simulation;
 using NUnit.Framework;
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Transforms;
 
-namespace LunarDeploy.Tests.Rules
+namespace BachAta.Tests.Rules
 {
     internal class ContinueSystemTests
     {

@@ -1,10 +1,10 @@
-# Lunar Deploy's text in Turkish. Capitals keep the dotted İ apart from I.
+# Bach-ata's text in Turkish. Capitals keep the dotted İ apart from I.
 @code = tr
 @name = TÜRKÇE
 @matches = tr
 @plural = one
 
-game.title = LUNAR DEPLOY
+game.title = Bach-ata
 hud.best = REKOR {score:N0}
 hud.round = TUR {round}
 objective.survive = HAYATTA KAL {progress}/{target}

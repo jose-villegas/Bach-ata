@@ -1,10 +1,10 @@
-using LunarDeploy.Combat;
-using LunarDeploy.Player;
-using LunarDeploy.Simulation;
+using BachAta.Combat;
+using BachAta.Player;
+using BachAta.Simulation;
 using Unity.Burst;
 using Unity.Entities;
 
-namespace LunarDeploy.Rules
+namespace BachAta.Rules
 {
     /// <summary>Advances the round clock and ends the round in victory once the win conditions are met.</summary>
     [BurstCompile]

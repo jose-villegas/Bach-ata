@@ -44,7 +44,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 643cd63e8ff2b8e4e9026206220f1c79, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: LunarDeploy.Runtime::LunarDeploy.Rendering.SpriteAuthoring
+  m_EditorClassIdentifier: BachAta.Runtime::BachAta.Rendering.SpriteAuthoring
   material: {fileID: 2100000, guid: 70c580f8d6a0cbd498a68c09129dcdd3, type: 2}
 --- !u!114 &9175482766917361711
 MonoBehaviour:
@@ -57,4 +57,4 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2eb6f51d5a0bd324b98ec3fdcd15529f, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: LunarDeploy.Runtime::LunarDeploy.Effects.SparkAuthoring
+  m_EditorClassIdentifier: BachAta.Runtime::BachAta.Effects.SparkAuthoring

@@ -1,7 +1,7 @@
-using LunarDeploy.Presentation.Audio;
+using BachAta.Presentation.Audio;
 using Shared.IntroVideo;
 
-namespace LunarDeploy.Presentation.Loading
+namespace BachAta.Presentation.Loading
 {
     /// <summary>
     /// The studio's logo, the one Balloon Party opens with, played once as the app opens over the loading screen while

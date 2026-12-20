@@ -1,4 +1,4 @@
-namespace LunarDeploy.Bots
+namespace BachAta.Bots
 {
     /// <summary>
     /// How well a bot plays: how late it sees things, how far, how far ahead it plans, how wide a

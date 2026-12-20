@@ -1,9 +1,9 @@
-using LunarDeploy.Combat;
-using LunarDeploy.Weapons;
+using BachAta.Combat;
+using BachAta.Weapons;
 using NUnit.Framework;
 using Unity.Mathematics;
 
-namespace LunarDeploy.Tests.Combat
+namespace BachAta.Tests.Combat
 {
     internal class DodgePathTests
     {

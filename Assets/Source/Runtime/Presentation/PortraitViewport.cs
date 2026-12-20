@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace LunarDeploy.Presentation
+namespace BachAta.Presentation
 {
     /// <summary>
     /// Keeps the camera at a fixed portrait aspect (1942-style 9:16) on any window shape,

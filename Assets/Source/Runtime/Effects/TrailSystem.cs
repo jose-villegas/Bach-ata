@@ -1,12 +1,12 @@
-using LunarDeploy.Player;
-using LunarDeploy.Simulation;
+using BachAta.Player;
+using BachAta.Simulation;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Transforms;
 
-namespace LunarDeploy.Effects
+namespace BachAta.Effects
 {
     /// <summary>
     /// Sheds sparks behind everything with a <see cref="Trail"/>: laid along the step's path and

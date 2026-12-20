@@ -1,9 +1,9 @@
 using System.Collections.Generic;
-using LunarDeploy.Showcase;
+using BachAta.Showcase;
 using NUnit.Framework;
 using Unity.Mathematics;
 
-namespace LunarDeploy.Tests.Showcase
+namespace BachAta.Tests.Showcase
 {
     internal class ShowcaseWavesTests
     {

@@ -2,7 +2,7 @@ using System.Reflection;
 using UnityEditor.AddressableAssets.Settings;
 using UnityEngine;
 
-namespace LunarDeploy.Editor.Setup
+namespace BachAta.Editor.Setup
 {
     /// <summary>
     /// Build-time Addressables fix. The groups themselves (a local "UI" group with the HUD at

@@ -1,6 +1,6 @@
-using LunarDeploy.Player;
-using LunarDeploy.Simulation;
-using LunarDeploy.Weapons;
+using BachAta.Player;
+using BachAta.Simulation;
+using BachAta.Weapons;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Entities;
@@ -8,7 +8,7 @@ using Unity.Jobs;
 using Unity.Mathematics;
 using Unity.Transforms;
 
-namespace LunarDeploy.Enemies
+namespace BachAta.Enemies
 {
     /// <summary>
     /// Gives each enemy shape its own body language (see <see cref="EnemyMotionMode"/>) and a scale

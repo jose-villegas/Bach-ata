@@ -1,10 +1,10 @@
-using LunarDeploy.Pickups;
-using LunarDeploy.Rules;
-using LunarDeploy.Simulation;
+using BachAta.Pickups;
+using BachAta.Rules;
+using BachAta.Simulation;
 using NUnit.Framework;
 using Unity.Mathematics;
 
-namespace LunarDeploy.Tests.Pickups
+namespace BachAta.Tests.Pickups
 {
     internal class DropPityTests
     {
