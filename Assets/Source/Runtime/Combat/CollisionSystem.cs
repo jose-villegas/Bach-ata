@@ -32,10 +32,12 @@ namespace BachAta.Combat
         private const int RamDamage = 1_000_000;
 
         private EntityQuery enemyQuery;
+        private EntityQuery foldQuery;
 
         [BurstCompile]
         public void OnCreate(ref SystemState state)
         {
+            foldQuery = SystemAPI.QueryBuilder().WithAll<LoomFold>().Build();
             enemyQuery = SystemAPI.QueryBuilder()
                 .WithAll<EnemyTag, LocalTransform, CircleCollider>()
                 .WithDisabled<Dead>()
@@ -86,7 +88,8 @@ namespace BachAta.Combat
             SystemAPI.TryGetSingleton<WinRules>(out var rules);
             state.Dependency = new ApplyHitsJob
             {
-                Fold = SystemAPI.TryGetSingletonEntity<LoomFold>(out var fold) ? fold : Entity.Null,
+                // Only entity IDs are needed here. Check the Dead bits after the shots land.
+                Diamonds = foldQuery.ToEntityArray(state.WorldUpdateAllocator),
                 Folds = SystemAPI.GetComponentLookup<LoomFold>(),
                 Snapshot = playerSnapshot,
                 ScoreBonusPerRound = rules.ScoreBonusPerRound,
@@ -352,7 +355,7 @@ namespace BachAta.Combat
         [BurstCompile]
         private struct ApplyHitsJob : IJob
         {
-            public Entity Fold;
+            [ReadOnly] public NativeArray<Entity> Diamonds;
             public ComponentLookup<LoomFold> Folds;
             [ReadOnly] public NativeReference<PlayerSnapshot> Snapshot;
             public NativeQueue<Hit> Hits;
@@ -393,32 +396,42 @@ namespace BachAta.Combat
                     Apply(hit, gameState);
                 }
 
-                // A shot that breaks the core on the crossing tick also saves the player.
-                if (Fold != Entity.Null && !Dead.IsComponentEnabled(Fold))
+                // A shot on the crossing tick releases just that diamond's side before contact.
+                foreach (var diamond in Diamonds)
                 {
-                    CrossFold(gameState);
+                    if (!Dead.IsComponentEnabled(diamond) && CrossFold(Folds[diamond], gameState))
+                    {
+                        SpendPass();
+                        break;
+                    }
                 }
             }
 
-            private void CrossFold(RefRW<GameState> gameState)
+            private void SpendPass()
+            {
+                // One hit per sweep, even if a large shield reaches both diamonds.
+                foreach (var diamond in Diamonds)
+                {
+                    Folds.GetRefRW(diamond).ValueRW.Spent = true;
+                }
+            }
+
+            private bool CrossFold(in LoomFold fold, RefRW<GameState> gameState)
             {
                 var player = Snapshot.Value;
-                var fold = Folds.GetRefRW(Fold);
-                if (!player.InPlay || !fold.ValueRO.Moving || fold.ValueRO.Spent)
+                var position = player.Target.Position;
+                if (player.Shielded && fold.Touches(position, player.ShieldRadius) && SpendShield(1, gameState) > 0)
                 {
-                    return;
+                    return true;
                 }
 
-                var position = player.Target.Position;
-                if (player.Shielded && fold.ValueRO.Touches(position, player.ShieldRadius) && SpendShield(1, gameState) > 0)
+                if (!player.Valid || !fold.Touches(position, player.Target.Radius))
                 {
-                    fold.ValueRW.Spent = true;
+                    return false;
                 }
-                else if (player.Valid && fold.ValueRO.Touches(position, player.Target.Radius))
-                {
-                    DamageTarget(new Hit { Target = Player, Damage = 1, Position = position }, gameState);
-                    fold.ValueRW.Spent = true;
-                }
+
+                DamageTarget(new Hit { Target = Player, Damage = 1, Position = position }, gameState);
+                return true;
             }
 
             private void Apply(Hit hit, RefRW<GameState> gameState)

@@ -172,15 +172,17 @@ namespace BachAta.Tests.Bots
             Assert.That(lapses * 0.02f, Is.InRange(2f, 15f));
         }
 
-        [Test]
-        public void Recall_LoomKeepsItsOpeningAsItTravels()
+        [TestCase(-1f)]
+        [TestCase(1f)]
+        public void Recall_LoomOnlyBlocksItsOwnSideAsItTravels(float side)
         {
             var sight = new BotSight();
-            sight.Look(0f).Add(new BotThreat(new float2(-2f, 2f), new float2(0f, -4f), 0.1f, false, 1f));
+            sight.Look(0f).Add(new BotThreat(new float2(side, 2f), new float2(0f, -4f), 0.1f, false, side));
             var recalled = new List<BotThreat>();
             sight.Recall(0.25f, 0.2f, recalled);
-            Assert.That(recalled[0].DistanceSq(new float2(-2f, 0f), 0.25f), Is.EqualTo(1f));
-            Assert.That(recalled[0].DistanceSq(float2.zero, 0.25f), Is.Zero);
+            Assert.That(recalled[0].DistanceSq(float2.zero, 0.25f), Is.EqualTo(1f));
+            Assert.That(recalled[0].DistanceSq(new float2(3f * side, 0f), 0.25f), Is.Zero);
+            Assert.That(recalled[0].DistanceSq(new float2(-3f * side, 0f), 0.25f), Is.EqualTo(16f));
         }
 
         [Test]

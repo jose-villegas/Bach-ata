@@ -77,7 +77,7 @@ namespace BachAta.Bots
                 var sooner = 1f - 0.5f * time / (steps * PlanStep);
                 foreach (var threat in threats)
                 {
-                    var contact = threat.HalfGap > 0f ? ship.Radius : ship.Radius + threat.Radius;
+                    var contact = threat.ThreadSide != 0f ? ship.Radius : ship.Radius + threat.Radius;
                     var reach = contact + berth;
                     var distanceSq = threat.DistanceSq(position, time);
                     if (distanceSq >= reach * reach)
@@ -192,7 +192,7 @@ namespace BachAta.Bots
             foreach (var threat in threats)
             {
                 var position = threat.Position;
-                if (!threat.IsBullet && threat.HalfGap == 0f && position.y > ship.y + 1f && position.y < lowest && math.abs(position.x) < halfExtents.x)
+                if (!threat.IsBullet && threat.ThreadSide == 0f && position.y > ship.y + 1f && position.y < lowest && math.abs(position.x) < halfExtents.x)
                 {
                     lowest = position.y;
                     under = position.x;

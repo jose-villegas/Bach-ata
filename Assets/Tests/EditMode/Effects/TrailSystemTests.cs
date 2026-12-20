@@ -1,4 +1,6 @@
+using BachAta.Combat;
 using BachAta.Effects;
+using BachAta.Looms;
 using NUnit.Framework;
 using Unity.Collections;
 using Unity.Core;
@@ -75,6 +77,41 @@ namespace BachAta.Tests.Effects
 
             heat = TrailSystem.Warm(1f, 0f, 1f, 0.25f);
             Assert.That(heat, Is.EqualTo(0.5f).Within(1e-5f));
+        }
+
+        [Test]
+        public void Update_LoomShedsAcrossTheDiamondAndThreadUntilItBreaks()
+        {
+            entityManager.AddComponent<Dead>(mover);
+            entityManager.SetComponentEnabled<Dead>(mover, false);
+            entityManager.AddComponentData(mover, new LoomFold
+            {
+                Side = -1f, Width = 4f, Age = 2f,
+                Settings = new LoomSettings { CoreRadius = 0.5f, HalfThickness = 0.075f, Warning = 1f }
+            });
+            Tick();
+            MoveTo(new float2(0f, -0.25f));
+            Tick();
+
+            using var sparks = Sparks();
+            Assert.That(sparks.Length, Is.EqualTo(8));
+            var onDiamond = 0;
+            var outer = 0;
+            foreach (var spark in sparks)
+            {
+                var position = entityManager.GetComponentData<LocalTransform>(spark).Position;
+                Assert.That(position.x, Is.InRange(-3.5f, 0.5f));
+                onDiamond += position.x >= -0.5f ? 1 : 0;
+                outer += position.x < -2.5f ? 1 : 0;
+            }
+
+            Assert.That(onDiamond, Is.EqualTo(2));
+            Assert.That(outer, Is.EqualTo(2));
+            entityManager.SetComponentEnabled<Dead>(mover, true);
+            MoveTo(new float2(0f, -0.5f));
+            Tick();
+            using var after = Sparks();
+            Assert.That(after.Length, Is.EqualTo(sparks.Length));
         }
 
         [Test]

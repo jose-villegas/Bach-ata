@@ -323,8 +323,7 @@ namespace BachAta.Bots
         {
             if (fold.Moving && !fold.Spent)
             {
-                var gap = new float2(fold.Gap, fold.Centre.y);
-                threats.Add(new BotThreat(gap, new float2(0f, -fold.Speed), fold.Settings.HalfThickness, false, fold.Settings.GapWidth * 0.5f));
+                threats.Add(new BotThreat(fold.Centre, new float2(0f, -fold.Speed), fold.Settings.HalfThickness, false, fold.Side));
             }
         }
 

@@ -8,16 +8,17 @@ namespace BachAta.Tests.Combat
 {
     internal class DodgePathTests
     {
-        [TestCase(-2f, 0f, 1f, false)]
-        [TestCase(0f, 0f, 1f, true)]
-        [TestCase(0f, -5f, 1f, false)]
-        [TestCase(0f, 0f, 0.1f, false)]
-        [TestCase(0f, 0f, 0.9f, true)]
+        [TestCase(-3f, 0f, 1f, false)]
+        [TestCase(0f, 0f, 1f, false)]
+        [TestCase(3f, 0f, 1f, true)]
+        [TestCase(2f, -5f, 1f, false)]
+        [TestCase(2f, 0f, 0.1f, false)]
+        [TestCase(2f, 0f, 0.9f, true)]
         public void Fold_CrossingRespectsLaunchTimeAndGap(float x, float speed, float age, bool collision)
         {
             var fold = new LoomFold
             {
-                Centre = new float2(2f, 2f), Age = age, Gap = -2f, Speed = 4f,
+                Centre = new float2(2f, 2f), Age = age, Side = 1f, Speed = 4f,
                 Settings = new LoomSettings { Warning = 1f, Sweep = 3.9f, CoreRadius = 0.58f, GapWidth = 2f, HalfThickness = 0.1f }
             };
             var path = new DodgePath(new float2(x, 0f), new float2(speed, 0f), 0.1f, 0.7f);

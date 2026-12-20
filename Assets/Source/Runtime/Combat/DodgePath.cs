@@ -55,7 +55,7 @@ namespace BachAta.Combat
                 return true;
             }
 
-            // While the ship overlaps the row vertically, both ends of its straight path must fit the gap.
+            // Only the half-line extending outward from this surviving diamond is dangerous.
             var band = radius + fold.Settings.HalfThickness;
             var enter = 0f;
             var exit = duration;
@@ -70,8 +70,8 @@ namespace BachAta.Combat
                 return false;
             }
 
-            var edges = ship.x - fold.Gap + heading.x * new float2(enter, exit);
-            return enter <= exit && math.cmax(math.abs(edges)) + radius >= fold.Settings.GapWidth * 0.5f;
+            var edges = delta.x + heading.x * new float2(enter, exit);
+            return enter <= exit && math.cmax(fold.Side * edges) + radius >= 0f;
         }
 
         private static float ClosestSq(float2 offset, float2 relativeVelocity, float duration)

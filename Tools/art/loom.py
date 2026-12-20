@@ -1,4 +1,4 @@
-"""Draw the Loom's crossed outline as white with a soft alpha halo, like the other neon sprites."""
+"""Draw one Loom diamond in white with a soft alpha halo, like the other neon sprites."""
 from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
@@ -6,7 +6,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 def main():
     scale = 8
-    corners = [(10, 32), (21, 17), (43, 47), (54, 32), (43, 17), (21, 47)]
+    corners = [(10, 32), (32, 10), (54, 32), (32, 54)]
     path = [(x * scale, y * scale) for x, y in corners + corners[:2]]
     mask = Image.new("L", (64 * scale, 64 * scale))
     ImageDraw.Draw(mask).line(path, 255, width=2 * scale, joint="curve")

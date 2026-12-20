@@ -46,7 +46,7 @@ namespace BachAta.Bots
             var age = time - seen.Time;
             foreach (var threat in seen.Threats)
             {
-                into.Add(new BotThreat(threat.Position + threat.Velocity * age, threat.Velocity, threat.Radius, threat.IsBullet, threat.HalfGap));
+                into.Add(new BotThreat(threat.Position + threat.Velocity * age, threat.Velocity, threat.Radius, threat.IsBullet, threat.ThreadSide));
             }
         }
 
@@ -87,24 +87,24 @@ namespace BachAta.Bots
         public readonly float2 Position;
         public readonly float2 Velocity;
 
-        /// <summary>Its hitbox: it touches the ship when their centres are closer than the two radii.</summary>
+        /// <summary>Circle radius, or half the thickness of a Loom thread.</summary>
         public readonly float Radius;
         public readonly bool IsBullet;
-        public readonly float HalfGap;
+        public readonly float ThreadSide;
 
-        public BotThreat(float2 position, float2 velocity, float radius, bool isBullet, float halfGap = 0f)
+        public BotThreat(float2 position, float2 velocity, float radius, bool isBullet, float threadSide = 0f)
         {
             Position = position;
             Velocity = velocity;
             Radius = radius;
             IsBullet = isBullet;
-            HalfGap = halfGap;
+            ThreadSide = threadSide;
         }
 
         public float DistanceSq(float2 ship, float time)
         {
             var offset = ship - (Position + Velocity * time);
-            return HalfGap > 0f ? LoomFold.RowDistanceSq(offset.x, offset.y, HalfGap, Radius) : math.lengthsq(offset);
+            return ThreadSide != 0f ? LoomFold.RowDistanceSq(offset, ThreadSide, Radius) : math.lengthsq(offset);
         }
     }
 }

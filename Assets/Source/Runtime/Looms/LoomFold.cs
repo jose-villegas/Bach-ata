@@ -26,12 +26,13 @@ namespace BachAta.Looms
         internal readonly float Duration => Passes * Interval;
     }
 
-    // The core is the only bullet target. Both ends of the moving row share its lifetime.
+    // Each diamond owns the thread from its outer point to its edge of the field.
     public struct LoomFold : IComponentData
     {
         public LoomSettings Settings;
         public float2 Centre;
-        public float Gap;
+        public float Side;
+        public float Width;
         public float Speed;
         public float Age;
         public bool Spent;
@@ -39,18 +40,26 @@ namespace BachAta.Looms
         public readonly bool Moving => Age >= Settings.Warning;
         public readonly float Charge => math.saturate(Age / Settings.Warning);
 
-        internal static LoomFold Create(in LoomSettings settings, float2 bounds, float playerY, float side, float offset)
+        internal static void SpawnPair(EntityCommandBuffer commands, Entity prefab, in LoomSettings settings,
+            float2 bounds, float playerY, float offset)
         {
             var start = math.clamp(playerY + settings.StartInset, bounds.y - settings.StartInset, bounds.y - settings.CoreRadius);
-            var halfGap = settings.GapWidth * 0.5f;
-            var gap = math.lerp(halfGap, bounds.x - halfGap, offset);
-            return new LoomFold
+            // GapWidth is the clear space between the inner points, even when the opening is off-centre.
+            var halfGap = math.clamp(settings.GapWidth * 0.5f, 0f, math.max(0f, bounds.x - 2f * settings.CoreRadius));
+            var reach = halfGap + settings.CoreRadius;
+            var gap = offset * (bounds.x - reach - settings.CoreRadius);
+            for (var side = -1; side <= 1; side += 2)
             {
-                Settings = settings,
-                Centre = new float2(side * (bounds.x - gap), start),
-                Gap = -side * gap,
-                Speed = (start + bounds.y + settings.CoreRadius) / settings.Sweep,
-            };
+                var fold = new LoomFold
+                {
+                    Settings = settings,
+                    Centre = new float2(gap + side * reach, start),
+                    Side = side,
+                    Width = bounds.x - side * gap - halfGap,
+                    Speed = (start + bounds.y + settings.CoreRadius) / settings.Sweep,
+                };
+                fold.Spawn(commands, prefab);
+            }
         }
 
         internal readonly void Spawn(EntityCommandBuffer commands, Entity prefab)
@@ -58,7 +67,7 @@ namespace BachAta.Looms
             var core = prefab == Entity.Null ? commands.CreateEntity() : commands.Instantiate(prefab);
             commands.AddComponent(core, this);
             commands.AddComponent<EnemyTag>(core);
-            // The thread meets the sprite's outer stitches at x = ±22 on a 64-pixel quad.
+            // The thread meets the diamond's outer point at x = ±22 on a 64-pixel quad.
             var scale = Settings.CoreRadius * (64f / 22f);
             commands.AddComponent(core, LocalTransform.FromPositionRotationScale(new float3(Centre, 0f), quaternion.identity, scale));
             commands.AddComponent(core, new CircleCollider { Radius = Settings.CoreRadius });
@@ -76,15 +85,23 @@ namespace BachAta.Looms
             }
 
             var reach = Settings.CoreRadius + radius;
-            var row = RowDistanceSq(position.x - Gap, position.y - Centre.y, Settings.GapWidth * 0.5f, Settings.HalfThickness);
+            var row = RowDistanceSq(position - Centre, Side, Settings.HalfThickness);
             return math.distancesq(position, Centre) <= reach * reach || row <= radius * radius;
         }
 
-        internal static float RowDistanceSq(float x, float y, float halfGap, float thickness)
+        internal static float RowDistanceSq(float2 offset, float side, float thickness)
         {
-            var insideGap = math.max(0f, halfGap - math.abs(x));
-            var aboveRow = math.max(0f, math.abs(y) - thickness);
-            return insideGap * insideGap + aboveRow * aboveRow;
+            var pastEnd = math.max(0f, -offset.x * side);
+            var aboveRow = math.max(0f, math.abs(offset.y) - thickness);
+            return pastEnd * pastEnd + aboveRow * aboveRow;
+        }
+
+        // Sample the trailing edge from the inner tip, over the diamond and out to the screen edge.
+        internal readonly float2 TrailOffset(float fraction)
+        {
+            var x = fraction * Width - Settings.CoreRadius;
+            var y = x < Settings.CoreRadius ? Settings.CoreRadius - math.abs(x) : Settings.HalfThickness;
+            return new float2(Side * x, y);
         }
 
         internal readonly float Pull(float2 point)
@@ -96,7 +113,7 @@ namespace BachAta.Looms
 
             var distance = point.y - Centre.y;
             var weight = math.saturate(1f - distance * distance / (Settings.PullRadius * Settings.PullRadius));
-            var edge = math.smoothstep(0f, Settings.GapWidth * 0.5f, math.abs(point.x - Gap));
+            var edge = math.smoothstep(-Settings.CoreRadius, 0f, (point.x - Centre.x) * Side);
             return -distance * weight * weight * edge * Settings.PullStrength * Charge;
         }
     }

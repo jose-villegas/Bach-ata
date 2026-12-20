@@ -59,17 +59,23 @@ namespace BachAta.Tests.Effects
             entityManager.SetComponentEnabled<Dead>(fold, false);
             entityManager.SetComponentData(fold, new LoomFold
             {
-                Age = 2f, Gap = 0f,
-                Settings = new LoomSettings { Warning = 1f, PullRadius = 2.2f, PullStrength = 0.83f, GapWidth = 2f }
+                Age = 2f, Side = 1f, Centre = new float2(1.4f, 0f),
+                Settings = new LoomSettings { Warning = 1f, PullRadius = 2.2f, PullStrength = 0.83f, CoreRadius = 0.4f }
             });
+            var other = entityManager.Instantiate(fold);
+            var left = entityManager.GetComponentData<LoomFold>(fold);
+            left.Side = -1f;
+            left.Centre.x *= -1f;
+            entityManager.SetComponentData(other, left);
             // Neighbour springs move the gap briefly before settling to the held shape.
             Tick(240);
             Assert.That(Displacement(8, 6).y, Is.Negative);
             Assert.That(Displacement(8, 4).y, Is.Positive);
             Assert.That(math.abs(Displacement(5, 6).y), Is.LessThan(0.01f));
-            entityManager.DestroyEntity(fold);
+            entityManager.SetComponentEnabled<Dead>(fold, true);
             Tick(240);
             Assert.That(math.abs(Displacement(8, 6).y), Is.LessThan(0.01f));
+            Assert.That(Displacement(2, 6).y, Is.LessThan(-0.2f), "the left diamond still pulls");
         }
 
         [Test]

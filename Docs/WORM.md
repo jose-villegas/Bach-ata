@@ -38,12 +38,12 @@ The Loom gets Scouts and Gunships at 2:1. Turrets stop spawning 4 seconds before
 
 | Phase | What to look for |
 |---|---|
-| Warning · 1.35 s | A dashed pink row pulls the grid tight. The crossed loops are vulnerable straight away. Short vertical bars mark the two-unit gap. |
-| Sweep · 3.9 s | The row turns solid pink and moves down. Fly through the gap or shoot the core to release the entire row. |
-| Recovery · 0.15 s | The grid springs back. The next core appears on the opposite side. |
+| Warning · 1.35 s | Two hollow diamonds pull dashed pink threads toward the edges of the field. The two-unit opening lies between their inner tips. Both diamonds can be shot immediately. |
+| Sweep · 3.9 s | The threads turn solid and sweep down, trailing sparks along their full length. Fly between the diamonds or shoot one to release its side. |
+| Recovery · 0.15 s | The grid springs back. The opening shifts to the opposite side for the next pass. |
 
-Three passes per encounter. A broken core scores 1,000 before round bonuses and ends the danger
-for that pass, even on the tick the fold reaches the ship. The core takes 30 damage to break.
+Three passes per encounter. Each diamond takes 15 damage and scores 500 before round bonuses.
+Breaking one releases its thread even on the crossing tick. The other keeps sweeping.
 Each sweep can cost at most one shield point or one hit. A lost life's shockwave clears the
 fold and skips any pass due while the ring is active. The next pass gets its full warning.
 

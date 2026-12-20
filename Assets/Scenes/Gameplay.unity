@@ -170,13 +170,13 @@ MonoBehaviour:
     Recovery: 0.15
     TurretPauseLead: 4
     GapWidth: 2
-    CoreRadius: 0.58
+    CoreRadius: 0.4
     HalfThickness: 0.075
     StartInset: 3.5
     PullRadius: 2.2
     PullStrength: 0.83
-    Health: 30
-    Score: 1000
+    Health: 15
+    Score: 500
   holeRadius: 2
   depth: -0.99
   twistDegrees: 90

@@ -277,7 +277,7 @@ keeping three pixels in four, then half, then about a third.
 | Kite (Scout) | FacePlayer: turns toward the player | "it's aiming at me" |
 | Pinwheel (Gunship) | Spin | matches its spiral volleys |
 | Square (Turret) | Pulse: scale breathes | a charging turret |
-| Crossed loops (Loom) | Stitches lengthen into a taut row, then sweep down | the two vertical ends mark the gap |
+| Paired diamonds (Loom) | Each pulls a thread toward its edge of the field, then sweeps down | fly between them or shoot one to open its side |
 
 | Choice | Why |
 |---|---|

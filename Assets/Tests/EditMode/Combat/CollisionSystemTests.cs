@@ -36,34 +36,59 @@ namespace BachAta.Tests.Combat
             world.Dispose();
         }
 
-        [Test]
-        public void Update_CoreDestroyedOnCrossingTick_CancelsFoldAndScoresOnce()
+        [TestCase(-1f)]
+        [TestCase(1f)]
+        public void Update_DiamondDestroyedOnCrossingTick_ReleasesOnlyItsSideAndScoresOnce(float side)
         {
-            var player = CreatePlayer(float2.zero, 3, 0f, 0f);
-            var core = CreateFold(2f);
-            CreatePlayerBullet(new float2(2f, 0f), 30);
-            CreatePlayerBullet(new float2(2f, 0f), 30);
+            var player = CreatePlayer(new float2(side * 3f, 0f), 3, 0f, 0f);
+            var core = CreateFold(2f, side);
+            var other = CreateFold(2f, -side);
+            CreatePlayerBullet(new float2(side * 1.4f, 0f), 15);
+            CreatePlayerBullet(new float2(side * 1.4f, 0f), 15);
             Step();
             Assert.That(entityManager.IsComponentEnabled<Dead>(core), Is.True);
+            Assert.That(entityManager.IsComponentEnabled<Dead>(other), Is.False);
+            Assert.That(entityManager.GetComponentData<Health>(other).Value, Is.EqualTo(15));
             Assert.That(entityManager.GetComponentData<Health>(player).Value, Is.EqualTo(3));
-            Assert.That(GetGameState().Score, Is.EqualTo(1000));
+            Assert.That(GetGameState().Score, Is.EqualTo(500));
             Assert.That(GetGameState().Kills, Is.EqualTo(1));
+
+            entityManager.SetComponentData(player, LocalTransform.FromPosition(new float3(-side * 3f, 0f, 0f)));
+            Step();
+            Assert.That(entityManager.GetComponentData<Health>(player).Value, Is.EqualTo(2), "the opposite thread still hits");
         }
 
-        [TestCase(0f, 0.9f, 3)]
-        [TestCase(-2f, 2f, 3)]
-        [TestCase(-1.51f, 2f, 3)]
-        [TestCase(-1.49f, 2f, 2)]
-        [TestCase(2f, 0.9f, 3)]
-        [TestCase(2f, 2f, 2)]
+        [Test]
+        public void Update_BothDiamondsShotDuringWarning_ClearsThePass()
+        {
+            var left = CreateFold(0.5f, -1f);
+            var right = CreateFold(0.5f, 1f);
+            CreatePlayerBullet(new float2(-1.4f, 0f), 15);
+            CreatePlayerBullet(new float2(1.4f, 0f), 15);
+            Step();
+            Assert.That(entityManager.IsComponentEnabled<Dead>(left), Is.True);
+            Assert.That(entityManager.IsComponentEnabled<Dead>(right), Is.True);
+            Assert.That(GetGameState().Score, Is.EqualTo(1000));
+            Assert.That(GetGameState().Kills, Is.EqualTo(2));
+        }
+
+        [TestCase(0f, 2f, 3)]
+        [TestCase(-0.49f, 2f, 3)]
+        [TestCase(-0.51f, 2f, 2)]
+        [TestCase(0.49f, 2f, 3)]
+        [TestCase(0.51f, 2f, 2)]
+        [TestCase(1.4f, 0.9f, 3)]
+        [TestCase(-3f, 0.9f, 3)]
+        [TestCase(3f, 2f, 2)]
         public void Update_FoldOnlyHurtsOnceOutsideGapAfterWarning(float x, float age, int remaining)
         {
             var player = CreatePlayer(new float2(x, 0f), 3, 0f, 0f);
-            var core = CreateFold(age);
+            var core = CreateFold(age, 1f);
+            CreateFold(age, -1f);
             Step();
             Step();
             Assert.That(entityManager.GetComponentData<Health>(player).Value, Is.EqualTo(remaining));
-            Assert.That(entityManager.GetComponentData<Health>(core).Value, Is.EqualTo(30));
+            Assert.That(entityManager.GetComponentData<Health>(core).Value, Is.EqualTo(15));
         }
 
         [Test]
@@ -71,7 +96,8 @@ namespace BachAta.Tests.Combat
         {
             var player = CreatePlayer(float2.zero, 3, 0f, 0f);
             AddShield(player, 5);
-            CreateFold(2f);
+            CreateFold(2f, -1f);
+            CreateFold(2f, 1f);
             Step();
             Step();
             Assert.That(entityManager.GetComponentData<Shield>(player).Points, Is.EqualTo(4));
@@ -501,17 +527,27 @@ namespace BachAta.Tests.Combat
             blob.Dispose();
         }
 
-        private Entity CreateFold(float age)
+        private Entity CreateFold(float age, float side)
         {
             var fold = new LoomFold
             {
-                Age = age, Gap = -2f, Centre = new float2(2f, 0f),
-                Settings = new LoomSettings { Health = 30, Score = 1000, Warning = 1.35f, CoreRadius = 0.58f, GapWidth = 2f, HalfThickness = 0.1f }
+                Age = age, Side = side, Centre = new float2(1.4f * side, 0f),
+                Settings = new LoomSettings { Health = 15, Score = 500, Warning = 1.35f, CoreRadius = 0.4f, GapWidth = 2f, HalfThickness = 0.075f }
             };
             using var commands = new EntityCommandBuffer(Unity.Collections.Allocator.Temp);
             fold.Spawn(commands, default);
             commands.Playback(entityManager);
-            return entityManager.CreateEntityQuery(typeof(LoomFold)).GetSingletonEntity();
+            using var query = entityManager.CreateEntityQuery(typeof(LoomFold));
+            using var diamonds = query.ToEntityArray(Unity.Collections.Allocator.Temp);
+            foreach (var diamond in diamonds)
+            {
+                if (entityManager.GetComponentData<LoomFold>(diamond).Side == side)
+                {
+                    return diamond;
+                }
+            }
+
+            throw new AssertionException("Missing Loom diamond");
         }
 
         private void AddShield(Entity player, int points)

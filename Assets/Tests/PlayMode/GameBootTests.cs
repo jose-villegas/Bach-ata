@@ -1,4 +1,5 @@
 using System.Collections;
+using BachAta.Combat;
 using BachAta.Enemies;
 using BachAta.Looms;
 using BachAta.Presentation.Audio;
@@ -8,6 +9,7 @@ using BachAta.Rendering;
 using BachAta.Simulation;
 using BachAta.Worms;
 using NUnit.Framework;
+using Unity.Collections;
 using Unity.Entities;
 using Unity.Transforms;
 using UnityEngine;
@@ -70,24 +72,56 @@ namespace BachAta.Tests.PlayMode
                 yield return null;
             }
 
-            Assert.That(folds.CalculateEntityCount(), Is.EqualTo(1));
+            Assert.That(folds.CalculateEntityCount(), Is.EqualTo(2));
             Assert.That(holes.IsEmptyIgnoreFilter && turrets.IsEmptyIgnoreFilter, Is.True);
-            Assert.That(folds.GetSingleton<LoomFold>().Moving, Is.False);
-            var core = folds.GetSingletonEntity();
-            var sprite = manager.GetSharedComponent<RenderSprite>(core);
-            Assert.That(sprite.Material.Value.name, Is.EqualTo("Loom"));
-            var start = folds.GetSingleton<LoomFold>().Centre.y;
-            while (manager.Exists(core) && manager.GetComponentData<LocalTransform>(core).Position.y >= start && Time.realtimeSinceStartup < deadline)
+            Entity left;
+            Entity right;
+            using (var pair = folds.ToEntityArray(Allocator.Temp))
+            {
+                var firstIsLeft = manager.GetComponentData<LoomFold>(pair[0]).Side < 0f;
+                left = pair[firstIsLeft ? 0 : 1];
+                right = pair[firstIsLeft ? 1 : 0];
+                foreach (var core in pair)
+                {
+                    Assert.That(manager.GetComponentData<LoomFold>(core).Moving, Is.False);
+                    var sprite = manager.GetSharedComponent<RenderSprite>(core);
+                    Assert.That(sprite.Material.Value.name, Is.EqualTo("Loom"));
+                }
+            }
+
+            var start = manager.GetComponentData<LoomFold>(left).Centre.y;
+            while (manager.Exists(left) && manager.GetComponentData<LocalTransform>(left).Position.y >= start && Time.realtimeSinceStartup < deadline)
             {
                 yield return null;
             }
 
-            Assert.That(manager.Exists(core), Is.True);
-            var fold = folds.GetSingleton<LoomFold>();
+            var fold = manager.GetComponentData<LoomFold>(left);
             Assert.That(fold.Moving, Is.True);
             Assert.That(fold.Centre.y, Is.LessThan(start));
-            Assert.That(manager.GetComponentData<LocalTransform>(core).Position.xy, Is.EqualTo(fold.Centre));
+            Assert.That(manager.GetComponentData<LocalTransform>(left).Position.xy, Is.EqualTo(fold.Centre));
+            Assert.That(manager.GetComponentData<LocalTransform>(right).Position.y, Is.EqualTo(fold.Centre.y));
             Assert.That(turrets.IsEmptyIgnoreFilter, Is.True);
+            Shoot(manager, right, settings.Loom.Health);
+            while (manager.Exists(right) && Time.realtimeSinceStartup < deadline)
+            {
+                yield return null;
+            }
+
+            Assert.That(folds.GetSingletonEntity(), Is.EqualTo(left));
+            Assert.That(folds.GetSingleton<LoomFold>().Spent, Is.False);
+        }
+
+        private static void Shoot(EntityManager manager, Entity target, int damage)
+        {
+            using var commands = new EntityCommandBuffer(Allocator.Temp);
+            var bullet = commands.CreateEntity();
+            commands.AddComponent<PlayerBulletTag>(bullet);
+            commands.AddComponent(bullet, manager.GetComponentData<LocalTransform>(target));
+            commands.AddComponent(bullet, new CircleCollider { Radius = 0.1f });
+            commands.AddComponent(bullet, new ContactDamage { Value = damage });
+            commands.AddComponent<Dead>(bullet);
+            commands.SetComponentEnabled<Dead>(bullet, false);
+            commands.Playback(manager);
         }
     }
 }

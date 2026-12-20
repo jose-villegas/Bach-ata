@@ -85,6 +85,26 @@ namespace BachAta.Tests.Worms
         }
 
         [Test]
+        public void Update_OversizedOpening_KeepsBothDiamondsInsideTheField()
+        {
+            settings.Loom = new LoomSettings
+            {
+                Passes = 1, Warning = 1f, Sweep = 3f, CoreRadius = 0.4f, GapWidth = 12f, Health = 15
+            };
+            entityManager.SetComponentData(spawner, settings);
+            entityManager.SetComponentData(spawner, new WormSpawner { LoomTurn = true, Random = Random.CreateFromIndex(43) });
+            Tick(1);
+            using var folds = entityManager.CreateEntityQuery(typeof(LoomFold));
+            using var pair = folds.ToComponentDataArray<LoomFold>(Allocator.Temp);
+            Assert.That(pair.Length, Is.EqualTo(2));
+            foreach (var fold in pair)
+            {
+                Assert.That(fold.Side * fold.Centre.x + fold.Settings.CoreRadius, Is.EqualTo(4.5f).Within(1e-5f));
+                Assert.That(fold.Width, Is.EqualTo(2f * fold.Settings.CoreRadius).Within(1e-5f));
+            }
+        }
+
+        [Test]
         public void Update_ShockwaveClearsLoomAndSkipsTheNextPassWithoutShorteningTheThird()
         {
             settings.Loom = new LoomSettings
@@ -97,19 +117,29 @@ namespace BachAta.Tests.Worms
             var sweep = world.CreateSystem<LoomSystem>();
             using var folds = entityManager.CreateEntityQuery(typeof(LoomFold));
             Tick(1);
-            var core = folds.GetSingletonEntity();
             entityManager.AddComponentData(effects, Shockwave.At(float2.zero));
             sweep.Update(world.Unmanaged);
-            Assert.That(entityManager.IsComponentEnabled<Dead>(core), Is.True);
-            entityManager.DestroyEntity(core);
+            using var cores = folds.ToEntityArray(Allocator.Temp);
+            Assert.That(cores.Length, Is.EqualTo(2));
+            foreach (var core in cores)
+            {
+                Assert.That(entityManager.IsComponentEnabled<Dead>(core), Is.True);
+            }
+
+            entityManager.DestroyEntity(folds);
             Tick(65);
             Assert.That(entityManager.GetComponentData<WormSpawner>(spawner).LoomPass, Is.EqualTo(2));
             entityManager.SetComponentData(effects, default(Shockwave));
             Tick(50);
             Assert.That(folds.IsEmptyIgnoreFilter, Is.True);
             Tick(6);
-            Assert.That(folds.GetSingleton<LoomFold>().Age, Is.Zero);
-            Assert.That(folds.GetSingleton<LoomFold>().Moving, Is.False);
+            using var next = folds.ToComponentDataArray<LoomFold>(Allocator.Temp);
+            Assert.That(next.Length, Is.EqualTo(2));
+            foreach (var fold in next)
+            {
+                Assert.That(fold.Age, Is.Zero);
+                Assert.That(fold.Moving, Is.False);
+            }
         }
 
         [Test]
@@ -134,11 +164,17 @@ namespace BachAta.Tests.Worms
             for (var pass = 0; pass < 3; pass++)
             {
                 Tick(2);
-                var fold = folds.GetSingleton<LoomFold>();
-                Assert.That(fold.Centre.x * side, Is.Positive);
-                Assert.That(fold.Gap * side, Is.Negative);
+                using var pair = folds.ToComponentDataArray<LoomFold>(Allocator.Temp);
+                Assert.That(pair.Length, Is.EqualTo(2));
+                var left = pair[pair[0].Side < 0 ? 0 : 1];
+                var right = pair[pair[0].Side < 0 ? 1 : 0];
+                Assert.That(left.Side, Is.EqualTo(-1f));
+                Assert.That(right.Side, Is.EqualTo(1f));
+                Assert.That((left.Centre.x + right.Centre.x) * side, Is.Positive);
+                Assert.That(right.Centre.x - left.Centre.x - 2f * settings.Loom.CoreRadius, Is.EqualTo(settings.Loom.GapWidth).Within(1e-5f));
+                Assert.That(left.Width + right.Width + settings.Loom.GapWidth, Is.EqualTo(9f).Within(1e-5f));
                 Assert.That(Holes().Length, Is.Zero);
-                entityManager.DestroyEntity(folds.GetSingletonEntity());
+                entityManager.DestroyEntity(folds);
                 Tick(321);
                 Assert.That(folds.IsEmptyIgnoreFilter, Is.True, "a broken core stays gone until the next pass");
                 side = -side;

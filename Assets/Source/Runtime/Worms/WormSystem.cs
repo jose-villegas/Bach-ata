@@ -246,9 +246,8 @@ namespace BachAta.Worms
 
                 clock.LoomSide = clock.LoomSide == 0f ? 1f : -clock.LoomSide;
                 var playerY = Transforms.HasComponent(Player) ? Transforms[Player].Position.y : 0f;
-                var offset = clock.Random.NextFloat(0.25f, 0.75f);
-                var fold = LoomFold.Create(Settings.Loom, Bounds, playerY, clock.LoomSide, offset);
-                fold.Spawn(Commands, Settings.LoomPrefab);
+                var offset = clock.LoomSide * clock.Random.NextFloat(0.25f, 0.75f);
+                LoomFold.SpawnPair(Commands, Settings.LoomPrefab, Settings.Loom, Bounds, playerY, offset);
             }
 
             private void Step(Entity entity, NativeArray<float2> heads, int index, bool withdraw)

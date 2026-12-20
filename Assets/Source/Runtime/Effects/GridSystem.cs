@@ -35,11 +35,13 @@ namespace BachAta.Effects
         private const int BatchSize = 64;
 
         private EntityQuery holeQuery;
+        private EntityQuery foldQuery;
 
         [BurstCompile]
         public void OnCreate(ref SystemState state)
         {
             holeQuery = SystemAPI.QueryBuilder().WithAll<GridHole>().Build();
+            foldQuery = SystemAPI.QueryBuilder().WithAll<LoomFold>().WithDisabled<Dead>().Build();
             state.RequireForUpdate<Grid>();
         }
 
@@ -129,20 +131,19 @@ namespace BachAta.Effects
             }
 
             // Where each point is held, worked out once: the springs read it five times per point.
-            var hasFold = SystemAPI.TryGetSingletonEntity<LoomFold>(out var fold);
-            var held = CollectionHelper.CreateNativeArray<float2>(holeQuery.IsEmptyIgnoreFilter && !hasFold ? 0 : settings.Count, state.WorldUpdateAllocator);
+            var flat = holeQuery.IsEmptyIgnoreFilter && foldQuery.IsEmptyIgnoreFilter;
+            var held = CollectionHelper.CreateNativeArray<float2>(flat ? 0 : settings.Count, state.WorldUpdateAllocator);
             if (held.Length > 0)
             {
                 var holes = holeQuery.ToComponentDataListAsync<GridHole>(state.WorldUpdateAllocator, shot, out var gathered);
+                var folds = foldQuery.ToComponentDataListAsync<LoomFold>(state.WorldUpdateAllocator, shot, out var pulled);
                 shot = new HoldJob
                 {
                     Grid = settings,
                     Holes = holes,
                     Held = held,
-                    Fold = fold,
-                    Folds = SystemAPI.GetComponentLookup<LoomFold>(true),
-                    Dead = SystemAPI.GetComponentLookup<Dead>(true),
-                }.Schedule(settings.Count, BatchSize, gathered);
+                    Folds = folds,
+                }.Schedule(settings.Count, BatchSize, JobHandle.CombineDependencies(gathered, pulled));
             }
 
             var sprung = new SpringJob
@@ -214,9 +215,7 @@ namespace BachAta.Effects
         [BurstCompile]
         private struct HoldJob : IJobParallelFor
         {
-            public Entity Fold;
-            [ReadOnly] public ComponentLookup<LoomFold> Folds;
-            [ReadOnly] public ComponentLookup<Dead> Dead;
+            [ReadOnly] public NativeList<LoomFold> Folds;
             public Grid Grid;
             [ReadOnly] public NativeList<GridHole> Holes;
             [WriteOnly] public NativeArray<float2> Held;
@@ -225,9 +224,9 @@ namespace BachAta.Effects
             {
                 var point = Grid.Rest(index) - new float2(0f, Grid.Scroll);
                 var held = float2.zero;
-                if (Fold != Entity.Null && !Dead.IsComponentEnabled(Fold))
+                foreach (var fold in Folds)
                 {
-                    held.y = Folds[Fold].Pull(point);
+                    held.y += fold.Pull(point);
                 }
 
                 foreach (var hole in Holes)
