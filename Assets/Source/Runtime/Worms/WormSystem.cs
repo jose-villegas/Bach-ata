@@ -1,5 +1,6 @@
 using BachAta.Combat;
 using BachAta.Effects;
+using BachAta.Enemies;
 using BachAta.Pickups;
 using BachAta.Player;
 using BachAta.Rules;
@@ -48,11 +49,13 @@ namespace BachAta.Worms
         private const float PlaceRetry = 0.25f;
 
         private EntityQuery holeQuery;
+        private EntityQuery gunshipQuery;
 
         [BurstCompile]
         public void OnCreate(ref SystemState state)
         {
             holeQuery = SystemAPI.QueryBuilder().WithAll<WormHole, GridHole, WormTrail>().Build();
+            gunshipQuery = SystemAPI.QueryBuilder().WithAll<GunshipTag>().Build();
             state.RequireForUpdate<WormSettings>();
             state.RequireForUpdate<WormSpawner>();
             state.RequireForUpdate<GameState>();
@@ -75,6 +78,7 @@ namespace BachAta.Worms
             var stepped = new HoleJob
             {
                 Settings = settings,
+                GunshipsPresent = !gunshipQuery.IsEmptyIgnoreFilter,
                 Holes = holes,
                 GridHoles = SystemAPI.GetComponentLookup<GridHole>(),
                 Worms = SystemAPI.GetComponentLookup<WormHole>(),
@@ -131,6 +135,7 @@ namespace BachAta.Worms
             private static readonly float MaxBendPerLink = math.radians(30f);
 
             public WormSettings Settings;
+            public bool GunshipsPresent;
             [ReadOnly] public NativeList<Entity> Holes;
             public ComponentLookup<GridHole> GridHoles;
             public ComponentLookup<WormHole> Worms;
@@ -174,7 +179,10 @@ namespace BachAta.Worms
                     Step(Holes[i], heads, i, withdraw);
                 }
 
-                Spawn(holes);
+                if (!GunshipsPresent)
+                {
+                    Spawn(holes);
+                }
             }
 
             // Moves the waves on; true once this wave is over, while its worms go back down.
@@ -192,6 +200,12 @@ namespace BachAta.Worms
                 {
                     spawner.ValueRW.Cycle -= cycle;
                     spawner.ValueRW.Timer = 0f;
+                }
+
+                // A lingering Gunship extends the break without consuming any of the next wave.
+                if (GunshipsPresent && spawner.ValueRO.Cycle >= 0f && spawner.ValueRO.Cycle < Settings.WaveDuration)
+                {
+                    spawner.ValueRW.Cycle = 0f;
                 }
 
                 return spawner.ValueRO.Cycle >= Settings.WaveDuration;

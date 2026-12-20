@@ -152,6 +152,7 @@ MonoBehaviour:
   barPrefab: {fileID: 4491295243438767478, guid: 560f25ea8081f84459db6fc1942071b9, type: 3}
   waveDuration: 30
   waveBreak: 20
+  gunshipPauseLead: 4
   firstWorms: 3
   lastWorms: 5
   firstInterval: 3

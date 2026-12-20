@@ -17,6 +17,7 @@ namespace BachAta.Enemies
         [SerializeField] private float speed = 2f;
         [SerializeField] private int score = 100;
         [SerializeField] private int contactDamage = 1;
+        [SerializeField] private bool isGunship;
 
         [Header("Motion")]
         [SerializeField] private EnemyMotionMode motion = EnemyMotionMode.None;
@@ -32,12 +33,19 @@ namespace BachAta.Enemies
 
         [SerializeField, Min(0f)] private float fireKickTime = 0.15f;
 
+        internal bool IsGunship => isGunship;
+
         private class Baker : Baker<EnemyAuthoring>
         {
             public override void Bake(EnemyAuthoring authoring)
             {
                 var entity = GetEntity(TransformUsageFlags.Dynamic);
                 AddComponent<EnemyTag>(entity);
+                if (authoring.IsGunship)
+                {
+                    AddComponent<GunshipTag>(entity);
+                }
+
                 AddComponent(entity, new Velocity { Value = new float2(0f, -authoring.speed) });
                 AddComponent(entity, new ScoreValue { Value = authoring.score });
                 AddComponent(entity, new ContactDamage { Value = authoring.contactDamage });

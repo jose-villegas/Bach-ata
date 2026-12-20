@@ -18,8 +18,11 @@ namespace BachAta.Worms
         [Tooltip("Seconds a wave opens holes for. Then every worm still out goes back down its hole, worth nothing, and the hole closes.")]
         [SerializeField, Min(1f)] private float waveDuration = 30f;
 
-        [Tooltip("Seconds from a wave's end to the next one's start.")]
+        [Tooltip("Minimum seconds from a wave's end to the next one's start.")]
         [SerializeField, Min(0f)] private float waveBreak = 20f;
+
+        [Tooltip("Stop spawning Gunships this many seconds before a wave. The wave waits for any still on the field.")]
+        [SerializeField, Min(0f)] private float gunshipPauseLead = 4f;
 
         [Tooltip("The worms a wave keeps alive as it starts.")]
         [SerializeField, Range(1, 6)] private int firstWorms = 3;
@@ -144,6 +147,7 @@ namespace BachAta.Worms
                     BarPrefab = GetEntity(authoring.barPrefab, TransformUsageFlags.Dynamic),
                     WaveDuration = authoring.waveDuration,
                     WaveBreak = authoring.waveBreak,
+                    GunshipPauseLead = authoring.gunshipPauseLead,
                     FirstInterval = authoring.firstInterval,
                     LastInterval = authoring.lastInterval,
                     FirstWorms = authoring.firstWorms,
