@@ -68,7 +68,7 @@ namespace BachAta.Bosses
                 Equip(ref state, commands, joint, settings, prefabs, ref gun);
             }
 
-            SystemAPI.GetSingletonRW<GameState>().ValueRW.BossRemaining = game.Practice == BossGoal.Core ? settings.Core.Health : mounted;
+            SystemAPI.GetSingletonRW<GameState>().ValueRW.BossRemaining = game.Practice == BossGoal.Core ? math.max(1, settings.Core.Health) : mounted;
             commands.RemoveComponent<BossRequest>(root);
             commands.AddComponent(root, body);
             commands.AddComponent<Dead>(root);

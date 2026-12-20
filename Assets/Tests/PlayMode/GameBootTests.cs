@@ -134,16 +134,20 @@ namespace BachAta.Tests.PlayMode
             {
                 yield return LaunchPractice(new KeyboardState(Key.G), BossGoal.Core);
                 var manager = World.DefaultGameObjectInjectionWorld.EntityManager;
+                using var settings = manager.CreateEntityQuery(typeof(BossSettings));
                 using var bodies = manager.CreateEntityQuery(typeof(BossBody));
                 using var enemies = manager.CreateEntityQuery(typeof(EnemyTag));
                 using var parts = manager.CreateEntityQuery(typeof(BossPart));
                 using var bullets = manager.CreateEntityQuery(typeof(EnemyBulletTag));
                 using var stress = manager.CreateEntityQuery(typeof(Stress));
                 Assert.That(stress.TryGetSingleton<Stress>(out var load) && load.IsActive, Is.False);
-                Assert.That(bodies.GetSingleton<BossBody>().Seed, Is.EqualTo(19));
-                Assert.That(parts.CalculateEntityCount(), Is.EqualTo(7));
+                var firstSeed = settings.GetSingleton<BossSettings>().FirstSeed;
+                Assert.That(bodies.GetSingleton<BossBody>().Seed, Is.EqualTo(firstSeed));
+                var mounted = parts.CalculateEntityCount();
+                Assert.That(mounted, Is.GreaterThan(1));
                 var root = bodies.GetSingletonEntity();
                 var core = manager.GetBuffer<BossJoint>(root)[0].Part;
+                Assert.That(manager.GetComponentData<BossPart>(core).Role, Is.EqualTo(BossRole.Core));
                 var centre = manager.GetComponentData<LocalTransform>(core).Position;
                 var deadline = Time.realtimeSinceStartup + GameScene.TimeoutSeconds;
                 while (bullets.IsEmptyIgnoreFilter && Time.realtimeSinceStartup < deadline)
@@ -160,29 +164,25 @@ namespace BachAta.Tests.PlayMode
                 }
 
                 Shoot(manager, core, manager.GetComponentData<Health>(core).Max);
-                while (GameScene.Phase() == GamePhase.Playing && Time.realtimeSinceStartup < deadline)
-                {
-                    yield return null;
-                }
-
-                yield return null;
-                Assert.That(GameScene.Phase(), Is.EqualTo(GamePhase.Victory));
+                yield return ExpectPracticeVictory(saved, 1);
                 Assert.That(parts.IsEmptyIgnoreFilter && bodies.IsEmptyIgnoreFilter, Is.True);
-                Assert.That(PlayerPrefs.HasKey(key) ? PlayerPrefs.GetString(key) : null, Is.EqualTo(saved));
                 GameScene.MenuButton("PlayAgainButton").onClick.Invoke();
+                deadline = Time.realtimeSinceStartup + GameScene.TimeoutSeconds;
                 while (bodies.IsEmptyIgnoreFilter && Time.realtimeSinceStartup < deadline)
                 {
                     yield return null;
                 }
 
-                Assert.That(bodies.GetSingleton<BossBody>().Seed, Is.EqualTo(20));
+                Assert.That(bodies.GetSingleton<BossBody>().Seed, Is.EqualTo(firstSeed + 1u));
                 GameScene.HudButton("OptionsButton").onClick.Invoke();
                 yield return null;
                 GameScene.HudButton("QuitButton").onClick.Invoke();
                 yield return WaitForMenu();
                 Assert.That(parts.IsEmptyIgnoreFilter && bodies.IsEmptyIgnoreFilter, Is.True);
                 yield return LaunchPractice(new KeyboardState(Key.LeftShift, Key.G), BossGoal.Dismantle);
+                Assert.That(bodies.GetSingleton<BossBody>().Seed, Is.EqualTo(firstSeed));
                 Assert.That(GameScene.TryGetState(out var next), Is.True);
+                Assert.That(next.BossRemaining, Is.EqualTo(mounted - 1));
                 Assert.That(next.BossRemaining, Is.EqualTo(parts.CalculateEntityCount()));
                 Assert.That(manager.GetBuffer<BossJoint>(bodies.GetSingletonEntity())[0].Part, Is.EqualTo(Entity.Null));
                 using (var targets = parts.ToEntityArray(Allocator.Temp))
@@ -193,20 +193,17 @@ namespace BachAta.Tests.PlayMode
                     }
                 }
 
+                yield return ExpectPracticeVictory(saved, next.BossRemaining);
+                Assert.That(parts.IsEmptyIgnoreFilter && bodies.IsEmptyIgnoreFilter, Is.True);
+                GameScene.MenuButton("ResultQuitButton").onClick.Invoke();
+                yield return WaitForMenu();
+                GameScene.MenuButton("PlayAgainButton").onClick.Invoke();
                 deadline = Time.realtimeSinceStartup + GameScene.TimeoutSeconds;
-                while (GameScene.Phase() == GamePhase.Playing && Time.realtimeSinceStartup < deadline)
+                while (!GameScene.Booted() && Time.realtimeSinceStartup < deadline)
                 {
                     yield return null;
                 }
 
-                yield return null;
-                Assert.That(GameScene.Phase(), Is.EqualTo(GamePhase.Victory));
-                Assert.That(PlayerPrefs.HasKey(key) ? PlayerPrefs.GetString(key) : null, Is.EqualTo(saved));
-                GameScene.MenuButton("ResultQuitButton").onClick.Invoke();
-                yield return WaitForMenu();
-                GameScene.MenuButton("PlayAgainButton").onClick.Invoke();
-                yield return null;
-                yield return null;
                 Assert.That(GameScene.TryGetState(out var regular), Is.True);
                 Assert.That(regular.IsPlaying && regular.Practice == BossGoal.None, Is.True);
                 Assert.That(parts.IsEmptyIgnoreFilter && bodies.IsEmptyIgnoreFilter, Is.True);
@@ -222,6 +219,23 @@ namespace BachAta.Tests.PlayMode
                     PlayerPrefs.SetString(key, saved);
                 }
             }
+        }
+
+        private static IEnumerator ExpectPracticeVictory(string saved, int kills)
+        {
+            var deadline = Time.realtimeSinceStartup + GameScene.TimeoutSeconds;
+            while (GameScene.MenuButton("PlayAgainButton") == null && Time.realtimeSinceStartup < deadline)
+            {
+                yield return null;
+            }
+
+            Assert.That(GameScene.TryGetState(out var result), Is.True);
+            Assert.That(result.Phase, Is.EqualTo(GamePhase.Victory));
+            Assert.That(result.Kills, Is.EqualTo(kills));
+            Assert.That(result.Score, Is.Positive);
+            Assert.That(result.BossRemaining, Is.Zero);
+            var key = HighScores.PlayerPrefsKey;
+            Assert.That(PlayerPrefs.HasKey(key) ? PlayerPrefs.GetString(key) : null, Is.EqualTo(saved));
         }
 
         private static IEnumerator WaitForMenu()

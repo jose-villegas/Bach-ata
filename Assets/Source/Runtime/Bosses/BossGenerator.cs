@@ -30,7 +30,7 @@ namespace BachAta.Bosses
             };
             joints.Clear();
             builder.Add(-1, 0, 0, 0, 0, goal == BossGoal.Core ? BossRole.Core : BossRole.Frame);
-            var family = (BossFamily)((seed + 5u) % 6u);
+            var family = (BossFamily)((seed % 6u + 5u) % 6u);
             var offset = builder.Assemble(family);
             var scale = math.min(halfExtents.x / 320f, halfExtents.y / 600f);
             var body = new BossBody

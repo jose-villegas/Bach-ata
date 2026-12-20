@@ -136,6 +136,27 @@ namespace BachAta.Tests.Bosses
         }
 
         [Test]
+        public void ConfiguredSeedSelectsTheFamilyAndRetryReturnsThereAfterContinuing()
+        {
+            using var config = manager.CreateEntityQuery(typeof(BossSettings));
+            var settings = config.GetSingleton<BossSettings>();
+            settings.FirstSeed = uint.MaxValue - 1;
+            settings.Core.Health = 0;
+            config.SetSingleton(settings);
+            Start(BossGoal.Core);
+            Assert.That(bodies.GetSingleton<BossBody>().Family, Is.EqualTo(BossFamily.Spine));
+            Assert.That(manager.GetComponentData<GameState>(game).BossRemaining, Is.EqualTo(1));
+            SetPhase(0.85f);
+            Shoot(Part(BossRole.Core), 1);
+            manager.CreateEntity(typeof(ContinueRequest));
+            Tick<ContinueSystem>();
+            Tick<BossSpawnSystem>();
+            Assert.That(bodies.GetSingleton<BossBody>().Family, Is.EqualTo(BossFamily.Pincer));
+            Start(BossGoal.Core);
+            Assert.That(bodies.GetSingleton<BossBody>().Seed, Is.EqualTo(settings.FirstSeed));
+        }
+
+        [Test]
         public void QuitClearsTheWholeEncounterEvenWithoutTheEffectsSingleton()
         {
             Start(BossGoal.Dismantle);
