@@ -30,8 +30,9 @@ KEEP=3
 VERSION="$(date -u +%Y%m%d%H%M%S)"
 find "$WORK" -mindepth 1 -maxdepth 1 ! -name .git ! -name builds -exec rm -rf {} +
 mkdir -p "$WORK/builds/$VERSION"
-cp -r "$ROOT/$BUILD/Build" "$ROOT/$BUILD/StreamingAssets" "$WORK/builds/$VERSION/"
+cp -r "$ROOT/$BUILD/Build" "$ROOT/$BUILD/StreamingAssets" "$ROOT/$BUILD/favicon.png" "$WORK/builds/$VERSION/"
 sed -e "s#\"Build/#\"builds/$VERSION/Build/#g" -e "s#\"StreamingAssets\"#\"builds/$VERSION/StreamingAssets\"#" \
+    -e "s#\"favicon.png\"#\"builds/$VERSION/favicon.png\"#" \
     "$ROOT/$BUILD/index.html" > "$WORK/index.html"
 grep -q "builds/$VERSION/StreamingAssets" "$WORK/index.html" || { echo "index.html layout changed; update the rewrite" >&2; exit 1; }
 ls -1 "$WORK/builds" | sort -r | tail -n +$((KEEP + 1)) | while read -r old; do rm -rf "$WORK/builds/$old"; done

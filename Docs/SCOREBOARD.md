@@ -55,9 +55,9 @@ touch build leaves them out. The keys still work wherever there is a keyboard.
 
 ## Scores
 
-- **Save locations**: the Windows player uses `HKCU\Software\DefaultCompany\Bach-ata`.
-  Android uses the app's own storage under `com.DefaultCompany.BachAta`. Both start with
-  fresh preferences. Scores, wins and options from the earlier game stay in its own storage.
+- **Save locations**: the Windows player uses `HKCU\Software\Baiyuandian\Bach-ata`.
+  Android uses the app's own storage under `com.baiyuandian.bachata`. Both start with
+  fresh preferences. Scores, wins and options from earlier builds stay in their original storage.
   WebGL uses the browser's IndexedDB.
 - **Local**: the existing `HighScores` (JSON in PlayerPrefs), kept to the top 20 so the expanded
   list has more to show; the folded panel shows the top five. Earlier scores win ties, including
@@ -92,12 +92,11 @@ touch build leaves them out. The keys still work wherever there is a keyboard.
 
 `bachata_build_android` produces a debug-signed ARM64 APK at `Builds/Android/Bach-ata.apk`.
 The planned Play Console upload requires a signed Android App Bundle (`.aab`) for internal testing.
-Choose the permanent package name before the first upload. The current development ID is
-`com.DefaultCompany.BachAta`; Play locks the ID on first upload.
+Play locks the package name on first upload. The configured ID is `com.baiyuandian.bachata`.
 
 ## What the owner does
 
-1. Pick the package name, and make an upload keystore (its passwords are the owner's alone).
+1. Confirm the package name and make an upload keystore (its passwords are the owner's alone).
 2. In the Play Console: create the app, set up Play Games Services and link it, create the OAuth
    credentials with the SHA-1 of the upload key and of Play App Signing's key.
 3. Create the live and test leaderboards (numeric, larger is better), put their ids in

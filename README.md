@@ -55,8 +55,8 @@ so Unity packs the HUD for the right platform. Wait for each build with `unity j
 | Windows x64 | `unity command bachata_build_windows --detach` | `Builds/Windows/Bach-ata.exe` |
 | Android 8+ ARM64 | `unity command bachata_build_android --detach` | `Builds/Android/Bach-ata.apk` |
 
-**Existing players:** Bach-ata starts with fresh Windows preferences and installs as a separate
-Android app (`com.DefaultCompany.BachAta`). Earlier scores and settings stay with the old game.
+**Existing players:** Baiyuandian’s Bach-ata starts with fresh Windows preferences and installs as
+a separate Android app (`com.baiyuandian.bachata`). Earlier scores and settings stay with the old game.
 Publishing a [WebGL build](Docs/DESIGN.md#hosting) is a separate step.
 
 ## Where to look

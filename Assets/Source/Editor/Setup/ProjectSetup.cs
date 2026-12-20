@@ -16,10 +16,11 @@ namespace BachAta.Editor.Setup
         private const string RendererDataPath = "Assets/Settings/Rendering/UniversalRenderer.asset";
         private const string PipelineAssetPath = "Assets/Settings/Rendering/UniversalRP.asset";
 
-        // The title the window, the web page and the Pages repo show.
+        private const string IconFolder = "Assets/Art/AppIcon/";
+        private const string CompanyName = "Baiyuandian";
         internal const string PublicName = "Bach-ata";
         private const string PackageName = "BachAta";
-        internal const string AndroidId = "com.DefaultCompany.BachAta";
+        internal const string AndroidId = "com.baiyuandian.bachata";
 
         private const int PortraitWidth = 540;
         private const int PortraitHeight = 960;
@@ -48,6 +49,7 @@ namespace BachAta.Editor.Setup
             ConfigureInput();
             ConfigureRenderPipeline();
             ConfigurePlayer();
+            ConfigureIcons();
             AssetDatabase.SaveAssets();
             Debug.Log("[ProjectSetup] Done");
         }
@@ -93,6 +95,7 @@ namespace BachAta.Editor.Setup
             // A 2D project: textures import as sprites and the Scene view opens in 2D.
             EditorSettings.defaultBehaviorMode = EditorBehaviorMode.Mode2D;
 
+            PlayerSettings.companyName = CompanyName;
             PlayerSettings.productName = PublicName;
             PlayerSettings.WSA.packageName = PackageName;
             PlayerSettings.WSA.applicationDescription = PublicName;
@@ -118,6 +121,43 @@ namespace BachAta.Editor.Setup
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
+        }
+
+        private static void ConfigureIcons()
+        {
+            var icon = Icon(PublicName);
+            PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
+
+            // Only adaptive icons take two layers. Query the installed module so desktop-only
+            // editors can run project setup without a reference to UnityEditor.Android.
+            var android = NamedBuildTarget.Android;
+            if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Android, BuildTarget.Android))
+            {
+                return;
+            }
+
+            foreach (var kind in PlayerSettings.GetSupportedIconKinds(android))
+            {
+                var slots = PlayerSettings.GetPlatformIcons(android, kind);
+                if (slots.Length == 0 || slots[0].maxLayerCount != 2)
+                {
+                    continue;
+                }
+
+                var layers = new[] { Icon("Background"), Icon("Foreground") };
+                foreach (var slot in slots)
+                {
+                    slot.SetTextures(layers);
+                }
+
+                PlayerSettings.SetPlatformIcons(android, kind, slots);
+            }
+        }
+
+        private static Texture2D Icon(string name)
+        {
+            var path = IconFolder + name + ".png";
+            return AssetDatabase.LoadAssetAtPath<Texture2D>(path) ?? throw new System.IO.FileNotFoundException(path);
         }
     }
 }

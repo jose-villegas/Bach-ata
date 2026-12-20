@@ -472,9 +472,12 @@ Sprites are ECS quads rather than `SpriteRenderer`s, because a `SpriteRenderer` 
 
 Why wasm32: every browser runs it. Burst still compiles to it, so the web build runs the same Burst code, only on one thread.
 
-[`ProjectSetup`](../Assets/Source/Editor/Setup/ProjectSetup.cs) sets the Unity product name
-`Bach-ata` and Android ID `com.DefaultCompany.BachAta`. Assemblies, C# namespaces and shader
+[`ProjectSetup`](../Assets/Source/Editor/Setup/ProjectSetup.cs) sets the studio `Baiyuandian`,
+product `Bach-ata` and Android ID `com.baiyuandian.bachata`. Assemblies, C# namespaces and shader
 paths use `BachAta`. [Build commands](../README.md#build) use the `bachata_` prefix.
+
+Edit the [app icon](../Tools/art/AppIcon.svg), then run `python Tools/art/export_app_icon.py`
+with `resvg-py` and Pillow to refresh the default icon, Android adaptive layers and web favicon.
 
 ## Portrait 9:16 everywhere
 

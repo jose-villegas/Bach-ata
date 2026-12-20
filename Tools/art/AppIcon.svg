@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-labelledby="name">
+  <title id="name">Bach-ata — winged fighter</title>
+  <!-- Run Tools/art/export_app_icon.py after editing. The extra sky covers adaptive icon motion. -->
+  <defs>
+    <radialGradient id="sky" cx=".5" cy=".49" r=".45">
+      <stop stop-color="#1048b9"/>
+      <stop offset=".48" stop-color="#071956"/>
+      <stop offset=".82" stop-color="#050a29"/>
+      <stop offset="1" stop-color="#020518"/>
+    </radialGradient>
+    <radialGradient id="burn">
+      <stop stop-color="#ff137f" stop-opacity=".85"/>
+      <stop offset=".38" stop-color="#c418b5" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#7c07be" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="edge" x2="0" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset=".35" stop-color="#9cffff"/>
+      <stop offset=".76" stop-color="#01f7ff"/>
+      <stop offset="1" stop-color="#0599ff"/>
+    </linearGradient>
+    <linearGradient id="wing">
+      <stop stop-color="#2765ff"/>
+      <stop offset=".45" stop-color="#0acfff"/>
+      <stop offset="1" stop-color="#bdffff"/>
+    </linearGradient>
+    <linearGradient id="flame" x2="0" y2="1">
+      <stop stop-color="#fff4ff"/>
+      <stop offset=".32" stop-color="#ff64e7"/>
+      <stop offset=".64" stop-color="#ff1482"/>
+      <stop offset="1" stop-color="#fb234e"/>
+    </linearGradient>
+    <pattern id="dots" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path fill="#438dff" d="M0 0H7V7H0ZM16 16H21V21H16Z"/>
+    </pattern>
+    <g id="bank">
+      <path fill="url(#wing)" d="M72 363H339L307 435H149ZM158 475H289L258 545H233Z"/>
+      <path fill="#6affff" d="M72 363H339L331 381H108ZM158 475H289L282 491H188Z"/>
+      <path fill="#214aff" d="M149 435H307L297 457H179ZM233 545H258L250 561Z"/>
+      <path fill="#ff308b" d="M142 282H323L371 326H189Z"/>
+      <path fill="#ff9ee9" d="M142 282H323L338 296H172Z"/>
+    </g>
+    <path id="hull" d="M512 98 812 771 619 666 512 747 405 666 212 771Z"/>
+    <filter id="glow" x="-.5" y="-.5" width="2" height="2">
+      <feGaussianBlur stdDeviation="21"/>
+    </filter>
+  </defs>
+  <g id="background">
+    <path fill="url(#sky)" d="M-304-304H1328V1328H-304Z"/>
+    <path fill="url(#dots)" opacity=".34" d="M-304-304H1328V1328H-304Z"/>
+    <ellipse fill="url(#burn)" cx="512" cy="809" rx="294" ry="351"/>
+  </g>
+  <g id="foreground">
+    <use xlink:href="#bank"/>
+    <use xlink:href="#bank" transform="translate(1024 0) scale(-1 1)"/>
+    <use xlink:href="#hull" fill="#0878fe" stroke="#009cff" stroke-width="54" stroke-linejoin="round" filter="url(#glow)"/>
+    <use xlink:href="#hull" fill="#030d34" stroke="url(#edge)" stroke-width="48" stroke-linejoin="round"/>
+    <path fill="#1575ef" d="M512 204 307 662 395 611 512 370 629 611 717 662Z"/>
+    <path fill="#40dfff" d="M307 662 512 204 512 306 394 575Z"/>
+    <path fill="#2044bd" d="M512 306 717 662 629 611 512 370Z"/>
+    <path fill="#d9ffff" d="M512 100 527 315 512 374 497 315Z"/>
+    <path fill="#ff218e" d="M512 438 584 608 512 667 440 608Z"/>
+    <path fill="#ff82ea" d="M512 438V569L440 608Z"/>
+    <path fill="#fff1ff" d="M512 492 545 581 512 606 479 581Z"/>
+    <path fill="url(#flame)" d="M449 766 512 816 575 766 512 964Z"/>
+  </g>
+</svg>
