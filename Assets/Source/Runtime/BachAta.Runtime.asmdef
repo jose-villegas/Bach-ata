@@ -16,6 +16,7 @@
         "Unity.TextMeshPro",
         "Unity.Transforms",
         "UnityEngine.UI",
+        "Shared.Baiyuandian",
         "Shared.Haptics",
         "Shared.IntroVideo",
         "Shared.Leaderboards",

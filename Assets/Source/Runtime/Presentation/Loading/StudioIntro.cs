@@ -1,14 +1,15 @@
 using BachAta.Presentation.Audio;
-using Shared.IntroVideo;
+using Shared.Baiyuandian;
 
 namespace BachAta.Presentation.Loading
 {
     /// <summary>
-    /// The studio's logo, the one Balloon Party opens with, played once as the app opens over the loading screen while
-    /// the game loads behind it (the package's <see cref="IntroVideo"/>), at the player's effects volume. Not when the
-    /// game plays itself: the benchmark, the showcase, a bot. Built into the scene by StudioIntroSetup.
+    /// The studio's logo, played once as the app opens over the loading screen while the game loads behind it (the
+    /// package's <see cref="BaiyuandianIntro"/>, which bakes the video and adds it to each player build), at the player's
+    /// effects volume. Not when the game plays itself: the benchmark, the showcase, a bot. Built into the scene by
+    /// StudioIntroSetup.
     /// </summary>
-    public sealed class StudioIntro : IntroVideo
+    public sealed class StudioIntro : BaiyuandianIntro
     {
         protected override void Start()
         {
