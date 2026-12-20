@@ -47,6 +47,7 @@ namespace BachAta.Tests.PlayMode
             var start = GameScene.MenuButton("PlayAgainButton");
             Assert.That(start, Is.Not.Null, "QUIT TO MENU didn't show the start menu");
             Assert.That(start.GetComponentInChildren<TMP_Text>().text, Is.EqualTo("START"));
+            Assert.That(GameObject.Find("TitlePanel/StartLogo"), Is.Not.Null, "QUIT TO MENU didn't restore the logo");
             Assert.That(GameScene.Paused(), Is.False, "the intro behind the menu is still paused");
             Assert.That(GameScene.Phase(), Is.EqualTo(GamePhase.Ready), "QUIT TO MENU didn't return to the intro");
 

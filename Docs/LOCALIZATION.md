@@ -3,9 +3,10 @@
 Bach-ata ships [19 locale tables](../Assets/Settings/Localization). **Options → Language**
 overrides the device locale. **Auto** restores device selection, with English as the fallback.
 
-The start menu uses `game.title = Bach-ata` in every locale. `es-419` inherits it from `es`.
-Keep the spelling, case and hyphen in sync with `ProjectSetup.PublicName`, which sets the
-window and WebGL page titles.
+The start menu uses the [logo](../Tools/art/Bach-ata.svg) when `game.title` matches the
+sprite name `Bach-ata`. All 19 locales use it; `es-419` inherits it from `es`. A translated
+name falls back to the framed text label. `ProjectSetup.PublicName` sets the window and
+WebGL page titles.
 
 ## 1. What the game writes
 

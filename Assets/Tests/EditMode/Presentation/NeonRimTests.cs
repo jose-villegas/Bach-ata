@@ -46,13 +46,15 @@ namespace BachAta.Tests.Presentation
             Assert.That(channels & AdditionalCanvasShaderChannels.TexCoord2, Is.Not.Zero, "the line's half size");
         }
 
-        [Test]
-        public void TheRimShader_Compiles()
+        [TestCase("UINeonRim")]
+        [TestCase("UITitleCharge")]
+        public void NeonMenuShader_Compiles(string name)
         {
-            var rim = AssetDatabase.LoadAssetAtPath<Material>(RimPath);
+            var material = AssetDatabase.LoadAssetAtPath<Material>($"Assets/Art/UI/{name}.mat");
 
-            Assert.That(rim.shader.name, Is.EqualTo("BachAta/UINeonRim"));
-            Assert.That(ShaderUtil.ShaderHasError(rim.shader), Is.False);
+            Assert.That(material, Is.Not.Null);
+            Assert.That(material.shader.name, Is.EqualTo("BachAta/" + name));
+            Assert.That(ShaderUtil.ShaderHasError(material.shader), Is.False);
         }
 
         [Test]

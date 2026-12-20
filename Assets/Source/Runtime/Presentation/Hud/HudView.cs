@@ -46,6 +46,9 @@ namespace BachAta.Presentation.Hud
         [SerializeField] private VerticalReveal[] resultPanels;
         [Tooltip("The score panel's reveal, which MORE and LESS close and open again around the switch.")]
         [SerializeField] private VerticalReveal boardReveal;
+        [SerializeField] private UnityEngine.UI.Image startLogo;
+        [SerializeField] private UnityEngine.UI.Image titleBacking;
+        [SerializeField] private GameObject titleFrame;
         [SerializeField] private TMP_Text resultTitle;
         [SerializeField] private TMP_Text resultDetail;
         [SerializeField] private TMP_Text highScoresText;
@@ -351,8 +354,20 @@ namespace BachAta.Presentation.Hud
 
         private void WriteStart()
         {
-            resultTitle.SetText(localizer.Get(LocalizationKeys.Game.Title));
+            // The sprite is named for the title it draws. A translated title keeps its own lettering.
+            var title = localizer.Get(LocalizationKeys.Game.Title);
+            ShowLogo(startLogo.sprite != null && startLogo.sprite.name == title);
+            resultTitle.SetText(title);
             buttonLabel.SetText(localizer.Get(LocalizationKeys.Menu.Start));
+        }
+
+        private void ShowLogo(bool visible)
+        {
+            startLogo.gameObject.SetActive(visible);
+            titleBacking.enabled = !visible;
+            titleFrame.SetActive(!visible);
+            resultTitle.gameObject.SetActive(!visible);
+            resultDetail.gameObject.SetActive(!visible);
         }
 
         private void WriteOptions()
@@ -484,13 +499,20 @@ namespace BachAta.Presentation.Hud
                 return;
             }
 
-            var roundOver = model.Phase.IsRoundOver();
+            // Keep the opening artwork in place while the start menu collapses.
+            if (!model.Phase.IsRoundOver())
+            {
+                ShowResult(false);
+                return;
+            }
+
+            ShowLogo(false);
             resultQuit.gameObject.SetActive(true);
             resultTitle.SetText(model.ResultTitle);
             resultTitle.color = model.Phase == GamePhase.Victory ? victoryColor : gameOverColor;
             buttonLabel.SetText(localizer.Get(model.Phase == GamePhase.Victory ? LocalizationKeys.Menu.Continue : LocalizationKeys.Menu.PlayAgain));
             resultDetail.SetText(model.ResultDetail);
-            ShowResult(roundOver);
+            ShowResult(true);
         }
 
         // Built once per board change. <pos> tags line the columns up in a proportional font.
@@ -731,6 +753,7 @@ namespace BachAta.Presentation.Hud
         private void ApplyResultFade()
         {
             resultBackdrop.canvasRenderer.SetAlpha(resultFade);
+            startLogo.canvasRenderer.SetAlpha(resultFade);
             resultDialog.alpha = resultFade > 0f || resultShown ? 1f : 0f;
         }
 

@@ -26,8 +26,9 @@ tabs can be tested before Google Play Games is configured.
  └──────────────────────┘   └──────────────────────┘
 ```
 
-- **Title panel** at the top: the game's name on the start screen; on the result screen the
-  result (GAME OVER, VICTORY) with the run's rounds and score under it.
+- **Title panel**: the winged [Bach-ata logo](../Tools/art/Bach-ata.svg) powers on with the
+  menu's dither. `UITitleCharge` sends a pulse through the letters and out along the wings.
+  The result screen restores the framed GAME OVER or VICTORY heading and run details.
 - **Scoreboard panel** in the middle: with an online board, two tabs, the world's and the player's
   country's (its flag and code), opening on the world's; without one, no tabs, and the panel lists
   the runs saved on the device. Each shows its top five. **MORE** expands the panel over the screen

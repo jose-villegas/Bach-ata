@@ -265,6 +265,35 @@ namespace BachAta.Tests.Localization
         }
 
         [Test]
+        public void StartLogo_FitsTheNarrowestMenuWithoutShrinkingTheArtworkVertically()
+        {
+            var root = PrefabUtility.LoadPrefabContents(MenuBuilder.HudPath);
+            try
+            {
+                LayOut(root);
+                var screen = root.transform.Find("SafeArea/ResultDialog/Screen");
+                screen.Find("ResultQuitButton").gameObject.SetActive(false);
+                var panel = screen.Find("TitlePanel");
+                panel.Find("Title").gameObject.SetActive(false);
+                panel.Find("Detail").gameObject.SetActive(false);
+                var logo = panel.Find("StartLogo").GetComponent<Image>();
+                logo.gameObject.SetActive(true);
+                LayoutRebuilder.ForceRebuildLayoutImmediate((RectTransform)root.transform);
+
+                Assert.That(logo.preserveAspect, Is.True);
+                Assert.That(logo.raycastTarget, Is.False);
+                var rect = logo.rectTransform.rect;
+                var art = logo.sprite.rect;
+                Assert.That(rect.width, Is.GreaterThan(0f));
+                Assert.That(rect.height, Is.GreaterThanOrEqualTo(rect.width * art.height / art.width - FitTolerance));
+            }
+            finally
+            {
+                PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        [Test]
         public void NoRuntimeCode_WritesWordsToALabelAsALiteral()
         {
             var literal = new Regex("(SetText\\(|\\.text\\s*=\\s*)\\$?\"[^\"]*[A-Za-z]");
@@ -303,6 +332,9 @@ namespace BachAta.Tests.Localization
             {
                 child.gameObject.SetActive(true);
             }
+
+            // The logo replaces Title and Detail. Only the text version takes part in label fitting.
+            root.transform.Find("SafeArea/ResultDialog/Screen/TitlePanel/StartLogo")?.gameObject.SetActive(false);
 
             var canvas = root.GetComponentInChildren<Canvas>(true);
             canvas.renderMode = RenderMode.WorldSpace;

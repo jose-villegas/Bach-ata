@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="1760" height="560" viewBox="0 0 880 280" role="img" aria-labelledby="name">
+  <title id="name">Bach-ata</title>
+  <!-- Export from the project root with resvg-py:
+       python -c "import resvg_py as r, pathlib as p; p.Path('Assets/Art/UI/Bach-ata.png').write_bytes(r.svg_to_bytes(svg_path='Tools/art/Bach-ata.svg',width=1320))"
+       The ship, wing rails and lettering line up with the paths in UITitleCharge.shader. -->
+  <defs>
+    <linearGradient id="glass" x2="0" y2="1">
+      <stop stop-color="#177aaf"/>
+      <stop offset=".43" stop-color="#0a305e"/>
+      <stop offset=".44" stop-color="#081639"/>
+      <stop offset="1" stop-color="#124da7"/>
+    </linearGradient>
+    <linearGradient id="tube" x2="0" y2="1">
+      <stop stop-color="#c5ffff"/>
+      <stop offset=".36" stop-color="#49ecff"/>
+      <stop offset="1" stop-color="#228bff"/>
+    </linearGradient>
+    <linearGradient id="wing" x2="1" y2="0">
+      <stop stop-color="#1b5afb"/>
+      <stop offset=".78" stop-color="#30dcff"/>
+      <stop offset="1" stop-color="#a3ffff"/>
+    </linearGradient>
+    <path id="a" d="M0 104 48 0H69L117 104H91L58.5 31 26 104Z"/>
+    <path id="core" d="M44 91 58.5 62 73 91Z"/>
+    <g id="letters" fill-rule="evenodd">
+      <path d="M0 0H77L96 19V41L84 52 98 65V85L79 104H0V32H23V43H67L73 37V27L67 21H0Z
+               M23 63V83H69L75 77V69L69 63Z"/>
+      <use xlink:href="#a" x="109"/>
+      <path d="M323 0H252L229 23V81L252 104H323V81H262L252 71V33L262 23H323Z"/>
+      <path d="M342 0H365V40H417V0H440V104H417V63H365V104H342Z"/>
+      <use xlink:href="#a" x="507"/>
+      <path d="M616 0H720L710 23H679V104H656V23H606Z"/>
+      <use xlink:href="#a" x="693"/>
+    </g>
+    <g id="half">
+      <path fill="url(#wing)" d="M74 43H391L386 54H140ZM157 64H381L376 75H208ZM244 85H371L366 96H284Z"/>
+      <path fill="#285bcc" d="M168 54H375L371 58H191ZM238 75H367L363 79H254Z"/>
+      <path fill="#ff287f" d="M32 43H56L71 54H48ZM78 64H103L118 75H93ZM124 85H149L164 96H139Z"/>
+      <path fill="#ff348c" d="M82 262H411L418 269H339Z"/>
+    </g>
+  </defs>
+  <use xlink:href="#half"/>
+  <use xlink:href="#half" transform="translate(880 0) scale(-1 1)"/>
+  <g transform="translate(440 0)" stroke-linejoin="round">
+    <path fill="url(#glass)" stroke="url(#tube)" stroke-width="6"
+          d="M0 8 49 116 19 96 0 110 -19 96 -49 116Z"/>
+    <path fill="#41eeff" d="M0 9 2 47 0 64 -2 47Z"/>
+    <path fill="#269bff" d="M-31 94 -7 48 -17 83ZM31 94 7 48 17 83Z"/>
+    <path fill="#ff348c" d="M0 64 10 87 0 96 -10 87Z"/>
+    <path fill="#ff5ab5" d="M-7 117 0 122 7 117 0 139Z"/>
+  </g>
+  <g transform="translate(43 140) skewX(-8)" stroke-linejoin="bevel">
+    <use xlink:href="#letters" y="6" fill="#162781" stroke="#2850cd" stroke-width="5"/>
+    <use xlink:href="#letters" fill="url(#glass)" stroke="url(#tube)" stroke-width="5"/>
+    <g fill="#ff298c">
+      <use xlink:href="#core" x="109"/>
+      <use xlink:href="#core" x="507"/>
+      <use xlink:href="#core" x="693"/>
+      <path d="M464 43H516L506 63H454Z"/>
+    </g>
+    <path stroke="#ffb5eb" stroke-width="3" d="M464 43H516"/>
+  </g>
+  <path fill="#ff59bc" d="M426 265 440 256 454 265 440 274Z"/>
+</svg>

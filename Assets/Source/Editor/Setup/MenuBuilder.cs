@@ -26,6 +26,8 @@ namespace BachAta.Editor.Setup
     {
         internal const string HudPath = "Assets/UI/Hud/Hud.prefab";
         private const string FramePath = "Assets/Art/UI/Frame.png";
+        private const string LogoPath = "Assets/Art/UI/Bach-ata.png";
+        private const string LogoMaterialPath = "Assets/Art/UI/UITitleCharge.mat";
         private const string CogPath = "Assets/Art/UI/Cog.png";
         private const string GlowPath = "Assets/Art/UI/UIGlow.mat";
         private const string DitherPath = "Assets/Art/UI/UIDither.mat";
@@ -91,7 +93,8 @@ namespace BachAta.Editor.Setup
                 var lead = Gap(stack, "Lead", 0);
                 lead.preferredHeight = LeadHeight;
                 lead.flexibleHeight = 0f;
-                TitlePanel(stack, style, title, detail);
+                var heading = TitlePanel(stack, style, title, detail);
+                StartLogo(root.GetComponent<HudView>(), heading);
                 Gap(stack, "Above", 2);
                 ScorePanel(stack, style, board, button);
                 Gap(stack, "Below", 4);
@@ -161,6 +164,24 @@ namespace BachAta.Editor.Setup
             title.alignment = TextAlignmentOptions.Center;
             detail.alignment = TextAlignmentOptions.Center;
             return panel;
+        }
+
+        private static void StartLogo(HudView view, RectTransform panel)
+        {
+            var logo = Ensure<Image>(Child(panel, "StartLogo").gameObject);
+            logo.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(LogoPath);
+            logo.preserveAspect = true;
+            logo.raycastTarget = false;
+            logo.material = MaterialAt(LogoMaterialPath, "BachAta/UITitleCharge");
+            logo.color = Color.white;
+            Ensure<LayoutElement>(logo.gameObject).preferredHeight = 140f;
+            logo.gameObject.SetActive(false);
+
+            var serialized = new SerializedObject(view);
+            serialized.FindProperty("startLogo").objectReferenceValue = logo;
+            serialized.FindProperty("titleBacking").objectReferenceValue = panel.GetComponent<Image>();
+            serialized.FindProperty("titleFrame").objectReferenceValue = panel.Find("Frame").gameObject;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
         // At the right end of the top bar, the lives moved left to make room. A sibling after the

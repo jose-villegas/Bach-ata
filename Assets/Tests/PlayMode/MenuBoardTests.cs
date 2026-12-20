@@ -28,6 +28,12 @@ namespace BachAta.Tests.PlayMode
 
             Assert.That(more, Is.Not.Null, "the start menu never showed MORE");
             var title = GameObject.Find("TitlePanel");
+            var logo = title.transform.Find("StartLogo").GetComponent<Image>();
+            Assert.That(logo.isActiveAndEnabled, Is.True);
+            Assert.That(logo.sprite, Is.Not.Null);
+            Assert.That(logo.material.shader.name, Is.EqualTo("BachAta/UITitleCharge"));
+            Assert.That(title.transform.Find("Title").gameObject.activeSelf, Is.False);
+            Assert.That(title.transform.Find("Frame").gameObject.activeSelf, Is.False);
             var scroll = more.transform.parent.GetComponentInChildren<ScrollRect>();
             var label = more.GetComponentInChildren<TMP_Text>();
             Assert.That(scroll.vertical, Is.False, "the folded board scrolls");
@@ -53,6 +59,8 @@ namespace BachAta.Tests.PlayMode
             Assert.That(scroll.content.anchoredPosition.y, Is.EqualTo(0f).Within(0.5f), "the folded list isn't at its top: its rows are out of view");
             yield return Opened(title.transform);
             Assert.That(title.transform.localScale.y, Is.EqualTo(1f), "the title didn't open again on LESS");
+            Assert.That(logo.isActiveAndEnabled, Is.True);
+            Assert.That(logo.rectTransform.rect.height, Is.GreaterThan(0f));
         }
 
         // The switch waits for the board's collapse, a fraction of a second.
