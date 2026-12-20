@@ -59,6 +59,7 @@ namespace BachAta.Enemies
                     MaxEnemiesPerRound = Mathf.Max(authoring.enemiesPerRound, authoring.maxEnemiesPerRound),
                     Phase = SpawnerPhase.Spawning,
                     MaxMultiplier = authoring.maxSpawnMultiplier,
+                    GunshipSlots = BakePrefabs(entity, authoring.enemyPrefabs),
                 };
 
                 // The first round starts at the starting gun: 1x, nothing to roll.
@@ -73,15 +74,33 @@ namespace BachAta.Enemies
                     SideHeight = math.clamp((float2)authoring.sideHeight, -1f, 1f),
                     SideAngleRadians = math.radians(math.clamp((float2)authoring.sideAngleDegrees, 0f, 80f)),
                 });
+            }
 
+            // Both rosters keep duplicate entries as weights and use one random draw per enemy.
+            private int BakePrefabs(Entity entity, GameObject[] enemies)
+            {
                 var prefabs = AddBuffer<EnemyPrefabElement>(entity);
-                foreach (var prefab in authoring.enemyPrefabs)
+                var shared = 0;
+                foreach (var prefab in enemies)
                 {
-                    if (prefab != null)
+                    if (prefab == null)
                     {
-                        prefabs.Add(new EnemyPrefabElement { Prefab = GetEntity(prefab, TransformUsageFlags.Dynamic) });
+                        continue;
+                    }
+
+                    var slot = new EnemyPrefabElement { Prefab = GetEntity(prefab, TransformUsageFlags.Dynamic) };
+                    var enemy = GetComponent<EnemyAuthoring>(prefab);
+                    if (enemy != null && enemy.IsGunship)
+                    {
+                        prefabs.Add(slot);
+                    }
+                    else
+                    {
+                        prefabs.Insert(shared++, slot);
                     }
                 }
+
+                return prefabs.Length - shared;
             }
         }
     }

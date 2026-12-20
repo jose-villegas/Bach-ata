@@ -5,7 +5,7 @@ worms alive: three as it starts, rising to five by its end. When it is short of 
 shot down or the wave has just risen, a new hole opens after a delay that shortens as the wave goes
 on, from 3 seconds at its start to half a second at its end, so it ends in a rush of new holes. When
 the wave ends, every worm still out goes back down its hole the way it came, worth nothing, and the
-hole closes. The next wave comes 20 seconds later.
+hole closes. The next wave is due 20 seconds later.
 
 Holes open no closer together than 4.5 units and no nearer than 3 units to the player, and leave
 at least 2.5 units between a hole's rim and the bottom of the field, so the player can still slip
@@ -19,6 +19,20 @@ pity rules), and the grid snaps back: the pinch lets go, overshoots into a bulge
 and settles flat.
 
 The code is in `Assets/Source/Runtime/Worms/`; the grid's side of it is `GridHole` in `Effects/`.
+
+## Enemy combinations
+
+At most three enemy types share the field. Regular rounds draw Scouts, Turrets and Gunships
+with weights 2:1:1. During worm waves, Scouts and Turrets keep their 2:1 ratio and the round
+keeps its full enemy count. Worms spawn separately.
+
+Gunships stop spawning **4 seconds before** each wave (`GunshipPauseLead`). The first pause
+starts when round 1 clears. If a Gunship is still out when the wave is due, the first hole waits
+until the last Gunship dies or flies off. The wave still gets all 30 seconds. Gunships return to
+the draw once the wave ends and the last worm link is gone.
+
+The proposed roster for the Loom prototype is Scout, Gunship and Loom. Worms and the Loom
+would appear in separate waves.
 
 ## Lifecycle
 

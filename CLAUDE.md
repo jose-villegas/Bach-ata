@@ -3,6 +3,12 @@
 Bullet hell (1942-style vertical shooter) on **Unity 6.6 ECS + Jobs + Burst**.
 Design: `Docs/DESIGN.md`.
 
+## Pull requests and review
+
+- For each new change request, work on a feature branch and open a PR against `main`. Never push directly to `main`.
+- Review the PR, address findings, rerun affected checks and review the updated diff. Repeat until the latest revision has been reviewed, all blocking feedback is resolved and required checks pass.
+- A request to push publishes the branch and PR. Keep merging separate until authorized.
+
 ## Layers
 
 | Layer | Tech | Rule |

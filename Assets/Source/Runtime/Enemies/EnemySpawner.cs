@@ -3,6 +3,10 @@ using Unity.Mathematics;
 
 namespace BachAta.Enemies
 {
+    public struct GunshipTag : IComponentData
+    {
+    }
+
     public enum SpawnerPhase : byte
     {
         /// <summary>Spawning this round's enemies, one per interval.</summary>
@@ -33,6 +37,9 @@ namespace BachAta.Enemies
         public int EnemiesPerRoundGrowth;
         public int MaxEnemiesPerRound;
         public SpawnerPhase Phase;
+
+        // The last slots in the weighted prefab buffer are reserved for Gunships.
+        public int GunshipSlots;
 
         /// <summary>Enemies spawned so far this round (not ticks: a tick may spawn several).</summary>
         public int SpawnedThisRound;

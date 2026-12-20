@@ -91,8 +91,10 @@ namespace BachAta.Worms
         /// <summary>Seconds a wave opens holes for; then its worms withdraw.</summary>
         public float WaveDuration;
 
-        /// <summary>Seconds from a wave's end to the next one's start.</summary>
+        /// <summary>Minimum seconds from a wave's end to the next one's start.</summary>
         public float WaveBreak;
+
+        public float GunshipPauseLead;
 
         /// <summary>
         /// How long the wave takes to make up a missing worm, in seconds: from this at its start,
@@ -197,6 +199,20 @@ namespace BachAta.Worms
         /// <summary>Seconds to the next hole in this wave.</summary>
         public float Timer;
         public Random Random;
+
+        internal bool BlocksGunships(in WormSettings settings, int roundsCleared, float deltaTime)
+        {
+            if (roundsCleared < settings.FirstRound)
+            {
+                return false;
+            }
+
+            // The enemy job runs before the wave clock advances. Include the step that opens a hole.
+            var next = Cycle + deltaTime;
+            return Cycle < settings.WaveDuration
+                ? next >= -settings.GunshipPauseLead
+                : next >= settings.WaveDuration + settings.WaveBreak - settings.GunshipPauseLead;
+        }
     }
 
     /// <summary>The spawner as baked, kept for "play again".</summary>

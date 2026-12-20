@@ -1,5 +1,6 @@
 using BachAta.Combat;
 using BachAta.Effects;
+using BachAta.Enemies;
 using BachAta.Pickups;
 using BachAta.Player;
 using BachAta.Rules;
@@ -80,6 +81,32 @@ namespace BachAta.Tests.Worms
             Tick(600);
 
             Assert.That(Holes().Length, Is.EqualTo(0));
+        }
+
+        [TestCase(-0.25f)]
+        [TestCase(49.75f)]
+        public void Update_WaveWaitsForLastGunship_ThenGetsItsFullDuration(float cycle)
+        {
+            settings.WaveDuration = 30f;
+            entityManager.SetComponentData(spawner, settings);
+            entityManager.SetComponentData(spawner, new WormSpawner { Cycle = cycle, Random = Random.CreateFromIndex(3) });
+            var first = entityManager.CreateEntity(typeof(GunshipTag));
+            var last = entityManager.CreateEntity(typeof(GunshipTag));
+
+            Tick(60);
+            entityManager.DestroyEntity(first);
+            Tick(60);
+            Assert.That(Holes().Length, Is.Zero);
+            Assert.That(entityManager.GetComponentData<WormSpawner>(spawner).Cycle, Is.Zero);
+
+            entityManager.DestroyEntity(last);
+            Tick(1);
+            Assert.That(Holes().Length, Is.EqualTo(1));
+            Assert.That(entityManager.GetComponentData<WormSpawner>(spawner).Cycle, Is.EqualTo(Step).Within(1e-5f));
+            Tick(30 * 60 - 2);
+            Assert.That(Alive(), Is.Positive);
+            Tick(2);
+            Assert.That(Alive(), Is.Zero);
         }
 
         [Test]
