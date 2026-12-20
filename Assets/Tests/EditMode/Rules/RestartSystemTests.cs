@@ -175,6 +175,7 @@ namespace BachAta.Tests.Rules
         public void Update_RestartDuringLoom_ClearsTheRowAndStartsWithWorms()
         {
             entityManager.CreateEntity(typeof(EnemyTag), typeof(LoomFold));
+            entityManager.CreateEntity(typeof(LoomDissolve));
             var waves = entityManager.CreateEntity(typeof(WormSpawner), typeof(InitialWormSpawner));
             entityManager.SetComponentData(waves, new WormSpawner { LoomTurn = true, LoomPass = 2, LoomSide = -1f });
             Request();
@@ -182,6 +183,7 @@ namespace BachAta.Tests.Rules
             system.Update(world.Unmanaged);
 
             Assert.That(Count<LoomFold>(), Is.Zero);
+            Assert.That(Count<LoomDissolve>(), Is.Zero);
             var clock = entityManager.GetComponentData<WormSpawner>(waves);
             Assert.That(clock.LoomTurn, Is.False);
             Assert.That(clock.LoomPass, Is.Zero);

@@ -38,12 +38,16 @@ The Loom gets Scouts and Gunships at 2:1. Turrets stop spawning 4 seconds before
 
 | Phase | What to look for |
 |---|---|
-| Warning · 1.35 s | Two hollow diamonds pull dashed pink threads toward the edges of the field. The two-unit opening lies between their inner tips. Both diamonds can be shot immediately. |
+| Warp · 0.3 s | The grid pinches inward at two points. Shots pass through. |
+| Growth · 0.25 s | The diamonds grow out of the pinches. Their hitboxes grow with them. |
+| Weave · 0.65 s | A groove forms toward each edge of the field. A dashed pink thread grows along it. |
+| Hold · 0.15 s | The completed threads stay harmless until the 1.35-second warning ends. The opening between the diamonds is two units wide. |
 | Sweep · 3.9 s | The threads turn solid and sweep down, trailing sparks along their full length. Fly between the diamonds or shoot one to release its side. |
 | Recovery · 0.15 s | The grid springs back. The opening shifts to the opposite side for the next pass. |
 
-Three passes per encounter. Each diamond takes 15 damage and scores 500 before round bonuses.
-Breaking one releases its thread even on the crossing tick. The other keeps sweeping.
+Five passes over 27 seconds. Each diamond takes 25 damage and scores 500 before round bonuses.
+Breaking one releases its side immediately, even on the crossing tick. The harmless thread
+dissolves outward in 0.4 seconds and sends two tall waves up and down the grid. The other side keeps sweeping.
 Each sweep can cost at most one shield point or one hit. A lost life's shockwave clears the
 fold and skips any pass due while the ring is active. The next pass gets its full warning.
 

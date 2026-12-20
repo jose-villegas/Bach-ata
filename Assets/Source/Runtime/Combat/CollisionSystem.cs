@@ -412,7 +412,10 @@ namespace BachAta.Combat
                 // One hit per sweep, even if a large shield reaches both diamonds.
                 foreach (var diamond in Diamonds)
                 {
-                    Folds.GetRefRW(diamond).ValueRW.Spent = true;
+                    if (!Dead.IsComponentEnabled(diamond))
+                    {
+                        Folds.GetRefRW(diamond).ValueRW.Spent = true;
+                    }
                 }
             }
 

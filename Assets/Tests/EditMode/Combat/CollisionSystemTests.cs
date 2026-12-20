@@ -59,6 +59,20 @@ namespace BachAta.Tests.Combat
         }
 
         [Test]
+        public void Update_OtherThreadHitsOnKillTick_StillAllowsBrokenThreadToDissolve()
+        {
+            var player = CreatePlayer(new float2(-3f, 0f), 3, 0f, 0f);
+            var left = CreateFold(2f, -1f);
+            var right = CreateFold(2f, 1f);
+            CreatePlayerBullet(new float2(1.4f, 0f), 15);
+            Step();
+            Assert.That(entityManager.GetComponentData<Health>(player).Value, Is.EqualTo(2));
+            Assert.That(entityManager.GetComponentData<LoomFold>(left).Spent, Is.True);
+            Assert.That(entityManager.IsComponentEnabled<Dead>(right), Is.True);
+            Assert.That(entityManager.GetComponentData<LoomFold>(right).Spent, Is.False);
+        }
+
+        [Test]
         public void Update_BothDiamondsShotDuringWarning_ClearsThePass()
         {
             var left = CreateFold(0.5f, -1f);

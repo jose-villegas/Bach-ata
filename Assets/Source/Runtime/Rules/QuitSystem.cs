@@ -1,6 +1,7 @@
 using BachAta.Combat;
 using BachAta.Effects;
 using BachAta.Enemies;
+using BachAta.Looms;
 using BachAta.Pickups;
 using BachAta.Player;
 using BachAta.Simulation;
@@ -31,7 +32,7 @@ namespace BachAta.Rules
         [BurstCompile]
         public void OnCreate(ref SystemState state)
         {
-            clearedQuery = SystemAPI.QueryBuilder().WithAny<PlayerBulletTag, EnemyBulletTag, Pickup, WormHole>().Build();
+            clearedQuery = SystemAPI.QueryBuilder().WithAny<PlayerBulletTag, EnemyBulletTag, Pickup, WormHole, LoomDissolve>().Build();
             requestQuery = SystemAPI.QueryBuilder().WithAll<QuitRequest>().Build();
             state.RequireForUpdate(requestQuery);
         }

@@ -226,7 +226,7 @@ namespace BachAta.Effects
                 var held = float2.zero;
                 foreach (var fold in Folds)
                 {
-                    held.y += fold.Pull(point);
+                    held += fold.Pull(point);
                 }
 
                 foreach (var hole in Holes)

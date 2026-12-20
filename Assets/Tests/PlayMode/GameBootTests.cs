@@ -59,6 +59,9 @@ namespace BachAta.Tests.PlayMode
             using var holes = manager.CreateEntityQuery(typeof(WormHole));
             using var turrets = manager.CreateEntityQuery(typeof(TurretTag));
             var settings = manager.GetComponentData<WormSettings>(waves.GetSingletonEntity());
+            Assert.That(settings.Loom.Passes, Is.EqualTo(5));
+            Assert.That(settings.Loom.DissolveSeconds, Is.Positive);
+            Assert.That(settings.Loom.ReleaseKick, Is.Positive);
             var clock = waves.GetSingleton<WormSpawner>();
             var state = game.GetSingleton<GameState>();
             state.RoundsCleared = settings.FirstRound;
@@ -84,6 +87,8 @@ namespace BachAta.Tests.PlayMode
                 foreach (var core in pair)
                 {
                     Assert.That(manager.GetComponentData<LoomFold>(core).Moving, Is.False);
+                    Assert.That(manager.GetComponentData<CircleCollider>(core).Radius, Is.Zero);
+                    Assert.That(manager.GetComponentData<Health>(core).Max, Is.EqualTo(25));
                     var sprite = manager.GetSharedComponent<RenderSprite>(core);
                     Assert.That(sprite.Material.Value.name, Is.EqualTo("Loom"));
                 }
@@ -97,6 +102,7 @@ namespace BachAta.Tests.PlayMode
 
             var fold = manager.GetComponentData<LoomFold>(left);
             Assert.That(fold.Moving, Is.True);
+            Assert.That(manager.GetComponentData<CircleCollider>(left).Radius, Is.EqualTo(settings.Loom.CoreRadius));
             Assert.That(fold.Centre.y, Is.LessThan(start));
             Assert.That(manager.GetComponentData<LocalTransform>(left).Position.xy, Is.EqualTo(fold.Centre));
             Assert.That(manager.GetComponentData<LocalTransform>(right).Position.y, Is.EqualTo(fold.Centre.y));

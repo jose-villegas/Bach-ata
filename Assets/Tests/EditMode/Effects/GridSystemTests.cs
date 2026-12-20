@@ -79,6 +79,61 @@ namespace BachAta.Tests.Effects
         }
 
         [Test]
+        public void Update_LoomWarpsSpawnPointThenDentsTheRowAlongTheGrowingThread()
+        {
+            var fold = new LoomFold
+            {
+                Centre = new float2(1f, 0f), Width = 5f, Side = 1f, Age = 0.3f,
+                Settings = new LoomSettings
+                {
+                    WarpSeconds = 0.3f, GrowSeconds = 0.25f, WeaveSeconds = 0.65f, Warning = 1.35f,
+                    PullRadius = 2.2f, PullStrength = 0.83f, CoreRadius = 0.5f, GapWidth = 2f
+                }
+            };
+            var near = new float2(2f, 0f);
+            var far = new float2(5f, 1f);
+            Assert.That(fold.Pull(near).x, Is.Negative);
+            Assert.That(fold.Pull(far), Is.EqualTo(float2.zero));
+            Assert.That(fold.VisibleLength, Is.Zero);
+            fold.Age = 0.875f;
+            Assert.That(fold.VisibleLength, Is.EqualTo(2f).Within(1e-5f));
+            Assert.That(fold.Pull(new float2(3f, 1f)).y, Is.Negative);
+            Assert.That(fold.Pull(far).y, Is.Zero);
+            fold.Age = 1.3f;
+            Assert.That(fold.Pull(far).y, Is.LessThan(-0.4f));
+            Assert.That(fold.Moving, Is.False);
+        }
+
+        [TestCase(-1)]
+        [TestCase(1)]
+        public void Update_BrokenLoom_LaunchesTwoVerticalWavesOnlyAlongItsThread(int side)
+        {
+            var commands = world.CreateSystemManaged<EndFixedStepSimulationEntityCommandBufferSystem>();
+            var release = world.CreateSystem<LoomDissolveSystem>();
+            var death = world.CreateSystem<DeathSystem>();
+            var diamond = entityManager.CreateEntity(typeof(LoomFold), typeof(Dead));
+            entityManager.SetComponentData(diamond, new LoomFold
+            {
+                Centre = new float2(side, 0f), Side = side, Width = 4.5f, Age = 2f,
+                Settings = new LoomSettings { Warning = 1f, Sweep = 3f, CoreRadius = 0.5f, PullRadius = 2.2f, ReleaseKick = 14f }
+            });
+            release.Update(world.Unmanaged);
+            death.Update(world.Unmanaged);
+            commands.Update();
+
+            var column = 5 + side * 3;
+            var velocity = entityManager.GetBuffer<GridVelocity>(grid);
+            Assert.That(velocity[6 * 11 + column].Value.y, Is.GreaterThan(13f));
+            Assert.That(velocity[4 * 11 + column].Value.y, Is.LessThan(-13f));
+            Assert.That(velocity[6 * 11 + 5].Value, Is.EqualTo(float2.zero));
+            Assert.That(velocity[6 * 11 + 5 - side * 3].Value, Is.EqualTo(float2.zero));
+            Assert.That(velocity[8 * 11 + column].Value, Is.EqualTo(float2.zero));
+            Tick(15);
+            Assert.That(Displacement(column, 8).y, Is.GreaterThan(0.1f));
+            Assert.That(Displacement(column, 2).y, Is.LessThan(-0.1f));
+        }
+
+        [Test]
         public void Push_InsideRadius_PointsAwayAndFadesWithDistance()
         {
             var near = GridSystem.Push(new float2(1f, 0f), float2.zero, 4f, 10f);

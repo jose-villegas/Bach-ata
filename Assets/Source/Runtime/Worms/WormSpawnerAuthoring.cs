@@ -157,8 +157,13 @@ namespace BachAta.Worms
                 else
                 {
                     fold.Warning = math.max(0.1f, fold.Warning);
+                    fold.WarpSeconds = math.clamp(fold.WarpSeconds, 0f, fold.Warning);
+                    fold.GrowSeconds = math.clamp(fold.GrowSeconds, 0f, fold.Warning - fold.WarpSeconds);
+                    fold.WeaveSeconds = math.clamp(fold.WeaveSeconds, 0f, fold.Warning - fold.WarpSeconds - fold.GrowSeconds);
                     fold.Sweep = math.max(0.1f, fold.Sweep);
                     fold.Recovery = math.max(0.1f, fold.Recovery);
+                    fold.DissolveSeconds = math.clamp(fold.DissolveSeconds, 0f, fold.Interval);
+                    fold.ReleaseKick = math.max(0f, fold.ReleaseKick);
                     fold.Health = math.max(1, fold.Health);
                     fold.CoreRadius = math.clamp(fold.CoreRadius, 0.1f, 1f);
                     fold.GapWidth = math.max(fold.CoreRadius * 2f, fold.GapWidth);

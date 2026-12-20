@@ -17,15 +17,17 @@ namespace BachAta.Rendering
         private const float LengthScale = 64f / 52f;
         private const float WidthScale = 64f / 4f;
         private const int MaxDashes = 32;
+        private const int Fragments = 5;
 
-        private readonly Matrix4x4[] strokes = new Matrix4x4[MaxDashes * 2];
+        // The last pair can still be dissolving as the next pair starts its warning.
+        private readonly Matrix4x4[] strokes = new Matrix4x4[MaxDashes * 4];
         private Mesh quad;
         private int count;
 
         protected override void OnCreate()
         {
             RequireForUpdate<LoomLook>();
-            RequireForUpdate<LoomFold>();
+            RequireForUpdate(SystemAPI.QueryBuilder().WithAny<LoomFold, LoomDissolve>().Build());
         }
 
         protected override void OnUpdate()
@@ -40,7 +42,12 @@ namespace BachAta.Rendering
             count = 0;
             foreach (var fold in SystemAPI.Query<RefRO<LoomFold>>())
             {
-                Thread(fold.ValueRO);
+                Thread(fold.ValueRO, 0f);
+            }
+
+            foreach (var dissolve in SystemAPI.Query<RefRO<LoomDissolve>>())
+            {
+                Thread(dissolve.ValueRO.Fold, dissolve.ValueRO.Cleared);
             }
 
             if (count == 0)
@@ -56,25 +63,57 @@ namespace BachAta.Rendering
             Graphics.RenderMeshInstanced(draw, quad, 0, strokes, count);
         }
 
-        private void Thread(in LoomFold fold)
+        private void Thread(in LoomFold fold, float cleared)
         {
-            var start = fold.Centre.x + fold.Side * fold.Settings.CoreRadius;
-            var length = fold.Width - 2f * fold.Settings.CoreRadius;
-            if (fold.Spent || length <= 0f)
+            var length = fold.ThreadLength;
+            var visible = fold.VisibleLength;
+            if (fold.Spent || cleared >= visible)
             {
                 return;
             }
 
-            var pieces = fold.Moving ? 1 : Mathf.Clamp(Mathf.RoundToInt(length / fold.Settings.CoreRadius), 1, MaxDashes);
+            if (fold.Moving)
+            {
+                Unravel(fold, cleared, length);
+                return;
+            }
+
+            // Clip each dash in place so the warning never slides toward the edge.
+            var pieces = Mathf.Clamp(Mathf.RoundToInt(length / fold.Settings.CoreRadius), 1, MaxDashes);
             var pitch = length / pieces;
-            var span = fold.Moving ? pitch : pitch * Mathf.Lerp(0.25f, 0.72f, fold.Charge);
-            var thickness = fold.Settings.HalfThickness * (fold.Moving ? 1.2f : 0.6f);
-            var size = new Vector3(span * LengthScale, thickness * WidthScale, 1f);
+            var span = pitch * Mathf.Lerp(0.25f, 0.72f, fold.Charge);
+            var weight = 0.6f * Mathf.Sqrt(fold.Charge);
             for (var i = 0; i < pieces; i++)
             {
-                var x = start + fold.Side * (i + 0.5f) * pitch;
-                strokes[count++] = Matrix4x4.TRS(new Vector3(x, fold.Centre.y, 0f), Quaternion.identity, size);
+                var start = (i + 0.5f) * pitch - span * 0.5f;
+                Stroke(fold, Mathf.Max(start, cleared), Mathf.Min(start + span, visible), weight);
             }
+        }
+
+        private void Unravel(in LoomFold fold, float cleared, float length)
+        {
+            var band = Mathf.Min(fold.Settings.CoreRadius, Mathf.Min(cleared, length - cleared));
+            var pitch = band / Fragments;
+            for (var i = 0; i < Fragments && band > 0f; i++)
+            {
+                var end = cleared + (i + 1) * pitch;
+                var fraction = (i + 1f) / (Fragments + 1f);
+                Stroke(fold, end - pitch * fraction, end, 1.2f * fraction);
+            }
+
+            Stroke(fold, cleared + band, length, 1.2f);
+        }
+
+        private void Stroke(in LoomFold fold, float start, float end, float weight)
+        {
+            if (end <= start)
+            {
+                return;
+            }
+
+            var centre = new Vector3(fold.ThreadX((start + end) * 0.5f), fold.Centre.y, 0f);
+            var size = new Vector3((end - start) * LengthScale, fold.Settings.HalfThickness * weight * WidthScale, 1f);
+            strokes[count++] = Matrix4x4.TRS(centre, Quaternion.identity, size);
         }
     }
 }

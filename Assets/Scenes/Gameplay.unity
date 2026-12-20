@@ -164,10 +164,15 @@ MonoBehaviour:
   loomPrefab: {fileID: 6079465380300294273, guid: 88c65d448f9b9144aa84a228af67dee1, type: 3}
   threadMaterial: {fileID: 2100000, guid: 0d19543613b6f434d81fe13aecbd2d30, type: 2}
   loom:
-    Passes: 3
+    Passes: 5
     Warning: 1.35
+    WarpSeconds: 0.3
+    GrowSeconds: 0.25
+    WeaveSeconds: 0.65
     Sweep: 3.9
     Recovery: 0.15
+    DissolveSeconds: 0.4
+    ReleaseKick: 14
     TurretPauseLead: 4
     GapWidth: 2
     CoreRadius: 0.4
@@ -175,7 +180,7 @@ MonoBehaviour:
     StartInset: 3.5
     PullRadius: 2.2
     PullStrength: 0.83
-    Health: 15
+    Health: 25
     Score: 500
   holeRadius: 2
   depth: -0.99

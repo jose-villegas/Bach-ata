@@ -143,13 +143,100 @@ namespace BachAta.Tests.Worms
         }
 
         [Test]
-        public void Update_LoomWaitsForTurretThenRunsThreePassesAndReturnsToWorms()
+        public void Update_DiamondHitboxGrowsWithTheSpriteAfterTheWarp()
+        {
+            var sweep = world.CreateSystem<LoomSystem>();
+            var fold = new LoomFold
+            {
+                Side = 1f, Width = 4f, Speed = 3f,
+                Settings = new LoomSettings
+                {
+                    WarpSeconds = 0.3f, GrowSeconds = 0.25f, WeaveSeconds = 0.65f,
+                    Warning = 1.35f, Sweep = 3.9f, CoreRadius = 0.4f
+                }
+            };
+            using var buffer = new EntityCommandBuffer(Allocator.Temp);
+            fold.Spawn(buffer, Entity.Null);
+            buffer.Playback(entityManager);
+            using var folds = entityManager.CreateEntityQuery(typeof(LoomFold));
+            var diamond = folds.GetSingletonEntity();
+            Assert.That(entityManager.GetComponentData<LocalTransform>(diamond).Scale, Is.Zero);
+            Assert.That(entityManager.GetComponentData<CircleCollider>(diamond).Radius, Is.Zero);
+            world.SetTime(new TimeData(0.425f, 0.425f));
+            sweep.Update(world.Unmanaged);
+            Assert.That(entityManager.GetComponentData<CircleCollider>(diamond).Radius, Is.EqualTo(0.2f).Within(1e-5f));
+            Assert.That(entityManager.GetComponentData<LocalTransform>(diamond).Scale, Is.EqualTo(0.2f * 64f / 22f).Within(1e-5f));
+            Assert.That(folds.GetSingleton<LoomFold>().VisibleLength, Is.Zero);
+            world.SetTime(new TimeData(1.4f, 0.975f));
+            sweep.Update(world.Unmanaged);
+            Assert.That(entityManager.GetComponentData<CircleCollider>(diamond).Radius, Is.EqualTo(0.4f));
+            Assert.That(entityManager.GetComponentData<LocalTransform>(diamond).Position.y, Is.EqualTo(-0.15f).Within(1e-5f));
+        }
+
+        [TestCase(-1f, 0.5f)]
+        [TestCase(1f, 0.5f)]
+        [TestCase(-1f, 2f)]
+        [TestCase(1f, 2f)]
+        public void Update_BrokenThread_DissolvesOutwardAfterDiamondIsGone(float side, float age)
+        {
+            var dissolve = world.CreateSystem<LoomDissolveSystem>();
+            var death = world.CreateSystem<DeathSystem>();
+            var diamond = entityManager.CreateEntity(typeof(LoomFold), typeof(Dead));
+            entityManager.SetComponentData(diamond, new LoomFold
+            {
+                Centre = new float2(side, 3f), Side = side, Width = 4f, Age = age,
+                Settings = new LoomSettings { Warning = 1f, WeaveSeconds = 1f, Sweep = 3f, CoreRadius = 0.5f, DissolveSeconds = 0.4f }
+            });
+            using var threads = entityManager.CreateEntityQuery(typeof(LoomDissolve));
+            world.SetTime(new TimeData(0, 0.2f));
+            dissolve.Update(world.Unmanaged);
+            death.Update(world.Unmanaged);
+            commands.Update();
+
+            Assert.That(entityManager.Exists(diamond), Is.False);
+            var thread = threads.GetSingleton<LoomDissolve>();
+            Assert.That(thread.Fold.ThreadX(thread.Cleared), Is.EqualTo(side * 1.5f));
+            Assert.That(entityManager.HasComponent<LoomFold>(threads.GetSingletonEntity()), Is.False);
+            Assert.That(entityManager.HasComponent<EnemyTag>(threads.GetSingletonEntity()), Is.False);
+
+            dissolve.Update(world.Unmanaged);
+            commands.Update();
+            thread = threads.GetSingleton<LoomDissolve>();
+            Assert.That(thread.Fold.ThreadX(thread.Cleared), Is.EqualTo(side * (age < 1f ? 2.25f : 3f)));
+            Assert.That(thread.Fold.ThreadX(thread.Fold.VisibleLength), Is.EqualTo(side * (age < 1f ? 3f : 4.5f)));
+            Assert.That(thread.Fold.Age, Is.EqualTo(age), "a broken warning must never turn solid");
+            Assert.That(thread.Fold.Centre.y, Is.EqualTo(3f));
+
+            dissolve.Update(world.Unmanaged);
+            commands.Update();
+            Assert.That(threads.IsEmptyIgnoreFilter, Is.True);
+        }
+
+        [TestCase(true, 2f)]
+        [TestCase(false, 4f)]
+        public void Update_SpentOrExpiredThread_StaysGone(bool spent, float age)
+        {
+            var dissolve = world.CreateSystem<LoomDissolveSystem>();
+            var diamond = entityManager.CreateEntity(typeof(LoomFold), typeof(Dead));
+            entityManager.SetComponentData(diamond, new LoomFold
+            {
+                Spent = spent, Width = 4f, Age = age,
+                Settings = new LoomSettings { Warning = 1f, Sweep = 3f, CoreRadius = 0.5f, DissolveSeconds = 0.4f }
+            });
+            dissolve.Update(world.Unmanaged);
+            commands.Update();
+            using var threads = entityManager.CreateEntityQuery(typeof(LoomDissolve));
+            Assert.That(threads.IsEmptyIgnoreFilter, Is.True);
+        }
+
+        [Test]
+        public void Update_LoomWaitsForTurretThenRunsFivePassesAndReturnsToWorms()
         {
             settings.WaveDuration = 30f;
             settings.Loom = new LoomSettings
             {
-                Passes = 3, Warning = 1.35f, Sweep = 3.9f, Recovery = 0.15f, GapWidth = 2f, StartInset = 3.5f,
-                Health = 30, CoreRadius = 0.58f, TurretPauseLead = 4f
+                Passes = 5, Warning = 1.35f, Sweep = 3.9f, Recovery = 0.15f, GapWidth = 2f, StartInset = 3.5f,
+                Health = 25, CoreRadius = 0.4f, TurretPauseLead = 4f
             };
             entityManager.SetComponentData(spawner, settings);
             entityManager.SetComponentData(spawner, new WormSpawner { Cycle = 49.9f, Random = Random.CreateFromIndex(43) });
@@ -161,7 +248,7 @@ namespace BachAta.Tests.Worms
             entityManager.DestroyEntity(turret);
 
             var side = 1f;
-            for (var pass = 0; pass < 3; pass++)
+            for (var pass = 0; pass < settings.Loom.Passes; pass++)
             {
                 Tick(2);
                 using var pair = folds.ToComponentDataArray<LoomFold>(Allocator.Temp);

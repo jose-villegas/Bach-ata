@@ -10,8 +10,13 @@ namespace BachAta.Looms
     {
         public int Passes;
         public float Warning;
+        public float WarpSeconds;
+        public float GrowSeconds;
+        public float WeaveSeconds;
         public float Sweep;
         public float Recovery;
+        public float DissolveSeconds;
+        public float ReleaseKick;
         public float TurretPauseLead;
         public float GapWidth;
         public float CoreRadius;
@@ -38,7 +43,18 @@ namespace BachAta.Looms
         public bool Spent;
 
         public readonly bool Moving => Age >= Settings.Warning;
-        public readonly float Charge => math.saturate(Age / Settings.Warning);
+        internal readonly float Radius => Settings.CoreRadius * Ease(Age - Settings.WarpSeconds, Settings.GrowSeconds);
+        // The thread meets the diamond's outer point at x = ±22 on a 64-pixel quad.
+        internal readonly float SpriteScale => Radius * (64f / 22f);
+        internal readonly float Charge => Ease(Age - Settings.WarpSeconds - Settings.GrowSeconds, Settings.WeaveSeconds);
+        internal readonly float ThreadLength => Width - 2f * Settings.CoreRadius;
+        internal readonly float VisibleLength => ThreadLength * Charge;
+        internal readonly bool CanBreak => !Spent && Age < Settings.Warning + Settings.Sweep && VisibleLength > 0f;
+
+        internal readonly float ThreadX(float distance)
+        {
+            return Centre.x + Side * (Settings.CoreRadius + distance);
+        }
 
         internal static void SpawnPair(EntityCommandBuffer commands, Entity prefab, in LoomSettings settings,
             float2 bounds, float playerY, float offset)
@@ -67,10 +83,8 @@ namespace BachAta.Looms
             var core = prefab == Entity.Null ? commands.CreateEntity() : commands.Instantiate(prefab);
             commands.AddComponent(core, this);
             commands.AddComponent<EnemyTag>(core);
-            // The thread meets the diamond's outer point at x = ±22 on a 64-pixel quad.
-            var scale = Settings.CoreRadius * (64f / 22f);
-            commands.AddComponent(core, LocalTransform.FromPositionRotationScale(new float3(Centre, 0f), quaternion.identity, scale));
-            commands.AddComponent(core, new CircleCollider { Radius = Settings.CoreRadius });
+            commands.AddComponent(core, LocalTransform.FromPositionRotationScale(new float3(Centre, 0f), quaternion.identity, SpriteScale));
+            commands.AddComponent(core, new CircleCollider { Radius = Radius });
             commands.AddComponent(core, new Health { Value = Settings.Health, Max = Settings.Health });
             commands.AddComponent(core, new ScoreValue { Value = Settings.Score });
             commands.AddComponent<Dead>(core);
@@ -104,17 +118,48 @@ namespace BachAta.Looms
             return new float2(Side * x, y);
         }
 
-        internal readonly float Pull(float2 point)
+        internal readonly float2 Pull(float2 point)
         {
             if (Spent)
             {
-                return 0f;
+                return float2.zero;
             }
 
-            var distance = point.y - Centre.y;
-            var weight = math.saturate(1f - distance * distance / (Settings.PullRadius * Settings.PullRadius));
-            var edge = math.smoothstep(-Settings.CoreRadius, 0f, (point.x - Centre.x) * Side);
-            return -distance * weight * weight * edge * Settings.PullStrength * Charge;
+            var offset = point - Centre;
+            var along = offset.x * Side;
+            var edge = math.smoothstep(-Settings.CoreRadius, 0f, along);
+            var row = new float2(0f, -offset.y * edge * Falloff(offset.y * offset.y, Settings.PullRadius));
+            if (Moving || Charge >= 1f)
+            {
+                return row;
+            }
+
+            // The pinches meet at most at the gap centre. Each opens into a groove ahead of the stitches.
+            var radius = math.min(Settings.PullRadius, Settings.CoreRadius + Settings.GapWidth * 0.5f);
+            var pinch = -offset * Falloff(math.lengthsq(offset), radius) * Ease(Age, Settings.WarpSeconds);
+            var ahead = along - Settings.CoreRadius - VisibleLength;
+            var groove = 1f - math.smoothstep(0f, radius, ahead);
+            return math.lerp(pinch, row * groove, Charge);
+        }
+
+        internal readonly float Kick(float2 point)
+        {
+            var along = (point.x - Centre.x) * Side;
+            var across = math.smoothstep(-Settings.CoreRadius, Settings.CoreRadius, along)
+                * (1f - math.smoothstep(VisibleLength, VisibleLength + Settings.CoreRadius, along));
+            var height = (point.y - Centre.y) / Settings.PullRadius;
+            return across * Settings.ReleaseKick * math.sin(math.PI * math.clamp(height, -1f, 1f));
+        }
+
+        private readonly float Falloff(float distanceSq, float radius)
+        {
+            var weight = math.saturate(1f - distanceSq / (radius * radius));
+            return weight * weight * Settings.PullStrength;
+        }
+
+        private static float Ease(float time, float duration)
+        {
+            return duration > 0f ? math.smoothstep(0f, duration, time) : math.step(0f, time);
         }
     }
 }
