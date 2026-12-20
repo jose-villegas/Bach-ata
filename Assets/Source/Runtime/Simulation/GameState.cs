@@ -1,3 +1,4 @@
+using BachAta.Bosses;
 using Unity.Entities;
 using Unity.Mathematics;
 
@@ -37,6 +38,8 @@ namespace BachAta.Simulation
     public struct GameState : IComponentData
     {
         public GamePhase Phase;
+        internal BossGoal Practice;
+        internal int BossRemaining;
         public int Score;
         public int Lives;
         public int Kills;
@@ -106,6 +109,8 @@ namespace BachAta.Simulation
     /// <summary>A one-shot request entity: the UI creates it, <see cref="RestartSystem"/> consumes it.</summary>
     public struct RestartRequest : IComponentData
     {
+        internal BossGoal Practice;
+
         /// <summary>The saved win count (the UI owns persistence), so the new round's targets match it.</summary>
         public int Wins;
     }

@@ -1,3 +1,4 @@
+using BachAta.Bosses;
 using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
@@ -41,6 +42,33 @@ namespace BachAta.Enemies
         [Tooltip("Entry angle range below horizontal, degrees: low skims across, high dives. Clamped to 0..80.")]
         [SerializeField] private Vector2 sideAngleDegrees = new(15f, 40f);
 
+        [Header("Boss practice")]
+        [SerializeField] private BossSettings boss = DefaultBoss;
+
+        internal static BossSettings DefaultBoss => new()
+        {
+            FirstSeed = 19,
+            Period = 6f,
+            Travel = 25f,
+            DriveShare = 0.3f,
+            OpenFraction = new float2(0.25f, 0.6f),
+            ScorePerHealth = 20,
+            ContactDamage = 1,
+            VolleyInterval = 2.1f,
+            FirstShot = 1.6f,
+            Stagger = 0.43f,
+            FanCount = 5,
+            SpiralCount = 12,
+            SpreadDegrees = 62f,
+            SpinDegrees = 13f,
+            Core = new BossModule(120, 32, 6, new float2(1.9f, 2.2f), new float2(1.1f, 1.25f), 1f, new float3(2f, 0.16f, 0.65f)),
+            Projector = new BossModule(32, 21, 4, new float2(1, 1.3f), new float2(0.8f, 1), new float2(0.83f, 1), new float3(1f, 0.36f, 2f)),
+            Drive = new BossModule(28, 20, 4, new float2(6.5f, 8), new float2(6.7f, 8.7f), new float2(1, 0.8f), new float3(2f, 1f, 0.16f)),
+            Fan = new BossModule(36, 22, 3, new float2(0.6f, 0.9f), new float2(0.9f, 1.2f), new float2(1, 0.85f), new float3(0.12f, 1.5f, 2f)),
+            Spiral = new BossModule(42, 23, new int2(7, 9), new float2(0.8f, 1.1f), new float2(0.7f, 1), 1f, new float3(0.12f, 1.5f, 2f)),
+            Aimed = new BossModule(30, 21, 2, new float2(0.8f, 1.2f), new float2(1, 1.3f), new float2(0.64f, 1), new float3(0.12f, 1.5f, 2f)),
+        };
+
         private class Baker : Baker<EnemySpawnerAuthoring>
         {
             public override void Bake(EnemySpawnerAuthoring authoring)
@@ -65,6 +93,7 @@ namespace BachAta.Enemies
                 // The first round starts at the starting gun: 1x, nothing to roll.
                 SpawnerRounds.BeginRound(ref spawner, 1f);
                 AddComponent(entity, spawner);
+                AddComponent(entity, authoring.boss);
                 AddComponent(entity, new InitialEnemySpawner { Value = spawner });
                 AddComponent(entity, new EnemyEntry
                 {

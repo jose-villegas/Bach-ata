@@ -6,6 +6,7 @@
         "Shared.Localization",
         "Unity.Collections",
         "Unity.Entities",
+        "Unity.InputSystem",
         "Unity.Mathematics",
         "Unity.TextMeshPro",
         "Unity.Transforms",

@@ -445,7 +445,9 @@ namespace BachAta.Tests.Localization
                 l.Format(LocalizationKeys.Objective.Kills, LocalizationArgs.Progress, 99, LocalizationArgs.Target, 100),
                 l.Format(LocalizationKeys.Objective.Survive, LocalizationArgs.Progress, 119, LocalizationArgs.Target, 120),
             };
-            return others.Select(other => other + "  " + l.Get(LocalizationKeys.Objective.Any) + "  " + score).ToArray();
+            return others.Select(other => other + "  " + l.Get(LocalizationKeys.Objective.Any) + "  " + score)
+                .Append(l.Format(LocalizationKeys.Objective.Core, LocalizationArgs.Value, 120))
+                .Append(l.Format(LocalizationKeys.Objective.Parts, LocalizationArgs.Value, 8)).ToArray();
         }
 
         // The language's script fonts first, as ScriptFontFallback orders them, then the rest.

@@ -32,6 +32,8 @@ The browser link serves the last published build, still titled **Lunar Deploy**.
 | Esc | pause / options |
 | M | mute |
 
+**[Boss practice](Docs/BOSSES.md)** in this source build: press **G** on the start screen to attack a defended core or **Shift+G** to dismantle every part. Practice leaves saved scores and progression unchanged.
+
 Dev tools: **I** stats overlay, **B** stress (multiply every volley), **P** benchmark every stress level.
 
 ## Run and test

@@ -1,3 +1,4 @@
+using BachAta.Bosses;
 using BachAta.Effects;
 using BachAta.Looms;
 using BachAta.Player;
@@ -28,7 +29,7 @@ namespace BachAta.Combat
         // At least twice the largest hitbox radius, so any overlap lies within the 3x3 neighbourhood.
         internal const float CellSize = 2f;
 
-        // Ramming kills any enemy outright.
+        // Ramming kills standalone enemies outright. Boss parts survive contact with the bare ship.
         private const int RamDamage = 1_000_000;
 
         private EntityQuery enemyQuery;
@@ -319,9 +320,11 @@ namespace BachAta.Combat
         {
             [ReadOnly] public NativeReference<PlayerSnapshot> Player;
             public NativeQueue<Hit>.ParallelWriter Hits;
+            private bool boss;
 
             public bool OnChunkBegin(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
             {
+                boss = chunk.Has<BossPart>();
                 return Player.Value.InPlay;
             }
 
@@ -347,7 +350,10 @@ namespace BachAta.Combat
                 if (player.Valid && Within(player.Target.Position, position, player.Target.Radius + collider.Radius))
                 {
                     Hits.Enqueue(new Hit { Target = player.Target.Entity, Damage = damage.Value, Position = player.Target.Position });
-                    Hits.Enqueue(new Hit { Target = entity, Damage = RamDamage, Position = position });
+                    if (!boss)
+                    {
+                        Hits.Enqueue(new Hit { Target = entity, Damage = RamDamage, Position = position });
+                    }
                 }
             }
         }

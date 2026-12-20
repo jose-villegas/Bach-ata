@@ -1,3 +1,4 @@
+using BachAta.Bosses;
 using BachAta.Combat;
 using BachAta.Effects;
 using BachAta.Enemies;
@@ -26,12 +27,14 @@ namespace BachAta.Rules
     public partial struct RestartSystem : ISystem
     {
         private EntityQuery transientQuery;
+        private EntityQuery bossQuery;
         private EntityQuery requestQuery;
 
         [BurstCompile]
         public void OnCreate(ref SystemState state)
         {
             transientQuery = SystemAPI.QueryBuilder().WithAny<EnemyTag, PlayerBulletTag, EnemyBulletTag, Spark, Pickup, WormHole, LoomDissolve>().Build();
+            bossQuery = SystemAPI.QueryBuilder().WithAny<BossBody, BossRequest>().Build();
             requestQuery = SystemAPI.QueryBuilder().WithAll<RestartRequest>().Build();
             state.RequireForUpdate(requestQuery);
         }
@@ -43,12 +46,15 @@ namespace BachAta.Rules
         {
             var commands = new EntityCommandBuffer(Allocator.Temp);
             commands.DestroyEntity(transientQuery, EntityQueryCaptureMode.AtPlayback);
+            commands.DestroyEntity(bossQuery, EntityQueryCaptureMode.AtPlayback);
             commands.DestroyEntity(requestQuery, EntityQueryCaptureMode.AtPlayback);
 
             var wins = 0;
+            var practice = BossGoal.None;
             foreach (var request in SystemAPI.Query<RefRO<RestartRequest>>())
             {
                 wins = math.max(wins, request.ValueRO.Wins);
+                practice = request.ValueRO.Practice;
             }
 
             // A wave frozen mid-flight by the game over would resume into the new round and clear it.
@@ -65,7 +71,9 @@ namespace BachAta.Rules
             foreach (var (gameState, initial) in SystemAPI.Query<RefRW<GameState>, RefRO<InitialGameState>>())
             {
                 gameState.ValueRW = initial.ValueRO.Value;
-                gameState.ValueRW.Wins = wins;
+                gameState.ValueRW.Wins = practice == BossGoal.None ? wins : 0;
+                gameState.ValueRW.Practice = practice;
+                BossRequest.Post(commands, gameState.ValueRO);
             }
 
             foreach (var (spawner, initial) in SystemAPI.Query<RefRW<EnemySpawner>, RefRO<InitialEnemySpawner>>())

@@ -1,3 +1,4 @@
+using BachAta.Bosses;
 using BachAta.Combat;
 using BachAta.Enemies;
 using BachAta.Looms;
@@ -143,7 +144,7 @@ namespace BachAta.Effects
 
         [BurstCompile]
         [WithAll(typeof(EnemyTag))]
-        [WithNone(typeof(HealthOwner), typeof(LoomFold))]
+        [WithNone(typeof(HealthOwner), typeof(LoomFold), typeof(BossPart))]
         [WithPresent(typeof(Dead))]
         private partial struct ClearEnemiesJob : IJobEntity, IJobEntityChunkBeginEnd
         {

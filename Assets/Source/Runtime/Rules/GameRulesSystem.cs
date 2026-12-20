@@ -1,3 +1,4 @@
+using BachAta.Bosses;
 using BachAta.Combat;
 using BachAta.Player;
 using BachAta.Simulation;
@@ -43,7 +44,7 @@ namespace BachAta.Rules
                 }
 
                 gameState.ElapsedSeconds += DeltaTime;
-                if (CanWin && WinConditions.AreMet(rules.Mode, conditions, gameState))
+                if (CanWin && gameState.Practice == BossGoal.None && WinConditions.AreMet(rules.Mode, conditions, gameState))
                 {
                     gameState.Phase = GamePhase.Victory;
                 }

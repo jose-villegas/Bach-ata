@@ -1,0 +1,136 @@
+using BachAta.Combat;
+using BachAta.Effects;
+using BachAta.Enemies;
+using BachAta.Player;
+using BachAta.Rules;
+using BachAta.Simulation;
+using BachAta.Weapons;
+using Unity.Burst;
+using Unity.Collections;
+using Unity.Entities;
+using Unity.Mathematics;
+using Unity.Transforms;
+
+namespace BachAta.Bosses
+{
+    internal struct BossRequest : IComponentData
+    {
+        internal static void Post(EntityCommandBuffer commands, in GameState game)
+        {
+            if (game.Practice != BossGoal.None)
+            {
+                commands.AddComponent<BossRequest>(commands.CreateEntity());
+            }
+        }
+    }
+
+    [BurstCompile]
+    [UpdateInGroup(typeof(InitializationSystemGroup))]
+    [UpdateAfter(typeof(RestartSystem))]
+    [UpdateAfter(typeof(ContinueSystem))]
+    [UpdateBefore(typeof(QuitSystem))]
+    internal partial struct BossSpawnSystem : ISystem
+    {
+        [BurstCompile]
+        public void OnCreate(ref SystemState state)
+        {
+            state.RequireForUpdate<BossRequest>();
+            state.RequireForUpdate<BossSettings>();
+            state.RequireForUpdate<GameState>();
+            state.RequireForUpdate<Playfield>();
+        }
+
+        [BurstCompile]
+        public void OnUpdate(ref SystemState state)
+        {
+            var commands = new EntityCommandBuffer(Allocator.Temp);
+            var root = SystemAPI.GetSingletonEntity<BossRequest>();
+            var game = SystemAPI.GetSingleton<GameState>();
+            var settings = SystemAPI.GetSingleton<BossSettings>();
+            var field = SystemAPI.GetSingleton<Playfield>();
+            var prefabs = SystemAPI.GetSingletonBuffer<EnemyPrefabElement>(true);
+            var joints = commands.AddBuffer<BossJoint>(root);
+            var seed = settings.FirstSeed + (uint)game.Wins;
+            var body = BossGenerator.Build(seed, game.Practice, field.HalfExtents, settings, joints);
+            var gun = 0;
+            var mounted = 0;
+            for (var i = 0; i < joints.Length; i++)
+            {
+                var joint = joints[i];
+                if (joint.Role == BossRole.Frame)
+                {
+                    continue;
+                }
+
+                joint.Part = Mount(commands, joint, settings, body.Scale);
+                mounted++;
+                joints[i] = joint;
+                Equip(ref state, commands, joint, settings, prefabs, ref gun);
+            }
+
+            SystemAPI.GetSingletonRW<GameState>().ValueRW.BossRemaining = game.Practice == BossGoal.Core ? settings.Core.Health : mounted;
+            commands.RemoveComponent<BossRequest>(root);
+            commands.AddComponent(root, body);
+            commands.AddComponent<Dead>(root);
+            commands.SetComponentEnabled<Dead>(root, false);
+            // The first gameplay tick must already see the body and suppress ordinary waves.
+            commands.Playback(state.EntityManager);
+            commands.Dispose();
+        }
+
+        private static Entity Mount(EntityCommandBuffer commands, in BossJoint joint, in BossSettings settings, float scale)
+        {
+            var part = commands.CreateEntity();
+            var module = settings.Module(joint.Role);
+            var health = math.max(1, module.Health);
+            commands.AddComponent(part, new BossPart { Role = joint.Role });
+            commands.AddComponent<EnemyTag>(part);
+            commands.AddComponent(part, LocalTransform.FromPosition(new float3(joint.Position, 0)));
+            commands.AddComponent(part, new Health { Value = health, Max = health });
+            commands.AddComponent(part, new CircleCollider { Radius = scale * module.Radius });
+            commands.AddComponent(part, new ScoreValue { Value = settings.ScorePerHealth * health });
+            commands.AddComponent(part, new ContactDamage { Value = settings.ContactDamage });
+            commands.AddComponent<Dead>(part);
+            commands.SetComponentEnabled<Dead>(part, false);
+            if (joint.Role == BossRole.Core)
+            {
+                commands.AddComponent(part, new Invulnerability { Remaining = 1f });
+            }
+
+            return part;
+        }
+
+        private void Equip(ref SystemState state, EntityCommandBuffer commands, in BossJoint joint, in BossSettings settings, DynamicBuffer<EnemyPrefabElement> prefabs, ref int gun)
+        {
+            // Borrow projectile speed, bullet art and hit sparks from the existing roster.
+            foreach (var slot in prefabs)
+            {
+                if (!SystemAPI.HasComponent<Emitter>(slot.Prefab))
+                {
+                    continue;
+                }
+
+                if (SystemAPI.HasComponent<Explosion>(slot.Prefab))
+                {
+                    commands.AddComponent(joint.Part, SystemAPI.GetComponent<Explosion>(slot.Prefab));
+                }
+
+                if (joint.Role >= BossRole.Fan)
+                {
+                    var emitter = SystemAPI.GetComponent<Emitter>(slot.Prefab);
+                    emitter.Pattern = joint.Role == BossRole.Aimed ? EmitterPattern.Aimed :
+                        joint.Role == BossRole.Spiral ? EmitterPattern.Spiral : EmitterPattern.Fan;
+                    emitter.Count = joint.Role == BossRole.Aimed ? 1 :
+                        math.max(1, joint.Role == BossRole.Spiral ? settings.SpiralCount : settings.FanCount);
+                    emitter.Timer = settings.FirstShot + gun++ * settings.Stagger;
+                    emitter.Interval = math.max(0.1f, settings.VolleyInterval);
+                    emitter.SpreadRadians = math.radians(settings.SpreadDegrees);
+                    emitter.SpinRadians = math.radians(settings.SpinDegrees);
+                    commands.AddComponent(joint.Part, emitter);
+                }
+
+                return;
+            }
+        }
+    }
+}

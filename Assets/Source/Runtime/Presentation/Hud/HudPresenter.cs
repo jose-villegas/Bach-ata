@@ -1,3 +1,4 @@
+using BachAta.Bosses;
 using BachAta.Combat;
 using BachAta.Player;
 using BachAta.Presentation.Audio;
@@ -44,6 +45,7 @@ namespace BachAta.Presentation.Hud
         private Scoreboard scoreboard;
         private LanguageMenu languageMenu;
         private InputAction submit;
+        private InputAction practiceKey;
         private InputAction pauseKey;
         private bool quitting;
         private int startingLives;
@@ -106,6 +108,9 @@ namespace BachAta.Presentation.Hud
             submit.AddBinding("<Keyboard>/numpadEnter");
             submit.performed += OnSubmit;
             submit.Enable();
+            practiceKey = new InputAction("Boss practice", InputActionType.Button, "<Keyboard>/g");
+            practiceKey.performed += OnPractice;
+            practiceKey.Enable();
         }
 
         private void LateUpdate()
@@ -152,6 +157,8 @@ namespace BachAta.Presentation.Hud
             pauseKey.Dispose();
             submit.performed -= OnSubmit;
             submit.Dispose();
+            practiceKey.performed -= OnPractice;
+            practiceKey.Dispose();
         }
 
         private void OnDestroy()
@@ -169,10 +176,10 @@ namespace BachAta.Presentation.Hud
         }
 
         // One board entry per run: a run that continued past a victory replaces its earlier one.
-        // A bot's runs are not the player's, so they stay off the board.
+        // Practice and bots leave both the local board and online leaderboards alone.
         private void RecordRound(in GameState gameState)
         {
-            if (Bots.BotDirector.IsPlaying)
+            if (Bots.BotDirector.IsPlaying || gameState.Practice != BossGoal.None)
             {
                 return;
             }
@@ -282,7 +289,7 @@ namespace BachAta.Presentation.Hud
             SetPaused(false);
         }
 
-        private void StartAfterQuit()
+        private void StartAfterQuit(BossGoal practice)
         {
             view.StartClicked -= StartAfterQuit;
             quitting = false;
@@ -290,7 +297,7 @@ namespace BachAta.Presentation.Hud
             SetPaused(false);
             if (world.IsCreated)
             {
-                world.EntityManager.AddComponentData(world.EntityManager.CreateEntity(), new RestartRequest { Wins = highScores.Wins });
+                world.EntityManager.AddComponentData(world.EntityManager.CreateEntity(), new RestartRequest { Wins = highScores.Wins, Practice = practice });
             }
 
             runRecorded = false;
@@ -314,6 +321,11 @@ namespace BachAta.Presentation.Hud
             {
                 entityManager.DestroyEntity(pauses);
             }
+        }
+
+        private void OnPractice(InputAction.CallbackContext context)
+        {
+            view.StartPractice(((Keyboard)context.control.device).shiftKey.isPressed);
         }
 
         private void OnSubmit(InputAction.CallbackContext context)
@@ -347,7 +359,8 @@ namespace BachAta.Presentation.Hud
             using var pending = entityManager.CreateEntityQuery(ComponentType.ReadOnly<RestartRequest>());
             if (pending.IsEmptyIgnoreFilter)
             {
-                entityManager.AddComponentData(entityManager.CreateEntity(), new RestartRequest { Wins = highScores.Wins });
+                var practice = gameStateQuery.GetSingleton<GameState>().Practice;
+                entityManager.AddComponentData(entityManager.CreateEntity(), new RestartRequest { Wins = highScores.Wins, Practice = practice });
                 runRecorded = false;
                 runWon = false;
             }

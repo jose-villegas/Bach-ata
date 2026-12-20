@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Text;
+using BachAta.Bosses;
 using BachAta.Presentation.Localization;
 using BachAta.Simulation;
 using Shared.Localization;
@@ -123,7 +124,7 @@ namespace BachAta.Presentation.Hud
 
         internal event Action PlayAgainClicked;
 
-        internal event Action StartClicked;
+        internal event Action<BossGoal> StartClicked;
 
         internal event Action<float> MusicVolumeChanged;
 
@@ -291,6 +292,14 @@ namespace BachAta.Presentation.Hud
             vibrationSlider.SetValueWithoutNotify(intensity);
         }
 
+        internal void StartPractice(bool dismantle)
+        {
+            if (starting && resultDialog.interactable && !OptionsOpen)
+            {
+                StartClicked?.Invoke(dismantle ? BossGoal.Dismantle : BossGoal.Core);
+            }
+        }
+
         internal void HideStart()
         {
             // The label stays START while the dialog dithers out; RefreshResult writes the next one.
@@ -380,7 +389,7 @@ namespace BachAta.Presentation.Hud
         {
             if (starting)
             {
-                StartClicked?.Invoke();
+                StartClicked?.Invoke(BossGoal.None);
             }
             else
             {

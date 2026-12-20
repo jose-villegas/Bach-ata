@@ -1,3 +1,4 @@
+using BachAta.Bosses;
 using BachAta.Effects;
 using BachAta.Player;
 using BachAta.Simulation;
@@ -44,7 +45,7 @@ namespace BachAta.Rules
         {
             var commands = new EntityCommandBuffer(Unity.Collections.Allocator.Temp);
             commands.DestroyEntity(requestQuery, EntityQueryCaptureMode.AtPlayback);
-            if (Continue(ref state))
+            if (Continue(ref state, commands))
             {
                 ClearFromTheShip(ref state);
             }
@@ -53,7 +54,7 @@ namespace BachAta.Rules
             commands.Dispose();
         }
 
-        private bool Continue(ref SystemState state)
+        private bool Continue(ref SystemState state, EntityCommandBuffer commands)
         {
             var continued = false;
             foreach (var gameState in SystemAPI.Query<RefRW<GameState>>())
@@ -61,6 +62,7 @@ namespace BachAta.Rules
                 if (gameState.ValueRO.Phase == GamePhase.Victory)
                 {
                     NextLevel(ref gameState.ValueRW);
+                    BossRequest.Post(commands, gameState.ValueRO);
                     continued = true;
                 }
             }

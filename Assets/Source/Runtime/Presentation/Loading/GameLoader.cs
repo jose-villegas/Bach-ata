@@ -1,4 +1,5 @@
 using System;
+using BachAta.Bosses;
 using BachAta.Presentation.Audio;
 using BachAta.Presentation.Hud;
 using BachAta.Presentation.Localization;
@@ -63,8 +64,8 @@ namespace BachAta.Presentation.Loading
 
                 loadingScreen.SetProgress(1f);
                 await Awaitable.WaitForSecondsAsync(Mathf.Max(0f, minimumDisplaySeconds - (Time.unscaledTime - shownAt)), destroyCancellationToken);
-                await WaitForStart();
-                await StartGame();
+                var practice = await WaitForStart();
+                await StartGame(practice);
                 loadingScreen.Hide();
             }
             catch (OperationCanceledException)
@@ -162,27 +163,29 @@ namespace BachAta.Presentation.Loading
         // The start menu (the HUD's dialog: top scores, volume, START) over the waiting scene. The
         // START tap is also the user activation browsers require before audio plays, so the round
         // never opens silent. The unattended benchmark, showcase and bots skip it.
-        private async Awaitable WaitForStart()
+        private async Awaitable<BossGoal> WaitForStart()
         {
             if ((!Application.isEditor && Array.IndexOf(Environment.GetCommandLineArgs(), "-benchmark") >= 0) || Showcase.ShowcaseDirector.IsRequested || Showcase.WormShotDirector.IsRequested || Bots.BotLaunch.IsRequested)
             {
-                return;
+                return BossGoal.None;
             }
 
             var hud = hudHandle.Result;
             var hudView = hud.GetComponent<HudView>();
             var sounds = hud.GetComponent<SoundCues>();
-            var started = false;
-            void OnStart() => started = true;
+            var token = destroyCancellationToken;
+            BossGoal? selected = null;
+            void OnStart(BossGoal mode) => selected ??= mode;
 
             loadingScreen.Hide();
             hudView.StartClicked += OnStart;
             hudView.ShowStart(sounds.MusicVolume, sounds.EffectsVolume);
             try
             {
-                while (!started)
+                while (!selected.HasValue)
                 {
-                    await Awaitable.NextFrameAsync(destroyCancellationToken);
+                    await Awaitable.NextFrameAsync();
+                    token.ThrowIfCancellationRequested();
                 }
             }
             finally
@@ -191,14 +194,15 @@ namespace BachAta.Presentation.Loading
             }
 
             hudView.HideStart();
+            return selected.Value;
         }
 
         // The round starts as a restart from the baked initial state: one path for "start" and "play again".
         // A bot always starts from level 1, whatever this device has won.
-        private async Awaitable StartGame()
+        private async Awaitable StartGame(BossGoal practice)
         {
             var wins = Bots.BotLaunch.IsRequested ? 0 : new HighScores(HighScores.PlayerPrefsKey).Wins;
-            world.EntityManager.AddComponentData(world.EntityManager.CreateEntity(), new RestartRequest { Wins = wins });
+            world.EntityManager.AddComponentData(world.EntityManager.CreateEntity(), new RestartRequest { Wins = wins, Practice = practice });
             while (!gameStateQuery.GetSingleton<GameState>().IsPlaying)
             {
                 await Awaitable.NextFrameAsync(destroyCancellationToken);
