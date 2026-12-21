@@ -38,6 +38,7 @@ namespace BachAta.Bosses
     internal struct BossLoot : IComponentData
     {
         internal FixedList64Bytes<Entity> Choices;
+        internal Entity Heart;
         internal Entity Spark;
 
         internal readonly FixedList64Bytes<Entity> Roll(uint seed, bool major, in RewardSettings settings)

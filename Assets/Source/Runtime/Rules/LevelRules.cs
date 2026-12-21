@@ -29,7 +29,7 @@ namespace BachAta.Rules
         [SerializeField, Min(0)] private int maxPickups = 3;
 
         [Tooltip("Pity: health chances rise by up to this fraction of themselves as the player's health (every life) runs out.")]
-        [SerializeField, Range(0f, 1f)] private float healthPity = 0.15f;
+        [SerializeField, Range(0f, 1f)] private float healthPity = 0.3f;
 
         [Tooltip("Pity: power chances rise by up to this fraction of themselves as the gun trails the pace below.")]
         [SerializeField, Range(0f, 1f)] private float powerPity = 0.3f;

@@ -134,6 +134,11 @@ namespace BachAta.Bosses
                 if (SystemAPI.HasComponent<Drop>(slot.Prefab))
                 {
                     var drop = SystemAPI.GetComponent<Drop>(slot.Prefab);
+                    if (loot.Heart == Entity.Null)
+                    {
+                        loot.Heart = drop.HealthPrefab;
+                    }
+
                     Include(ref loot, drop.HealthPrefab);
                     Include(ref loot, drop.PowerPrefab);
                     Include(ref loot, drop.ShieldPrefab);
