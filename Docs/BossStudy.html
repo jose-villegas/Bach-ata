@@ -1,0 +1,857 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090e18">
+<title>Boss anatomy · Bach-ata</title>
+<style>
+  :root {
+    color-scheme:dark;
+    --ink:#f2f6ff; --muted:#a2b3cb; --line:#28364c; --panel:#101928;
+    --mint:#78f4d0; --pink:#ff82b7; --cyan:#62e8ff; --gold:#ffd183;
+    --mono:ui-monospace,"SFMono-Regular",Consolas,monospace;
+  }
+  * { box-sizing:border-box }
+  body {
+    margin:0; color:var(--ink); background:#090e18; font:15px/1.5 system-ui,sans-serif;
+    font-variant-numeric:tabular-nums; -webkit-text-size-adjust:100%;
+  }
+  main {
+    max-width:1100px; margin:auto; padding:clamp(14px,3vw,32px);
+    padding-bottom:calc(30px + env(safe-area-inset-bottom));
+  }
+  h1,h2,p { margin:0 }
+  h1 { font-size:clamp(22px,5.6vw,34px); letter-spacing:-.04em; line-height:1.15 }
+  h2 { font-size:18px; letter-spacing:-.02em }
+  p,small { color:var(--muted) }
+  a { color:var(--mint); text-underline-offset:3px }
+  button,summary,#arena { cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent }
+  button {
+    min-height:44px; min-width:0; font:600 14px/1.2 system-ui,sans-serif; color:inherit;
+    background:#152135; border:1px solid #30415a; border-radius:9px; padding:0 8px;
+    display:flex; align-items:center; justify-content:center; gap:6px; user-select:none;
+  }
+  button:disabled { color:#91a2bc; background:#101a29; border-color:var(--line); cursor:default }
+  button:enabled:active { background:#29415a }
+  :focus-visible { outline:2px solid var(--mint); outline-offset:2px }
+  @media(hover:hover) { button:enabled:hover { border-color:var(--mint) } }
+  .row { display:flex; align-items:center; justify-content:space-between; gap:8px }
+  .label { font:600 11px/1.4 var(--mono); letter-spacing:.1em; color:var(--muted); text-transform:uppercase }
+  .brand { display:flex; gap:9px; align-items:center; color:var(--mint); letter-spacing:.14em; margin-bottom:5px }
+  .brand span { color:var(--muted) }
+  .icon { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linejoin:round; stroke-linecap:round }
+  .seed { display:flex; align-items:center; background:var(--panel); border-radius:10px }
+  .seed button { width:44px; border:0; background:transparent }
+  .seed span { font:600 13px var(--mono); white-space:nowrap }
+  .options,.layout,.actions,.module { display:grid; gap:10px }
+  .options { grid-template-columns:1fr 1fr; margin:13px 0 }
+  .choices { background:var(--panel); border-radius:10px; padding:3px; margin-top:4px; display:flex; gap:2px }
+  .choices button { flex:1; padding:0 3px; background:none; border-color:transparent; color:var(--muted) }
+  #forms { display:grid; grid-template-columns:repeat(6,1fr); gap:5px; margin-top:12px }
+  #forms button { padding:0; color:#abbfdb; background:var(--panel) }
+  #forms svg { width:100%; max-width:76px; height:46px; display:block }
+  #forms [aria-pressed=true],.choices [aria-pressed=true] { color:var(--mint); background:#17363a; border-color:#2b625f }
+  .stage { border:1px solid var(--line); border-radius:15px; background:#080f1c; overflow:hidden }
+  .hud { padding:13px 14px 0; color:#b5c8e1 }
+  #state { color:var(--pink) }
+  #state.free { color:var(--mint) }
+  #state::before { content:""; display:inline-block; width:7px; height:7px; border-radius:50%; background:currentColor; margin-right:7px }
+  #arena { display:block; width:100%; background:radial-gradient(ellipse,#13253c 0%,transparent 72%) }
+  #arena * { pointer-events:none }
+  .Core { color:var(--pink) }
+  .Projector { color:#caa0ff }
+  .Drive { color:var(--gold) }
+  .Spiral,.Fan,.Aimed { color:var(--cyan) }
+  .lit { filter:drop-shadow(0 0 5px currentColor); fill:color-mix(in srgb,currentColor 23%,#091322) }
+  .mono #arena { filter:grayscale(1) }
+  .mono #arena .lit { color:#f2f6ff; fill:#f2f6ff; filter:none }
+  .mono #shots,.mono #shield { visibility:hidden }
+  .mono #samples,.mono #preview,.mono .name svg { filter:grayscale(1) }
+  #toggle[aria-pressed=true] { border-color:var(--mint); color:var(--mint) }
+  .timing { padding:0 14px 14px; font-size:13px; color:var(--muted) }
+  #exposure { color:var(--pink) }
+  .track { height:6px; position:relative; margin-top:9px; background:#2b405b; border-radius:3px }
+  #window { position:absolute; inset:0 0 0 auto; border-radius:3px; background:var(--pink) }
+  #tick { position:absolute; top:-3px; left:0; width:3px; height:12px; background:white; border-radius:3px }
+  .actions { grid-template-columns:1fr 1.6fr 1fr; gap:7px; margin-top:10px }
+  .actions.pair { grid-template-columns:1fr 1fr }
+  [hidden] { display:none !important }
+  #pause:enabled { color:var(--mint) }
+  #message { font-size:14px; margin:10px 0 2px; min-height:3em }
+  #outlines { margin:6px 0; border-bottom:1px solid var(--line) }
+  #outlines summary { padding:12px 0 }
+  #samples { float:right; display:flex; gap:4px; color:var(--mint) }
+  #samples svg { width:21px; height:21px }
+  #tuning { display:grid; grid-template-columns:104px 1fr; gap:10px; align-items:center; padding-bottom:12px }
+  #preview { width:100%; background:#101a29; border-radius:12px; color:var(--mint) }
+  #tuning label { display:flex; align-items:center; gap:6px; min-height:38px; font:13px var(--mono) }
+  #tuning input { flex:1; min-width:0; width:100%; accent-color:var(--mint); height:34px; margin:0 }
+  #tuning output { width:32px; text-align:right; color:var(--mint) }
+  #tuning select { font:16px system-ui; padding:0 6px; color:inherit; background:#152135; border:1px solid #30415a; min-height:44px; border-radius:8px }
+  #presets { display:grid; grid-template-columns:1fr 1fr; gap:5px }
+  #presets,#tuning .row,.hint { grid-column:1/-1 }
+  #presets button { font-size:13px; padding:0 2px }
+  .hint { font-size:13px; margin:0 }
+  .modules { min-width:0 }
+  .module {
+    grid-template-columns:minmax(108px,1.35fr) repeat(2,1fr); align-items:center;
+    gap:7px; padding:9px 0; border-top:1px solid var(--line);
+  }
+  .modules header { margin:4px 0 10px }
+  .name { display:flex; align-items:center; gap:9px; font-size:14px; font-weight:600 }
+  .name svg { width:26px; height:26px }
+  .name small { display:block; color:var(--muted); font:12px var(--mono); margin-top:2px }
+  .module button { padding:0 3px; font-size:13px }
+  .module button span { color:var(--muted); font-size:12px; font-weight:500 }
+  #core { grid-column:span 2 }
+  #core:enabled { background:var(--pink); color:#2d0b1c; border-color:var(--pink) }
+  #core:enabled span { color:inherit }
+  .foot { font-size:13px; margin:5px 0 15px }
+  details { border-top:1px solid var(--line); padding:0 2px }
+  summary { padding:15px 0; font-weight:600 }
+  details p,li { margin:0 0 12px; max-width:75ch; color:#b9c9de }
+  strong { color:var(--ink) }
+  ul { padding-left:20px; margin:0 0 18px }
+  @media(max-width:370px) {
+    main { padding-inline:10px }
+    .seed span { font-size:11px }
+    .options,.module,.actions { gap:5px }
+    button,.module button { font-size:12px; gap:4px; padding:0 3px }
+    .module button span { font-size:11px }
+    .name { gap:5px; font-size:13px }
+    .name svg { width:22px; height:22px }
+    .label { font-size:10px }
+    h1 { font-size:20px }
+  }
+  @media(min-width:600px) {
+    .options { gap:20px }
+    .module button { font-size:15px }
+    .module button span { font-size:13px }
+  }
+  @media(min-width:820px) {
+    .layout { grid-template-columns:1.55fr 1fr; gap:24px; margin:22px 0 }
+    .modules header { margin:8px 0 14px }
+    .module { padding:13px 0 }
+    .module button { font-size:13px }
+    .module button span { font-size:12px }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand label">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 19 12 3 22 19 12 14Z M8 21 12 19 16 21"/></svg>
+      Bach-ata <span>/ Design study</span>
+    </div>
+    <div class="row">
+      <h1>Boss anatomy</h1>
+      <div class="seed">
+        <button id="prev" aria-label="Previous seed"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M13 4 7 10 13 16"/></svg></button>
+        <span id="seed"></span>
+        <button id="next" aria-label="Next seed"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4 13 10 7 16"/></svg></button>
+      </div>
+    </div>
+    <div id="forms" role="group" aria-label="Boss silhouettes"></div>
+    <div class="options">
+      <div>
+        <div class="label" id="bodyLabel">Motion</div>
+        <div class="choices" id="body" role="group" aria-labelledby="bodyLabel">
+          <button aria-pressed="true" value="Ray">Ray</button>
+          <button aria-pressed="false" value="Bastion">Bastion</button>
+        </div>
+      </div>
+      <div>
+        <div class="label" id="goalLabel">Destroy to win</div>
+        <div class="choices" id="goal" role="group" aria-labelledby="goalLabel">
+          <button aria-pressed="true" value="Core">Core</button>
+          <button aria-pressed="false" value="All">All parts</button>
+        </div>
+      </div>
+    </div>
+  </header>
+  <noscript>Open this page in a browser with JavaScript enabled to try the moving bosses.</noscript>
+  <div class="layout">
+    <section aria-label="Boss preview">
+      <div class="stage">
+        <div class="row label hud"><span id="state"></span><span id="guns"></span></div>
+        <svg id="arena" viewBox="0 0 640 396" role="img" aria-label="Moving boss. The part buttons below provide the same actions.">
+          <defs>
+            <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+              <path d="M32 0H0V32" stroke="#304261" fill="none"/>
+              <path d="M0 5V0H5" stroke="#496084" fill="none"/>
+            </pattern>
+            <g id="profiles"></g>
+          </defs>
+          <rect y="8" width="640" height="380" fill="url(#grid)" opacity=".64"/>
+          <path d="M16 46V18H44M596 18H624V46M16 350V378H44M596 378H624V350" stroke="#566f91" stroke-width="2" fill="none"/>
+          <g id="shots" stroke="currentColor" fill="currentColor" color="var(--cyan)"></g>
+          <g id="panels" stroke="#658ab4" stroke-width="2" fill="#25466a" fill-opacity=".52"></g>
+          <g id="links"></g>
+          <g id="parts" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round" fill="#091322"></g>
+          <path d="M305 383 320 354 335 383 320 376Z M314 387 320 384 326 387" fill="#193642" stroke="var(--mint)" stroke-width="3" stroke-linejoin="round"/>
+        </svg>
+        <div class="timing">
+          <div class="row"><span id="cycle"></span><span id="exposure"></span></div>
+          <div class="track"><div id="window"></div><div id="tick"></div></div>
+        </div>
+      </div>
+      <div class="actions">
+        <button id="pause"></button>
+        <button id="freeze">Freeze opening</button>
+        <button id="reset">
+          <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 8a7 7 0 1 1 0 5M3 3v6h6"/></svg>
+          Rebuild
+        </button>
+      </div>
+      <p id="message" role="status"></p>
+      <details id="outlines">
+        <summary><span id="samples" aria-hidden="true"></span>Gielis outlines</summary>
+        <div id="tuning">
+          <div class="row">
+            <select id="target" aria-label="Part to shape"></select>
+            <button id="toggle" aria-pressed="false">Shape test</button>
+          </div>
+          <svg id="preview" viewBox="-1.12 -1.12 2.24 2.24" role="img" aria-label="Selected outline">
+            <path d="M-1 0H1M0-1V1" stroke="#394c64" stroke-width=".014"/>
+            <path id="curve" stroke="currentColor" stroke-width=".04" fill="currentColor" fill-opacity=".12" stroke-linejoin="round"/>
+          </svg>
+          <div>
+            <label>m <input id="m" type="range" aria-label="Symmetry order"><output for="m"></output></label>
+            <label>n₁ <input id="n1" type="range" step=".1" aria-label="Radial exponent"><output for="n1"></output></label>
+            <label>n₂,₃ <input id="n2" type="range" step=".1" aria-label="Sine and cosine exponents"><output for="n2"></output></label>
+          </div>
+          <p class="hint" id="rule"></p>
+          <div id="presets">
+            <button id="roll">Vary part</button><button id="restore">Reset part</button>
+          </div>
+          <p class="hint">Shape test hides color, shots and the shield ring in the preview. Changing an outline keeps the same hit circles. A new seed resets all outlines.</p>
+        </div>
+      </details>
+    </section>
+    <section class="modules" aria-label="Remove parts">
+      <header class="row"><h2>Remove parts</h2><span class="label">Clear shot %</span></header>
+      <div id="controls"></div>
+      <p class="foot">Each tap removes the part’s full HP. Percentages show how often a straight shot from below can reach its center.</p>
+    </section>
+  </div>
+  <details>
+    <summary>How to read the fight</summary>
+    <p>Tap the silhouettes to compare six bodies. Step past the last one with the seed arrows for a new set. Ray lets the joints ripple in sequence. Bastion locks the frame and pivots the tips.</p>
+    <p>Try the Wing on seed 017 with Ray motion. Remove the left spiral gun and watch the left drive’s clear shots rise from 63% to 100%. The gun was in the way for part of the cycle. Removing a drive shortens the boss’s sideways travel.</p>
+    <p><strong>Core:</strong> The pink section of the timeline marks the opening. The two diamond projectors limit it to 25% of a cycle. Remove one for 60% or both for 100%. Freeze the opening to take a shot at the core with the guns still active.</p>
+    <p><strong>All parts:</strong> The center becomes a passive joint. Two aimed guns replace the projectors. Dismantle every weapon and drive. Gray links never take damage.</p>
+    <p><strong>Clear shots:</strong> For each of 120 poses per cycle, a vertical line to the center must miss every lower part’s hit circle and the target must be vulnerable. The dotted lines show enemy fire directions. This sketch omits bullet flight time, spread and player safety. HP values are illustrative.</p>
+  </details>
+  <details>
+    <summary>How the generator fits Bach-ata</summary>
+    <p><strong>Body.</strong> Each seed starts with a growth rule. Halo repeats spokes around a hub. Spine grows paired ribs along a backbone. Pincer curls two chains around an opening. Comet puts the core at one end of a waving tail. Wing forks at the shoulders. Carrier builds a hull from linked bays. The seed also varies dimensions, attachment points, weapons, drives and timing.</p>
+    <p><strong>Outlines.</strong> The Gielis superformula sets the radius at each angle θ. With a = b = 1 and n₂ = n₃, it reduces to r = (|cos(mθ/4)|<sup>n₂</sup> + |sin(mθ/4)|<sup>n₂</sup>)<sup>−1/n₁</sup>. Equal exponents close the outline even for odd m. Each part type reuses one sampled curve as its joints move. The parameter limits are proposed for this study.</p>
+    <p><strong>Combat.</strong> A joint determines what carries a part. Its role determines what the boss loses. A projector on a different branch can protect the core. A gun can physically block a drive without powering it.</p>
+    <p><strong>Proposed Unity workflow.</strong> Generate in the editor and bake a checked tree of parent indices and offsets into a BlobAsset. Move from root to tips before EmitterSystem runs. Give each target its own Health like a Loom diamond. Use the Worm’s HealthOwner pattern for multiple hit circles on one part.</p>
+    <p><strong>Playtest.</strong> Start with a boss alone. Keep parts out of ordinary ram kills, life-loss clears and round counts. Replay complete fights with the starter gun to test the short opening, projector-first and gun-first routes. Check that the player can survive and actually deal the required damage.</p>
+  </details>
+  <details>
+    <summary>Research behind the study</summary>
+    <ul>
+      <li><a href="https://doi.org/10.3732/ajb.90.3.333">A generic geometric transformation that unifies a wide range of natural and abstract shapes</a> · Gielis, 2003. Generate varied outlines from a single polar equation.</li>
+      <li><a href="https://people.csail.mit.edu/jiex/papers/robogrammar/index.html">RoboGrammar</a> · Zhao et al., 2020. Expand one mirrored branch into a pair of articulated limbs.</li>
+      <li><a href="https://www.karlsims.com/papers/siggraph94.pdf">Evolving Virtual Creatures</a> · Sims, 1994. Limit recursive growth and add distinct tips.</li>
+      <li><a href="https://doi.org/10.1016/j.neunet.2008.03.014">Central pattern generators</a> · Ijspeert, 2008. Coordinate rhythmic motion along a body.</li>
+      <li><a href="https://doi.org/10.1145/3520304.3528775">Evolving spaceships</a> · Gallotta, Arulkumaran &amp; Soros, 2022. Combine repeated structures with functional constraints.</li>
+      <li><a href="https://doi.org/10.1145/1814256.1814257">Adventures in level design</a> · Dormans, 2010. Separate the objective from its physical layout.</li>
+      <li><a href="https://doi.org/10.1609/aiide.v12i2.12891">A programming model for boss encounters</a> · Siu, Butler &amp; Zook, 2016. Combine movement, collision and behavior states.</li>
+      <li><a href="https://arxiv.org/abs/2606.02832">Collision-based enemy morphology</a> · Jara Gonzalez &amp; Guzdial, 2026. Use player interactions to evaluate vulnerable regions.</li>
+      <li><a href="https://arxiv.org/abs/1806.04718">Talakat</a> · Khalifa et al., 2018. Explore bullet patterns with constrained MAP-Elites. Their timer-based boss motivates an extra damage check here.</li>
+      <li><a href="https://doi.org/10.1109/cog67430.2026.11778879">Boss fights as spatio-temporal level generation</a> · Xu &amp; Verbrugge, 2026. Validate movement through changing hazards.</li>
+    </ul>
+  </details>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const tau = Math.PI * 2;
+const hp = { Core:240, Projector:60, Drive:55, Fan:70, Spiral:85, Aimed:65 };
+const radius = { Core:32, Projector:20, Drive:16, Fan:21, Spiral:21, Aimed:19 };
+const isGun = role => ["Fan", "Spiral", "Aimed"].includes(role);
+const sideName = side => side < 0 ? "Left" : "Right";
+const forms = { Halo:halo, Spine:spine, Pincer:pincer, Comet:comet, Wing:wing, Carrier:carrier };
+const names = Object.keys(forms);
+
+function generate(seed, frame, goal) {
+  let state = Math.imul(seed + 83, 2654435761) >>> 0;
+  function roll() {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return state / 4294967296;
+  }
+  const name = names[(seed-1) % names.length];
+  const size = roll();
+  const span = roll();
+  const fork = roll() > .27;
+  const tip = roll() > .5 ? "Fan" : "Spiral";
+  const beat = 5 + Math.floor(roll() * 3);
+  const curl = roll();
+  const ray = frame === "Ray";
+  const core = goal === "Core";
+  const joints = [{ parent:-1, side:0, role:core ? "Core" : undefined }];
+  const panels = [];
+
+  // Rest offsets use the drawing axes. Each moving joint inherits its parent's rotation.
+  function add(parent, dx, dy, swing, lag, {role, side=Math.sign(dx), fin=0} = {}) {
+    const length = Math.hypot(dx,dy);
+    const angle = Math.atan2(dy,dx);
+    joints.push({ parent, side, length, angle, swing, lag, role, fin });
+    return joints.length - 1;
+  }
+  const options = { add, panels, ray, size, span, fork, tip, curl, guard:core ? "Projector" : "Aimed", roll };
+  const [x,y] = forms[name](options);
+  return { name, joints, panels, x, y, ray, core, beat, fork };
+}
+
+function halo({ add, panels, span, fork, tip, curl, guard, roll }) {
+  const ring = [];
+  const radius = 72 + span*16;
+  const twist = (roll() < .5 ? -1 : 1) * (.22 + curl*.38);
+  const split = roll() > .4;
+  for (let k = 0; k < 6; k++) {
+    const a = k*tau/6;
+    const side = Math.sign(Math.cos(a));
+    const role = [guard, tip, tip, guard, "Drive", "Drive"][k];
+    const hub = add(0, radius*Math.cos(a), radius*Math.sin(a), .21, 0, {fin:26*Math.sign(twist)});
+    ring.push(hub);
+    if (split) {
+      add(hub, 50*Math.cos(a-1), 50*Math.sin(a-1), .32, 1.8, {fin:-18});
+    }
+    const end = 140-radius;
+    const live = role !== "Drive" || fork;
+    add(hub, end*Math.cos(a+twist), end*Math.sin(a+twist), .19, 1.1,
+      {side, role:live ? role : undefined, fin:live ? 0 : 25});
+  }
+  panels.push(ring);
+  return [320,188];
+}
+
+function spine({ add, span, fork, tip, curl, guard, roll }) {
+  const ribs = 4 + Math.floor(roll()*3);
+  const middle = Math.floor((ribs-1)/2);
+  let back = 0;
+  for (let k = 0; k < ribs; k++) {
+    back = add(back, 0, k ? -150/(ribs-1) : -62, .20, k*1.35);
+    const width = (68 + 40*span) * (1 - .5*k/ribs);
+    for (const side of [-1,1]) {
+      const rib = add(back, side*width, -17, side*.12, k*.74, {fin:-side*(25-2*k)});
+      if (k === middle) {
+        add(rib, side*(192-width), 15, side*.21, 1.7, {role:guard});
+      } else if (fork && k === ribs-1) {
+        add(rib, side*24, 15, side*.16, 2.4, {role:"Drive"});
+      }
+    }
+  }
+  for (const side of [-1,1]) {
+    const jaw = add(0, side*(64+curl*40), -7, side*.12, 0, {fin:-side*31});
+    add(jaw, side*50, 10, side*.20, 1, {role:tip});
+  }
+  return [320,285];
+}
+
+function pincer({ add, panels, span, fork, tip, curl, guard, roll }) {
+  const links = 4 + Math.floor(roll()*3);
+  const reach = 119 + 21*span;
+  const sweep = 2.75 + .41*curl;
+  const socket = roll() < .5 ? 0 : 1;
+  for (const side of [-1,1]) {
+    const shoulder = add(0, side*reach, -6, side*.06, 0, {fin:-side*32});
+    const chain = [shoulder];
+    let parent = shoulder;
+    for (let i=1; i<=links; i++) {
+      const a = (i-.5)*sweep/links;
+      const step = 188 * Math.sin(sweep/(2*links));
+      parent = add(parent, side*step*Math.cos(a), step*Math.sin(a), side*.16, i*1.24,
+        {fin:-side*(43-18*i/links)});
+      chain.push(parent);
+    }
+    panels.push(chain.slice(0,3));
+    const base = chain[socket];
+    const offset = socket ? 94*Math.sin(sweep/links) : 0;
+    add(base, -side*(48+offset), socket ? 31 : 66, side*.12, 1, {role:guard,side});
+    add(parent, -side*52, -26, side*.36, 1.3, {role:tip,side});
+    if (fork) add(shoulder, side*56, -47, side*.12, 0, {role:"Drive"});
+  }
+  return [320,107];
+}
+
+function comet({ add, span, fork, tip, curl, guard, roll }) {
+  const direction = roll() < .5 ? -1 : 1;
+  const count = 6 + Math.floor(roll()*4);
+  const length = 335 + 36*span;
+  const height = 28 + 22*curl;
+  const path = [0];
+  for (let i=1; i<=count; i++) {
+    const dy = height*(Math.sin(tau*i/count) - Math.sin(tau*(i-1)/count));
+    const node = add(path[i-1], direction*length/count, dy, direction*.12, i*1.4,
+      {fin:direction*(i%2 ? 1 : -1)*(68 - 3*i)});
+    path.push(node);
+  }
+  for (const side of [-1,1]) {
+    const tail = side === direction;
+    const mount = tail ? path[count] : 0;
+    add(mount, side*49, 62, side*.19, 2, {role:tail ? guard : tip});
+    add(mount, side*41, -64, side*.21, 3, {role:tail ? tip : guard});
+    if (fork) {
+      const socket = tail ? count-2 : 2;
+      add(path[socket], side*9, tail ? 82 : -82, .18, socket, {role:"Drive"});
+    }
+  }
+  return [320-direction*length/2,185];
+}
+
+function wing({ add, size, span, fork, tip, curl, guard, ray }) {
+  const segments = 2 + Math.floor(size * 3);
+  const reach = 154 + span * 22;
+  const arch = .36 + .14 * curl;
+  for (const side of [-1, 1]) {
+    let parent = 0;
+    let angle = 0;
+    function extend(length, turn, depth, role) {
+      const a = angle + turn;
+      const swing = ray ? .62/segments : role ? .17 : depth === 1 ? .08 : 0;
+      return add(parent, side*length*Math.cos(a), length*Math.sin(a), side*swing, ray ? .76*depth : 0, {side,role});
+    }
+    for (let i = 0; i < segments; i++) {
+      const bend = i === 0 ? -arch : .78 / (segments - 1);
+      const rigid = i === 0 ? -.38 : i === 1 ? .38 : 0;
+      const turn = ray ? bend : rigid;
+      parent = extend(reach/segments, turn, i+1);
+      angle += turn;
+    }
+    extend(68, ray ? .75 : 1.36, segments+1, tip);
+    if (fork) extend(78, ray ? -.62 : -.18, segments+1, "Drive");
+    add(0, side*105*Math.cos(.93), 105*Math.sin(.93), side*.13, 0, {role:guard});
+  }
+  return [320,200];
+}
+
+function carrier({ add, panels, span, fork, tip, curl, guard, roll }) {
+  const bays = 2 + Math.floor(roll()*3);
+  const width = 168 + 36*span;
+  const stern = add(0, 0, -184, 0, 0);
+  const extra = roll() > .48;
+  for (const side of [-1,1]) {
+    let root = 0;
+    for (let k=1; k<=bays; k++) {
+      const edge = add(root, side*width/bays, -168/bays, side*.042, k*.85, {fin:-side*27});
+      panels.push([stern,root,edge]);
+      root = edge;
+    }
+    const pod = add(root, side*32, 102+22*curl, side*.12, 1.2, {fin:-side*30});
+    add(pod, -side*16, 63, side*.23, 2, {role:tip,side});
+    if (fork) add(stern, side*52, -32, side*.19, 2, {role:"Drive"});
+    const flank = add(0, side*83, -48, side*.1, .6, {fin:-side*25});
+    add(flank, side*26, -71, side*.23, .95, {role:guard});
+    if (extra) {
+      add(flank, side*10, 76, side*.18, 1, {role:tip === "Fan" ? "Spiral" : "Fan"});
+    }
+  }
+  return [320,276];
+}
+
+function pose(plan, seconds, travel) {
+  const t = seconds * tau / plan.beat;
+  const points = [{ x:plan.x + Math.sin(t)*25*travel, y:plan.y + Math.cos(2*t)*6, rotation:0 }];
+  for (let i = 1; i < plan.joints.length; i++) {
+    const j = plan.joints[i];
+    const p = points[j.parent];
+    const motion = plan.ray || plan.name === "Wing" ? Math.sin(t*2-j.lag) : j.role ? Math.sin(t*2) : 0;
+    const rotation = p.rotation + j.swing*motion;
+    const a = j.angle + rotation;
+    points.push({ x:p.x + j.length*Math.cos(a), y:p.y + j.length*Math.sin(a), rotation });
+  }
+  return points;
+}
+
+function inspect(plan, gone) {
+  const targets = plan.joints.map((j,i) => j.role && !gone.has(i) ? i : -1).filter(i => i >= 0);
+  const roles = targets.map(i => plan.joints[i].role);
+  const count = role => roles.filter(r => r === role).length;
+  const exposure = [1, .6, .25][count("Projector")];
+  const travel = plan.fork ? .4 + count("Drive")*.3 : 1;
+  const won = plan.core ? gone.has(0) : targets.length === 0;
+  return { targets, exposure, travel, won, guns:roles.filter(isGun).length };
+}
+
+// Sample a full cycle only when the anatomy changes.
+function clearShots(plan, fight) {
+  const hits = plan.joints.map(() => 0);
+  for (let k = 0; k < 120; k++) {
+    const phase = (k + .5) / 120;
+    const points = pose(plan, phase*plan.beat, fight.travel);
+    for (const i of fight.targets) {
+      if (i === 0 && phase < 1-fight.exposure) continue;
+      const blocked = fight.targets.some(j => points[j].y > points[i].y &&
+        Math.abs(points[j].x - points[i].x) <= radius[plan.joints[j].role]);
+      if (!blocked) hits[i]++;
+    }
+  }
+  return hits.map(n => Math.round(n*100/120));
+}
+
+// Symmetry, curvature and aspect are constrained together so silhouettes remain distinct.
+const shapes = {
+  Core:      { ranges:[[6,6],[5,7],[5,6]], aspect:[1,1], cue:"Large, pulsing hexagon" },
+  Projector: { ranges:[[4,4],[1,1.3],[.8,1]], aspect:[.83,1], cue:"Tall diamond" },
+  Drive:     { ranges:[[4,4],[6.5,8],[6.7,8.7]], aspect:[1,.8], cue:"Squat, rounded box" },
+  Fan:       { ranges:[[3,3],[.6,.9],[.9,1.2]], aspect:[1,.85], cue:"Broad, three-pointed spread" },
+  Spiral:    { ranges:[[7,9],[.8,1.1],[.7,1]], aspect:[1,1], cue:"Rotating, many-pointed star" },
+  Aimed:     { ranges:[[2,2],[.8,1.2],[1,1.3]], aspect:[.64,1], cue:"Tapered spindle that tracks the ship" }
+};
+
+function profile(role, seed) {
+  let state = Math.imul(seed+31, 2654435761) >>> 0;
+  return shapes[role].ranges.map(([min,max],i) => {
+    state = (Math.imul(state,1664525) + 1013904223) >>> 0;
+    const scale = i ? 10 : 1;
+    return min + Math.floor(state/4294967296*(Math.round((max-min)*scale)+1))/scale;
+  });
+}
+
+function superformula(role,[m,n1,n2]) {
+  const [width,height] = shapes[role].aspect;
+  const steps = 20*m;
+  const radii = [];
+  for (let i=0; i<steps; i++) {
+    const a = i*tau/steps*m/4;
+    const sum = Math.abs(Math.cos(a))**n2 + Math.abs(Math.sin(a))**n2;
+    radii.push(sum**(-1/n1));
+  }
+  const max = Math.max(...radii);
+  return "M" + radii.map((r,i) => {
+    const a = i*tau/steps + Math.PI/2;
+    return `${(width*r*Math.cos(a)/max).toFixed(4)},${(height*r*Math.sin(a)/max).toFixed(4)}`;
+  }).join("L") + "Z";
+}
+
+const sliders = document.querySelectorAll("#tuning input");
+let seed = 19, plan, fight, points, shots, seconds, running, lastFrame, request;
+let profiles = {};
+const gone = new Set();
+const phase = () => seconds / plan.beat % 1;
+const isOpen = () => phase() >= 1 - fight.exposure;
+const opening = () => `${+(plan.beat * fight.exposure).toFixed(2)}s`;
+
+function selectProfile() {
+  const role = $("target").value;
+  const {ranges,cue} = shapes[role];
+  sliders.forEach((slider,i) => {
+    const [min,max] = ranges[i];
+    slider.min = min;
+    slider.max = max;
+    slider.disabled = min === max;
+    slider.value = profiles[role][i];
+    slider.nextElementSibling.value = slider.value;
+  });
+  const d = superformula(role,profiles[role]);
+  $(role).setAttribute("d", d);
+  $("curve").setAttribute("d", d);
+  $("curve").setAttribute("class", role);
+  const bounds = ranges.map(([a,b]) => a===b ? `${a}` : `${a}–${b}`);
+  $("rule").textContent = `${cue}. m: ${bounds[0]} · n₁: ${bounds[1]} · n₂ = n₃: ${bounds[2]}.`;
+}
+
+function buildProfiles() {
+  const current = $("target").value;
+  const roles = Object.keys(shapes).filter(role => plan.joints.some(j => j.role === role));
+  for (const role of roles) profiles[role] ??= profile(role,seed);
+  $("target").replaceChildren(...roles.map(role => new Option(role,role)));
+  if (roles.includes(current)) $("target").value = current;
+  $("profiles").innerHTML = roles.map(role => `<path id="${role}" d="${superformula(role,profiles[role])}"/>`).join("");
+  $("samples").innerHTML = roles.map(role =>
+    `<svg viewBox="-1.1 -1.1 2.2 2.2" fill="currentColor" class="${role}"><use href="#${role}"/></svg>`
+  ).join("");
+  selectProfile();
+}
+
+function changeSeed(n) {
+  if (n === seed) return;
+  seed = n;
+  profiles = {};
+  rebuild();
+}
+
+function link(j, i) {
+  const end = j.length;
+  const w = j.role ? 7 : plan.ray ? 10 : 14;
+  const edge = plan.ray ? end/2 : end-10;
+  return `<g id="link${i}">
+    ${j.fin ? `<path d="M0 0 L${end*.65} ${j.fin} L${end} 0Z" fill="#234365" stroke="#739fca" stroke-width="2"/>
+      <path d="M${end*.34} 0 L${end*.65} ${j.fin*.64} L${end*.86} 0" fill="#102037" stroke="#4e7fab" stroke-width="1.5"/>` : ""}
+    <path d="M0 0 10 -${w}H${edge}L${end} 0 ${edge} ${w}H10Z" fill="#1b304a" stroke="#738eae" stroke-width="2"/>
+    <path d="M6 0H${end-6}" stroke="${j.role === "Projector" ? "#caa0ff" : "#a2bcd1"}" stroke-width="2.5" stroke-dasharray="6 5"/>
+  </g>`;
+}
+
+function part(j, i) {
+  if (!j.role) {
+    return `<g id="joint${i}" color="#91a8c0"><circle r="${i ? 9 : 19}"/><circle r="3" fill="currentColor"/></g>`;
+  }
+  const shield = i === 0 ? '<circle id="shield" r="41" fill="none" stroke-width="4"/>' : "";
+  return `<g id="joint${i}" class="${j.role} lit">${shield}
+    <g transform="scale(${radius[j.role]})"><use id="shape${i}" href="#${j.role}" stroke-width=".15"/></g>
+  </g>`;
+}
+
+function rays(role, i) {
+  const angles = role === "Fan" ? [-26,-13,0,13,26] : role === "Spiral" ? [0,60,120,180,240,300] : [0];
+  return `<g id="gun${i}">${angles.map(a => `<g transform="rotate(${a})">
+    <path d="M0 25V91" stroke-dasharray="3 5" stroke-width="2" opacity=".42"/>
+    <circle r="3.5"/><circle r="3.5"/>
+  </g>`).join("")}</g>`;
+}
+
+function buildView() {
+  const joints = plan.joints;
+  buildProfiles();
+  $("panels").innerHTML = plan.panels.map((_,i) => `<polygon id="panel${i}"/>`).join("");
+  $("links").innerHTML = joints.map((j,i) => i ? link(j,i) : "").join("");
+  $("parts").innerHTML = joints.map(part).join("");
+  $("shots").innerHTML = joints.map((j,i) => isGun(j.role) ? rays(j.role,i) : "").join("");
+  $("controls").replaceChildren();
+  for (const role of ["Projector","Aimed","Spiral","Fan","Drive","Core"]) {
+    const indices = joints.map((j,i) => j.role === role ? i : -1).filter(i => i >= 0);
+    if (!indices.length) continue;
+    indices.sort((a,b) => joints[a].side - joints[b].side);
+    const row = document.createElement("div");
+    row.className = "module";
+    row.innerHTML = `<div class="name">
+      <svg viewBox="-1.1 -1.1 2.2 2.2" class="${role}" stroke="currentColor" stroke-width=".15" fill="none" aria-hidden="true">
+        <use href="#${role}"/>
+      </svg><div>${role}<small>${hp[role]} HP</small></div></div>`;
+    for (const i of indices) {
+      const button = document.createElement("button");
+      button.id = i ? `remove${i}` : "core";
+      button.onclick = () => removePart(i);
+      row.append(button);
+    }
+    $("controls").append(row);
+  }
+}
+
+function updateControls() {
+  const { won, guns, targets } = fight;
+  $("guns").textContent = won ? "Offline" : `${guns} ${guns === 1 ? "gun" : "guns"}`;
+  $("cycle").textContent = `${plan.name} · ${plan.beat}s cycle`;
+  $("exposure").textContent = plan.core && !won ? `${opening()} open` : "";
+  $("window").hidden = !plan.core || won;
+  $("window").style.width = `${100*fight.exposure}%`;
+  $("freeze").hidden = !plan.core;
+  $("freeze").disabled = won || fight.exposure === 1;
+  $("freeze").parentElement.classList.toggle("pair", !plan.core);
+  $("pause").disabled = won;
+  $("parts").style.opacity = $("links").style.opacity = won ? .23 : 1;
+  $("shots").style.display = won ? "none" : "";
+  for (let i = 1; i < plan.joints.length; i++) {
+    const j = plan.joints[i];
+    if (!j.role) continue;
+    const live = targets.includes(i);
+    const side = sideName(j.side);
+    const button = $(`remove${i}`);
+    button.disabled = !live || won;
+    const label = !live ? "Down" : won ? "Off" : `${shots[i]}%`;
+    button.innerHTML = `${side} <span>${label}</span>`;
+    button.setAttribute("aria-label", `${side} ${j.role}, ${button.disabled ? label : `${label} clear shot, tap to remove`}`);
+    for (const element of [$(`joint${i}`), $(`link${i}`), $(`gun${i}`)]) {
+      if (element) element.style.display = live ? "" : "none";
+    }
+  }
+  updateShield();
+}
+
+function updateShield() {
+  const open = isOpen();
+  const { won, targets } = fight;
+  const left = `${targets.length} ${targets.length === 1 ? "part" : "parts"} left`;
+  $("state").textContent = won ? "Encounter clear" : !plan.core ? left : open ? "Core open" : "Core shielded";
+  $("state").classList.toggle("free", won || !plan.core || open);
+  if (!plan.core) return;
+  $("joint0").style.display = won ? "none" : "";
+  $("shield").style.strokeDasharray = open ? "3 15" : "none";
+  $("shield").style.opacity = open ? .38 : 1;
+  $("core").disabled = !open || won;
+  $("core").innerHTML = won ? "Core down" : `${open ? "Break core" : "Shielded"} <span>· ${shots[0]}% clear</span>`;
+}
+
+function drawGun(i, p, role) {
+  const angle = role === "Aimed" ? Math.atan2(p.x-320, 374-p.y)*360/tau : role === "Spiral" ? seconds*72 : 0;
+  const gun = $(`gun${i}`);
+  gun.setAttribute("transform", `translate(${p.x} ${p.y}) rotate(${angle})`);
+  $(`shape${i}`).setAttribute("transform", `rotate(${angle})`);
+  for (const [k,dot] of gun.querySelectorAll("circle").entries()) {
+    dot.setAttribute("cy", 26 + (seconds*52 + k*32)%64);
+  }
+}
+
+function draw() {
+  points = pose(plan, seconds, fight.travel);
+  if (plan.core) $("shape0").setAttribute("transform", `scale(${1+.052*Math.sin(5*seconds)})`);
+  $("tick").style.left = `${phase()*100}%`;
+  plan.panels.forEach((face,i) => {
+    $(`panel${i}`).setAttribute("points", face.map(k => `${points[k].x},${points[k].y}`).join(" "));
+  });
+  points.forEach((p,i) => {
+    if (gone.has(i)) return;
+    const j = plan.joints[i];
+    $(`joint${i}`).setAttribute("transform", `translate(${p.x} ${p.y})`);
+    if (i === 0) return;
+    const parent = points[j.parent];
+    const angle = Math.atan2(p.y-parent.y, p.x-parent.x)*360/tau;
+    $(`link${i}`).setAttribute("transform", `translate(${parent.x} ${parent.y}) rotate(${angle})`);
+    if (isGun(j.role)) drawGun(i, p, j.role);
+  });
+}
+
+function animate(now) {
+  if (lastFrame === undefined) lastFrame = now;
+  if (now - lastFrame >= 1000/30 - 1) {
+    const wasOpen = isOpen();
+    seconds += Math.min(.1, (now-lastFrame)/1000);
+    lastFrame = now;
+    if (wasOpen !== isOpen()) updateShield();
+    draw();
+  }
+  request = requestAnimationFrame(animate);
+}
+
+function play(enabled) {
+  cancelAnimationFrame(request);
+  running = enabled;
+  $("pause").textContent = enabled ? "Pause" : "Play";
+  lastFrame = undefined;
+  if (enabled) request = requestAnimationFrame(animate);
+}
+
+function refresh() {
+  fight = inspect(plan, gone);
+  shots = clearShots(plan, fight);
+  if (fight.won) play(false);
+  updateControls();
+  draw();
+}
+
+function removePart(i) {
+  if (fight.won || !fight.targets.includes(i)) return;
+  if (i === 0 && !isOpen()) {
+    $("message").textContent = "That shot hit the shield. Tap Freeze opening or remove a diamond.";
+    return;
+  }
+  gone.add(i);
+  refresh();
+  const { role, side } = plan.joints[i];
+  let message;
+  if (fight.won) {
+    message = plan.core ? "Core destroyed. All remaining systems shut down." : "All parts destroyed. Only the frame remains.";
+  } else if (role === "Projector") {
+    message = fight.exposure === 1 ? "Both projectors down. The core stays open." : `One projector down. The core now opens for ${opening()} every ${plan.beat}s.`;
+  } else if (role === "Drive") {
+    message = `${sideName(side)} drive down. Sideways travel drops to ${Math.round(fight.travel*100)}% of its original range.`;
+  } else {
+    message = `${sideName(side)} ${role.toLowerCase()} gun down. Its firing pattern stops.`;
+  }
+  $("message").textContent = message;
+}
+
+function showForms(frame, goal) {
+  const first = seed - (seed-1)%names.length;
+  names.forEach((name,index) => {
+    const n = first + index;
+    const sample = generate(n, frame, goal);
+    const points = pose(sample, 0, 1);
+    const xy = i => `${points[i].x},${points[i].y}`;
+    const paths = sample.joints.map((j,i) => i ? `M${xy(j.parent)}L${xy(i)}` : "").join("");
+    const dots = sample.joints.map((j,i) => j.role || !i ?
+      `<circle cx="${points[i].x}" cy="${points[i].y}" r="${i ? 25 : 39}"/>` : "").join("");
+    const button = $("forms").children[index];
+    button.setAttribute("aria-label", `${name}, seed ${n}`);
+    button.setAttribute("aria-pressed", n === seed);
+    button.title = `${name} · ${n}`;
+    button.innerHTML = `<svg viewBox="0 0 640 396" aria-hidden="true" fill="currentColor">
+      <path d="${paths}" stroke="currentColor" stroke-width="19" stroke-linecap="round"/>${dots}</svg>`;
+    button.onclick = () => changeSeed(n);
+  });
+}
+
+function rebuild() {
+  const selected = id => $(id).querySelector('[aria-pressed="true"]').value;
+  const frame = selected("body"), goal = selected("goal");
+  plan = generate(seed, frame, goal);
+  showForms(frame, goal);
+  seconds = 0;
+  gone.clear();
+  $("seed").textContent = `Seed ${String(seed).padStart(3,"0")}`;
+  $("prev").disabled = seed === 1;
+  $("message").textContent = plan.core
+    ? "Tap a diamond to extend the opening, or a gun to silence it."
+    : "Tap each weapon and drive to dismantle the boss. The center is a joint.";
+  buildView();
+  refresh();
+  play(!matchMedia("(prefers-reduced-motion: reduce)").matches);
+}
+
+// Keep a finger-sized hit area on small screens. At a shared edge the closest center wins.
+$("arena").onclick = event => {
+  const box = $("arena").getBoundingClientRect();
+  const scale = box.width / 640;
+  let nearest, best = Infinity;
+  for (const i of fight.targets) {
+    const p = points[i];
+    const d = Math.hypot(event.clientX - box.left - p.x*scale, event.clientY - box.top - p.y*scale);
+    if (d < best && d <= Math.max(22, (radius[plan.joints[i].role]+4)*scale)) {
+      nearest = i;
+      best = d;
+    }
+  }
+  if (nearest !== undefined) removePart(nearest);
+};
+$("prev").onclick = () => changeSeed(seed-1);
+$("next").onclick = () => changeSeed(seed+1);
+$("target").onchange = selectProfile;
+$("toggle").onclick = () => {
+  const enabled = document.body.classList.toggle("mono");
+  $("toggle").setAttribute("aria-pressed", enabled);
+};
+sliders.forEach((slider,i) => {
+  slider.oninput = () => {
+    profiles[$("target").value][i] = slider.valueAsNumber;
+    selectProfile();
+  };
+});
+$("roll").onclick = () => {
+  const role = $("target").value;
+  profiles[role] = profile(role, Math.floor(Math.random()*1e6));
+  selectProfile();
+};
+$("restore").onclick = () => {
+  const role = $("target").value;
+  profiles[role] = profile(role,seed);
+  selectProfile();
+};
+$("reset").onclick = rebuild;
+$("pause").onclick = () => play(!running);
+$("freeze").onclick = () => {
+  play(false);
+  seconds = plan.beat * (1 - fight.exposure/2);
+  updateShield();
+  draw();
+  $("message").textContent = "During the opening, tap the large hexagon or Break core to finish.";
+};
+for (const button of document.querySelectorAll(".choices button")) {
+  button.onclick = () => {
+    if (button.getAttribute("aria-pressed") === "true") return;
+    for (const b of button.parentElement.children) b.setAttribute("aria-pressed", b === button);
+    rebuild();
+  };
+}
+for (const name of names) $("forms").append(document.createElement("button"));
+rebuild();
+</script>
+</body>
+</html>
