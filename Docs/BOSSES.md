@@ -8,14 +8,32 @@ Every fifth round is a boss. **Continue** keeps the count across levels, even if
 
 ![Violet sweeps on round 5 and gold chevrons on round 15](BossWarnings.webp)
 
-[Watch both entrances with music](BossStages.mp4) · 0:00 regular, 0:16 major. These Unity captures use a protected, scripted ship. The soundtrack follows the recorded playback positions and volume changes.
+[Watch both fights with music](BossStages.mp4) · 0:00 regular, 0:16 major. The Unity captures use a protected ship and scripted module breaks. The preview mixes the music files using the recorded playback positions, pitch and volume.
 
-After the last ordinary enemy leaves, hostile shots, worms and Looms clear. The music fades as three waves run down the springs over four seconds. Use that time to move away from the top. The arrival ring is safe.
+After the last ordinary enemy leaves, reinforcements stop. Worms wind back into their holes, Looms finish their sweep and shots keep flying. Dodge them as three waves run down the springs over four seconds. The main theme drops in pitch as the boss track fades in.
 
-- **Violet:** a regular boss arrives on the first beat of *Undertow* (136 BPM).
+- **Violet:** *Undertow* (136 BPM) signals a regular boss.
 - **Orange with a gold edge:** every third boss is a major. *Iron Choir* (150 BPM) brings in a heavier, syncopated beat. Watch for Shock Ring → Rotor on core fights and Pincers → Mines on dismantle fights with pods.
 
 On `EnemySpawnerAuthoring` in the Gameplay subscene, **Stages** controls the interval, warning, colours and health. **Every Rounds** below 2 disables scheduled fights. **Major Every** at 0 disables majors. Module HP grows 5% per encounter up to 1.5× base, with another 1.35× multiplier on majors. Majors request four pairs of sockets, including two brood pods when enabled. The same spacing and firing-lane checks apply.
+
+## Entrances
+
+![Four regular entrances and a major unfolding from its centre](BossEntrances.webp)
+
+**Regular:** the seed selects a hover, a rising dissolve, a glitch or a walk. Walking requires legs. The feet take turns planting on the grid as the body descends below the HUD. A small shake marks the end.
+
+**Major:** the centre rises through the grid. Each beat unfurls another mirrored pair, sending ripples out from both tips. The whole body lifts and slams down, sending a second large wave across the field. On dismantle rounds the centre is an empty frame.
+
+All entrance waves are safe. Shots pass through the boss until it settles. Contact, firing, hatching and attack timers start after the entrance. **Boss → Entrance** sets the timing, shake, rise, curl and spring impulse.
+
+## Break a limb
+
+![A detached module, falling armor and the major's chain of explosions](BossBreakup.webp)
+
+Destroy a module and its attack stops immediately. The module falls first. Its plates peel away toward the body, leaving coloured trails on the springs. A shared shoulder holds until its last working branch breaks.
+
+On defeat, the remaining armor separates. Majors leave longer scars and erupt in eight bursts, ending at the centre. The debris and blasts are harmless. **Boss → Breakup** controls the fall, trails and explosions.
 
 ## Practice
 
@@ -30,7 +48,7 @@ On `EnemySpawnerAuthoring` in the Gameplay subscene, **Stages** controls the int
 
 Move with **WASD** or the arrow keys, fire with **Space** or **Z**, and hold **Left Shift** to slow down. Dragging also steers and fires.
 
-**Start** launches a regular run. Practice skips the warning and uses base HP. **Continue** advances the seed, **Play again** restores the first seed and **Quit** returns to the menu. Practice results stay off the scoreboard.
+**Start** launches a regular run. Practice skips the warning and entrance and uses base HP. **Continue** advances the seed, **Play again** restores the first seed and **Quit** returns to the menu. Practice results stay off the scoreboard.
 
 ## Mix anatomy
 
@@ -99,7 +117,7 @@ Breaking the module leading a move sends the body back toward its orbit. Breakin
 
 ![The grid dips under both bodies, then springs back when Spine loses its right projector](BossWeight.gif)
 
-The grid sinks and draws inward under the whole silhouette, even between attacks. Watch the rows beneath the claws and the grid as a projector breaks away. **Boss → Weight** controls settling, bending and the weight of the armor, modules and arms. **Min Spacing Fraction** reserves 10% of each spring's resting length along its axis when a dive and an attack press the same patch. The grid, arm and swarm clips below show earlier bodies.
+The grid sinks and draws inward under the whole silhouette, even between attacks. Watch the rows beneath the claws and the grid as a projector breaks away. **Boss → Weight** controls settling, bending and the weight of the armor, modules and arms. **Min Spacing Fraction** reserves at least 10% of each spring's resting length along its axis. When several forces squeeze a cell diagonally, the springs stop sooner to keep its triangles facing forward. This also keeps scars on the right side of the grid during a breakup. The grid, arm and swarm clips below show earlier bodies.
 
 ![Guard, pin and strike in Unity practice](BossArms.gif)
 
