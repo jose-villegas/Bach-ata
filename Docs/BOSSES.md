@@ -15,6 +15,10 @@ Seeds **19–24**: Halo, Spine, Pincer, Comet, Wing, Carrier. Later seeds repeat
 
 ## Read the grid
 
+![The grid dips under both bodies, then springs back when Spine loses its right projector](BossWeight.gif)
+
+The grid sinks and draws inward under the whole silhouette, even between attacks. Watch the rows beneath Pincer's claws and the right side of Spine as its projector breaks away. **Boss → Weight** controls how quickly the body settles, how far the field bends, and how much the armor, modules and moving arms weigh.
+
 ![Guard, pin and strike in Unity practice](BossArms.gif)
 
 The arm coils as the grid tightens. **Dashed** marks show where it will land. A **solid pink** edge costs one hit or shield point, once per move. The blue links are safe to cross. Destroying the part at the shoulder cancels the move, even on the landing tick.

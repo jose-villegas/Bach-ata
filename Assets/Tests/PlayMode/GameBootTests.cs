@@ -147,6 +147,8 @@ namespace BachAta.Tests.PlayMode
                 var mounted = parts.CalculateEntityCount();
                 Assert.That(mounted, Is.GreaterThan(1));
                 var root = bodies.GetSingletonEntity();
+                Assert.That(manager.GetBuffer<BossPlate>(root).Length, Is.GreaterThan(mounted));
+                Assert.That(settings.GetSingleton<BossSettings>().Weight.Sag, Is.Positive);
                 var core = manager.GetBuffer<BossJoint>(root)[0].Part;
                 Assert.That(manager.GetComponentData<BossPart>(core).Role, Is.EqualTo(BossRole.Core));
                 var centre = manager.GetComponentData<LocalTransform>(core).Position;

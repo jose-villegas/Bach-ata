@@ -1,12 +1,27 @@
-using System.Collections.Generic;
-using BachAta.Bosses;
 using Unity.Entities;
 using Unity.Mathematics;
 
-namespace BachAta.Rendering
+namespace BachAta.Bosses
 {
+    internal readonly struct BossSpan
+    {
+        internal readonly float2 Centre;
+        internal readonly float2 Axis;
+        internal readonly float2 Size;
+        internal readonly float Bend;
+
+        internal BossSpan(float2 a, float2 b, float width, float overlap, float bend = 0f)
+        {
+            Centre = (a + b) * 0.5f;
+            Axis = b - a;
+            Size = new float2(math.length(Axis) + overlap, width);
+            Bend = bend;
+        }
+    }
+
     // X is a fraction of the live link, Y a perpendicular offset in the generator's design space.
-    internal readonly struct BossPlate
+    [InternalBufferCapacity(0)]
+    internal struct BossPlate : IBufferElementData
     {
         internal readonly PlateKind Kind;
         internal readonly int From;
@@ -14,7 +29,8 @@ namespace BachAta.Rendering
         private readonly float2 start;
         private readonly float2 end;
         private readonly float overlap;
-        private readonly float width;
+        private float width;
+        private float bend;
 
         internal BossPlate(PlateKind kind, int from, int to, float2 start, float2 end, float overlap, float width)
         {
@@ -25,31 +41,37 @@ namespace BachAta.Rendering
             this.end = end;
             this.overlap = overlap;
             this.width = width;
+            bend = 0f;
         }
 
-        internal bool Visible(in BossJoint joint)
+        internal void Fit(in PlateSample sample)
+        {
+            width *= sample.Width;
+            bend = sample.Bend;
+        }
+
+        internal readonly bool Visible(in BossJoint joint)
         {
             return joint.Role == BossRole.Frame || joint.Part != Entity.Null;
         }
 
-        internal void Pose(DynamicBuffer<BossJoint> joints, float scale, float breadth, out float2 centre, out float angle, out float2 size)
+        internal readonly BossSpan Pose(DynamicBuffer<BossJoint> joints, float scale)
         {
             var origin = joints[From].Position;
             var axis = joints[To].Position - origin;
             var normal = math.normalizesafe(new float2(-axis.y, axis.x)) * scale;
             var a = origin + start.x * axis + start.y * normal;
             var b = origin + end.x * axis + end.y * normal;
-            centre = (a + b) * 0.5f;
-            angle = math.degrees(From == To ? joints[To].Turn : math.atan2(b.y - a.y, b.x - a.x));
-            size = new float2(math.length(b - a) + overlap * scale, width * breadth * scale);
+            return new BossSpan(a, b, width * scale, overlap * scale, bend);
         }
     }
 
     internal static class BossPlateLayout
     {
-        internal static List<BossPlate> Build(in BossBody body, DynamicBuffer<BossJoint> joints, in BossSettings settings)
+        internal static void Build(in BossBody body, DynamicBuffer<BossJoint> joints, in BossSettings settings,
+            in BossPlating plating, DynamicBuffer<BossPlate> plates)
         {
-            var plates = new List<BossPlate>(joints.Length * 4);
+            plates.Clear();
             var random = new Unity.Mathematics.Random(math.hash(new uint2(body.Seed, 44u)) | 1u);
             var feathers = random.NextInt(2, 4);
             var sweep = random.NextFloat(0.65f, 1.2f);
@@ -77,10 +99,14 @@ namespace BachAta.Rendering
                 }
             }
 
-            return plates;
+            for (var i = 0; i < plates.Length; i++)
+            {
+                ref var plate = ref plates.ElementAt(i);
+                plate.Fit(new PlateSample(body.Seed, plate.Kind, plating.Profile(plate.Kind)));
+            }
         }
 
-        private static void Cover(List<BossPlate> plates, BossFamily family, int i, in BossJoint joint, int feathers, float sweep, float trim)
+        private static void Cover(DynamicBuffer<BossPlate> plates, BossFamily family, int i, in BossJoint joint, int feathers, float sweep, float trim)
         {
             var side = joint.Fin < 0f ? -1f : 1f;
             var span = new float2(1f, 0f);
@@ -116,7 +142,7 @@ namespace BachAta.Rendering
             }
         }
 
-        private static void Feathers(List<BossPlate> plates, int i, in BossJoint joint, int count, float sweep, float trim)
+        private static void Feathers(DynamicBuffer<BossPlate> plates, int i, in BossJoint joint, int count, float sweep, float trim)
         {
             var side = math.sign(joint.Fin);
             for (var k = 0; k < count; k++)

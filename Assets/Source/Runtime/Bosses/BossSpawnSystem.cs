@@ -36,6 +36,7 @@ namespace BachAta.Bosses
         {
             state.RequireForUpdate<BossRequest>();
             state.RequireForUpdate<BossSettings>();
+            state.RequireForUpdate<BossPlating>();
             state.RequireForUpdate<GameState>();
             state.RequireForUpdate<Playfield>();
         }
@@ -47,6 +48,7 @@ namespace BachAta.Bosses
             var root = SystemAPI.GetSingletonEntity<BossRequest>();
             var game = SystemAPI.GetSingleton<GameState>();
             var settings = SystemAPI.GetSingleton<BossSettings>();
+            var plating = SystemAPI.GetSingleton<BossPlating>();
             var field = SystemAPI.GetSingleton<Playfield>();
             var prefabs = SystemAPI.GetSingletonBuffer<EnemyPrefabElement>(true);
             var joints = commands.AddBuffer<BossJoint>(root);
@@ -69,9 +71,11 @@ namespace BachAta.Bosses
             }
 
             SystemAPI.GetSingletonRW<GameState>().ValueRW.BossRemaining = game.Practice == BossGoal.Core ? math.max(1, settings.Core.Health) : mounted;
+            BossPlateLayout.Build(body, joints, settings, plating, commands.AddBuffer<BossPlate>(root));
+            var link = new PlateSample(seed, PlateKind.Arm, plating.Profile(PlateKind.Arm));
             commands.RemoveComponent<BossRequest>(root);
             commands.AddComponent(root, body);
-            commands.AddComponent(root, new BossArm { Age = -settings.Arms.FirstMove });
+            commands.AddComponent(root, new BossArm { Age = -settings.Arms.FirstMove, Width = link.Width * body.Scale });
             commands.AddComponent<Dead>(root);
             commands.SetComponentEnabled<Dead>(root, false);
             // The first gameplay tick must already see the body and suppress ordinary waves.

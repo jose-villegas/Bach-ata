@@ -1,5 +1,4 @@
 using BachAta.Bosses;
-using BachAta.Rendering;
 using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
@@ -63,6 +62,16 @@ namespace BachAta.Enemies
             SpiralCount = 12,
             SpreadDegrees = 62f,
             SpinDegrees = 13f,
+            Weight = new BossWeight
+            {
+                SettleSeconds = 0.65f,
+                Spread = 1.4f,
+                Sag = 0.38f,
+                Pull = 0.4f,
+                Armor = 1.6f,
+                Modules = 3.2f,
+                Arms = 0.48f,
+            },
             Arms = new ArmSettings
             {
                 FirstMove = 1.2f,

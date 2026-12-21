@@ -1,4 +1,3 @@
-using System.Collections.Generic;
 using BachAta.Bosses;
 using BachAta.Player;
 using Unity.Entities;
@@ -18,7 +17,6 @@ namespace BachAta.Rendering
         private const int Danger = Warning + 1;
         private const int Plates = Danger + 1;
         private readonly Batch[] batches = new Batch[Plates + (int)PlateKind.Arm + 1];
-        private List<BossPlate> plates;
         private Mesh quad;
         private Entity prepared;
 
@@ -41,15 +39,16 @@ namespace BachAta.Rendering
             var settings = SystemAPI.GetSingleton<BossSettings>();
             var target = SystemAPI.TryGetSingletonEntity<PlayerTag>(out var ship)
                 ? SystemAPI.GetComponent<LocalTransform>(ship).Position.xy : float2.zero;
-            foreach (var (body, joints, arm, root) in SystemAPI.Query<RefRO<BossBody>, DynamicBuffer<BossJoint>, RefRO<BossArm>>().WithEntityAccess())
+            foreach (var (body, joints, plates, arm, root) in SystemAPI.Query<RefRO<BossBody>, DynamicBuffer<BossJoint>,
+                DynamicBuffer<BossPlate>, RefRO<BossArm>>().WithEntityAccess())
             {
                 if (prepared != root)
                 {
-                    Prepare(template.Value, body.ValueRO, settings, joints);
+                    Prepare(template.Value, body.ValueRO, settings, joints, plates);
                     prepared = root;
                 }
 
-                Draw(body.ValueRO, settings, joints, target, arm.ValueRO);
+                Draw(body.ValueRO, settings, joints, plates, target, arm.ValueRO);
             }
         }
 
@@ -59,24 +58,23 @@ namespace BachAta.Rendering
             prepared = Entity.Null;
         }
 
-        private void Prepare(Material template, in BossBody body, in BossSettings settings, DynamicBuffer<BossJoint> joints)
+        private void Prepare(Material template, in BossBody body, in BossSettings settings, DynamicBuffer<BossJoint> joints, DynamicBuffer<BossPlate> plates)
         {
             Release();
             quad ??= Resources.GetBuiltinResource<Mesh>("Quad.fbx");
             var plating = SystemAPI.GetSingleton<BossPlating>();
-            plates = BossPlateLayout.Build(body, joints, settings);
             foreach (var plate in plates)
             {
                 var index = Plates + (int)plate.Kind;
                 if (batches[index] == null)
                 {
                     var shape = new BossPlateShape(body.Seed, plate.Kind, plating.Profile(plate.Kind));
-                    batches[index] = new Batch(template, plating.Tint, plates.Count, shape);
+                    batches[index] = new Batch(template, plating.Tint, plates.Length, shape.Texture());
                 }
             }
 
             var links = new BossPlateShape(body.Seed, PlateKind.Arm, plating.Profile(PlateKind.Arm));
-            batches[Plates + (int)PlateKind.Arm] = new Batch(template, plating.Tint, 24, links);
+            batches[Plates + (int)PlateKind.Arm] = new Batch(template, plating.Tint, BossArm.MaxPlates, links.Texture());
             batches[Ring] = new Batch(template, settings.Projector.Tint, 40);
             batches[Guard] = new Batch(template, settings.Projector.Tint * new float3(0.35f, 0.8f, 1f), 32);
             batches[Warning] = new Batch(template, settings.Drive.Tint, 64);
@@ -94,7 +92,6 @@ namespace BachAta.Rendering
 
         private void Release()
         {
-            plates = null;
             for (var i = 0; i < batches.Length; i++)
             {
                 batches[i]?.Release();
@@ -102,7 +99,8 @@ namespace BachAta.Rendering
             }
         }
 
-        private void Draw(in BossBody body, in BossSettings settings, DynamicBuffer<BossJoint> joints, float2 target, in BossArm arm)
+        private void Draw(in BossBody body, in BossSettings settings, DynamicBuffer<BossJoint> joints,
+            DynamicBuffer<BossPlate> plates, float2 target, in BossArm arm)
         {
             foreach (var plate in plates)
             {
@@ -111,9 +109,7 @@ namespace BachAta.Rendering
                     continue;
                 }
 
-                var batch = batches[Plates + (int)plate.Kind];
-                plate.Pose(joints, body.Scale, batch.Breadth, out var centre, out var angle, out var size);
-                batch.Add(centre, angle, size * BossPlateShape.Padding);
+                batches[Plates + (int)plate.Kind].Plate(plate.Pose(joints, body.Scale));
             }
 
             if (arm.Intent != ArmIntent.None)
@@ -138,56 +134,17 @@ namespace BachAta.Rendering
         private void DrawArm(in BossArm arm, float scale)
         {
             var batch = batches[Plates + (int)PlateKind.Arm];
-            var previous = arm.Shoulder;
-            var width = batch.Breadth * scale * math.saturate(arm.Charge * 3f) * (1f - arm.Return);
-            var count = math.max(1, (int)math.ceil(arm.Links * arm.Extension));
-            for (var i = 1; i <= count; i++)
+            System.Span<BossSpan> spans = stackalloc BossSpan[BossArm.MaxPlates];
+            var count = arm.Pose(spans);
+            for (var i = 0; i < count; i++)
             {
-                var t = (float)i / count;
-                var next = arm.Link(t);
-                batch.Plate(previous, next, width * (1.3f - 0.6f * t));
-                previous = next;
+                batch.Plate(spans[i]);
             }
 
-            Hand(batch, arm, previous, width);
             if (!arm.Spent && arm.UntilRelease > 0f)
             {
                 var tint = arm.Intent == ArmIntent.Guard ? Guard : arm.Active ? Danger : Warning;
                 Footprint(batches[tint], arm, scale);
-            }
-        }
-
-        private static void Hand(Batch batch, in BossArm arm, float2 wrist, float width)
-        {
-            var grip = math.smoothstep(0.55f, 1f, arm.Charge) * (1f - arm.Return);
-            if (arm.Intent == ArmIntent.Guard)
-            {
-                for (var i = -1; i <= 1; i++)
-                {
-                    var extent = arm.Action.Radius * grip;
-                    var centre = wrist + new float2(0f, i * extent * 0.47f);
-                    var edge = new float2(extent * (0.72f - 0.15f * math.abs(i)), 0f);
-                    batch.Plate(centre - edge, centre + edge, extent * 0.48f);
-                }
-
-                return;
-            }
-
-            var turn = math.atan2(wrist.y - arm.Shoulder.y, wrist.x - arm.Shoulder.x);
-            for (var side = -1; side <= 1; side += 2)
-            {
-                if (arm.Intent == ArmIntent.Pin)
-                {
-                    var reach = arm.HalfLength * grip;
-                    var barb = wrist + new float2(0f, side * reach);
-                    batch.Plate(wrist, barb, width * 0.63f);
-                    batch.Plate(barb, barb + new float2(-side, -side) * width * 0.38f, width * 0.5f);
-                }
-                else
-                {
-                    math.sincos(turn + side * math.lerp(1.15f, 0.34f, grip), out var s, out var c);
-                    batch.Plate(wrist, wrist + new float2(c, s) * width, width * 0.83f);
-                }
             }
         }
 
@@ -269,14 +226,6 @@ namespace BachAta.Rendering
             private readonly Texture2D texture;
             private int count;
 
-            internal float Breadth { get; }
-
-            internal Batch(Material template, float3 tint, int capacity, in BossPlateShape shape)
-                : this(template, tint, capacity, shape.Texture())
-            {
-                Breadth = shape.Width;
-            }
-
             internal Batch(Material template, float3 tint, int capacity, Texture2D outline = null)
             {
                 matrices = new Matrix4x4[capacity];
@@ -303,11 +252,9 @@ namespace BachAta.Rendering
                 Add((start + end) * 0.5f, math.degrees(math.atan2(d.y, d.x)), new float2(math.length(d) * (64f / 52f), width * 16f));
             }
 
-            internal void Plate(float2 start, float2 end, float width)
+            internal void Plate(in BossSpan span)
             {
-                var d = end - start;
-                Add((start + end) * 0.5f, math.degrees(math.atan2(d.y, d.x)),
-                    new float2(math.length(d) + width * 0.42f, width) * BossPlateShape.Padding);
+                Add(span.Centre, math.degrees(math.atan2(span.Axis.y, span.Axis.x)), span.Size * BossPlateShape.Padding);
             }
 
             internal void Flush(Mesh mesh)

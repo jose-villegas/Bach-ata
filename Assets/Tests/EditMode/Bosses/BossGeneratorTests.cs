@@ -13,12 +13,15 @@ namespace BachAta.Tests.Bosses
         private static readonly BossSettings Settings = EnemySpawnerAuthoring.DefaultBoss;
         private World world;
         private DynamicBuffer<BossJoint> joints;
+        private DynamicBuffer<BossPlate> plates;
 
         [SetUp]
         public void SetUp()
         {
             world = new World("BossGeneratorTest");
-            joints = world.EntityManager.AddBuffer<BossJoint>(world.EntityManager.CreateEntity());
+            var root = world.EntityManager.CreateEntity(typeof(BossJoint), typeof(BossPlate));
+            joints = world.EntityManager.GetBuffer<BossJoint>(root);
+            plates = world.EntityManager.GetBuffer<BossPlate>(root);
         }
 
         [TearDown]
@@ -159,17 +162,16 @@ namespace BachAta.Tests.Bosses
             for (uint seed = 1; seed <= 120; seed++)
             {
                 var body = BossGenerator.Build(seed, BossGoal.Core, Field, Settings, joints);
-                var plates = BossPlateLayout.Build(body, joints, Settings);
+                BossPlateLayout.Build(body, joints, Settings, BossPlating.Default, plates);
                 var covered = new bool[joints.Length];
                 body.Phase = 0.35f;
                 body.Pose(joints);
                 foreach (var plate in plates)
                 {
                     var joint = joints[plate.To];
-                    var profile = BossPlating.Default.Profile(plate.Kind);
-                    var shape = new BossPlateShape(seed, plate.Kind, profile);
-                    plate.Pose(joints, body.Scale, shape.Width, out var centre, out var angle, out var size);
-                    Assert.That(math.all(math.isfinite(centre)) && math.isfinite(angle), Is.True);
+                    var span = plate.Pose(joints, body.Scale);
+                    var size = span.Size;
+                    Assert.That(math.all(math.isfinite(span.Centre)) && math.all(math.isfinite(span.Axis)), Is.True);
                     Assert.That(math.all(math.abs(size) > 0f), Is.True);
                     Assert.That(plate.Visible(joint), Is.EqualTo(joint.Role == BossRole.Frame));
                     joint.Part = new Entity { Index = 1 };
@@ -178,7 +180,7 @@ namespace BachAta.Tests.Bosses
                     {
                         covered[plate.To] = true;
                         var axis = math.normalize(joint.Position - joints[plate.From].Position);
-                        var tip = centre + axis * (0.5f * size.x);
+                        var tip = span.Centre + axis * (0.5f * size.x);
                         var radius = Settings.Module(joint.Role).Radius * body.Scale;
                         Assert.That(math.distance(tip, joint.Position - axis * radius), Is.LessThan(body.Scale * 10f));
                     }

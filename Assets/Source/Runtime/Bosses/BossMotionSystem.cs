@@ -61,6 +61,7 @@ namespace BachAta.Bosses
 
                 var open = projectors == 2 ? Settings.OpenFraction.x : projectors == 1 ? Settings.OpenFraction.y : 1f;
                 body.Phase = math.frac(body.Phase + DeltaTime / body.Period);
+                body.Load = math.saturate(body.Load + DeltaTime / math.max(0.01f, Settings.Weight.SettleSeconds));
                 body.Shielded = body.Phase < 1f - math.saturate(open);
                 // Ease into a shorter orbit so destroying a drive never teleports another target.
                 var travel = Settings.Travel * math.saturate(1f - lostDrives * Settings.DriveShare);

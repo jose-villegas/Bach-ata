@@ -41,6 +41,8 @@ namespace BachAta.Bosses
     // One arm can commit at a time. The root owns the clock, the mounted part pays for the move.
     internal struct BossArm : IComponentData
     {
+        private const int MaxLinks = 18;
+        internal const int MaxPlates = MaxLinks + 4;
         public ArmIntent Intent;
         public ArmAction Action;
         public Entity Owner;
@@ -50,6 +52,7 @@ namespace BachAta.Bosses
         public float Age;
         public float Retract;
         public float Bend;
+        public float Width;
         public int Links;
         public bool Landed;
         public bool Spent;
@@ -95,7 +98,7 @@ namespace BachAta.Bosses
             if (Age == 0f)
             {
                 var span = math.distance(Shoulder, Target) / (body.Scale * 54f);
-                Links = math.clamp((int)math.ceil(span), 4, 18);
+                Links = math.clamp((int)math.ceil(span), 4, MaxLinks);
             }
 
             Landed = Active && windingUp;
@@ -138,6 +141,69 @@ namespace BachAta.Bosses
             }
 
             return Shoulder + reach * (axis * t + normal * (Bend * curl));
+        }
+
+        // The spring field and the renderer follow the same wrist and fingers during recoil.
+        internal readonly int Pose(Span<BossSpan> spans)
+        {
+            if (Intent == ArmIntent.None)
+            {
+                return 0;
+            }
+
+            var previous = Shoulder;
+            var width = Width * math.saturate(Charge * 3f) * (1f - Return);
+            var count = math.max(1, (int)math.ceil(Links * Extension));
+            for (var i = 1; i <= count; i++)
+            {
+                var t = (float)i / count;
+                var next = Link(t);
+                spans[i - 1] = LinkPlate(previous, next, width * (1.3f - 0.6f * t));
+                previous = next;
+            }
+
+            return Hand(spans, count, previous, width);
+        }
+
+        private readonly int Hand(Span<BossSpan> spans, int count, float2 wrist, float width)
+        {
+            var grip = math.smoothstep(0.55f, 1f, Charge) * (1f - Return);
+            if (Intent == ArmIntent.Guard)
+            {
+                for (var i = -1; i <= 1; i++)
+                {
+                    var extent = Action.Radius * grip;
+                    var centre = wrist + new float2(0f, i * extent * 0.47f);
+                    var edge = new float2(extent * (0.72f - 0.15f * math.abs(i)), 0f);
+                    spans[count++] = LinkPlate(centre - edge, centre + edge, extent * 0.48f);
+                }
+
+                return count;
+            }
+
+            var turn = math.atan2(wrist.y - Shoulder.y, wrist.x - Shoulder.x);
+            for (var side = -1; side <= 1; side += 2)
+            {
+                if (Intent == ArmIntent.Pin)
+                {
+                    var reach = HalfLength * grip;
+                    var barb = wrist + new float2(0f, side * reach);
+                    spans[count++] = LinkPlate(wrist, barb, width * 0.63f);
+                    spans[count++] = LinkPlate(barb, barb + new float2(-side, -side) * width * 0.38f, width * 0.5f);
+                }
+                else
+                {
+                    math.sincos(turn + side * math.lerp(1.15f, 0.34f, grip), out var s, out var c);
+                    spans[count++] = LinkPlate(wrist, wrist + new float2(c, s) * width, width * 0.83f);
+                }
+            }
+
+            return count;
+        }
+
+        private static BossSpan LinkPlate(float2 start, float2 end, float width)
+        {
+            return new BossSpan(start, end, width, width * 0.42f);
         }
 
         private void Choose(in BossBody body, DynamicBuffer<BossJoint> joints, in ArmSettings settings, float2 player, float2 bounds)

@@ -36,6 +36,18 @@ namespace BachAta.Bosses
     }
 
     [Serializable]
+    internal struct BossWeight
+    {
+        public float SettleSeconds;
+        public float Spread;
+        public float Sag;
+        public float Pull;
+        public float Armor;
+        public float Modules;
+        public float Arms;
+    }
+
+    [Serializable]
     internal struct BossSettings : IComponentData
     {
         public uint FirstSeed;
@@ -52,6 +64,7 @@ namespace BachAta.Bosses
         public int SpiralCount;
         public float SpreadDegrees;
         public float SpinDegrees;
+        public BossWeight Weight;
         public ArmSettings Arms;
         public BossModule Core;
         public BossModule Projector;

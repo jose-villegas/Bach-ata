@@ -39,6 +39,7 @@ namespace BachAta.Tests.Bosses
             manager.AddBuffer<WinConditionElement>(game).Add(new WinConditionElement { Kind = WinConditionKind.SurviveSeconds, Target = 1 });
             manager.CreateSingleton(new Playfield { HalfExtents = new float2(4.5f, 8f) });
             var settings = manager.CreateSingleton(EnemySpawnerAuthoring.DefaultBoss);
+            manager.AddComponentData(settings, BossPlating.Default);
             var bullet = manager.CreateEntity(typeof(Prefab), typeof(LocalTransform), typeof(Velocity), typeof(EnemyBulletTag));
             var prefab = manager.CreateEntity(typeof(Prefab), typeof(Emitter));
             manager.SetComponentData(prefab, new Emitter { BulletPrefab = bullet, BulletSpeed = 5f });
@@ -294,6 +295,112 @@ namespace BachAta.Tests.Bosses
         }
 
         [Test]
+        public void LongPlatesLoadTheWholeSpanAndOverlappingArmorHasBoundedSag()
+        {
+            var settings = EnemySpawnerAuthoring.DefaultBoss;
+            var field = new Grid { Origin = new float2(-4f, -2f), Spacing = 0.5f, Columns = 17, Rows = 9, Scroll = 0.25f };
+            using var loads = new NativeArray<float3>(field.Count, Allocator.Temp);
+            var job = new BossWeightJob { Settings = settings, Grid = field, Loads = loads };
+            var a = new float2(-2f, -0.25f);
+            var b = new float2(2f, -0.25f);
+            var middle = 4 * field.Columns + 8;
+            job.Press(new BossSpan(a, b, 0.2f, 0f), 1f);
+            var thin = BossWeightJob.Offset(loads[middle]);
+            Assert.That(thin.y, Is.Negative);
+            Assert.That(math.abs(thin.x), Is.LessThan(1e-5f));
+            Assert.That(loads[middle - 4].x, Is.Positive);
+            Assert.That(loads[middle + 4].x, Is.Negative);
+            Assert.That(loads[middle + 8], Is.EqualTo(float3.zero));
+
+            var thick = new BossSpan(a, b, -0.85f, 0f);
+            var first = loads[middle];
+            job.Press(thick, 1f);
+            Assert.That(BossWeightJob.Offset(loads[middle] - first).y, Is.LessThan(thin.y));
+            for (var i = 0; i < 50; i++)
+            {
+                job.Press(thick, 1f);
+            }
+
+            Assert.That(BossWeightJob.Offset(loads[middle]).y, Is.InRange(-settings.Weight.Sag, thin.y));
+        }
+
+        [TestCase(19)]
+        [TestCase(20)]
+        [TestCase(21)]
+        [TestCase(22)]
+        [TestCase(23)]
+        [TestCase(24)]
+        public void PassiveFrameAloneDentsTheScrollingGridWithoutFoldingRows(int seed)
+        {
+            using var config = manager.CreateEntityQuery(typeof(BossSettings));
+            var settings = config.GetSingleton<BossSettings>();
+            settings.FirstSeed = (uint)seed;
+            settings.Weight.Modules = 0f;
+            config.SetSingleton(settings);
+            Start(BossGoal.Dismantle);
+            var grid = AddGrid(0.6f);
+            var peak = 0f;
+            var gap = 0.5f;
+            for (var step = 0; step < 180; step++)
+            {
+                Tick<BossMotionSystem>();
+                Tick<GridSystem>();
+                var offsets = manager.GetBuffer<GridDisplacement>(grid);
+                for (var i = 23; i < offsets.Length; i++)
+                {
+                    var d = offsets[i].Value;
+                    peak = math.max(peak, -d.y);
+                    gap = math.min(gap, 0.5f + d.y - offsets[i - 23].Value.y);
+                    if (i % 23 != 0)
+                    {
+                        gap = math.min(gap, 0.5f + d.x - offsets[i - 1].Value.x);
+                    }
+                }
+            }
+
+            Assert.That(peak, Is.GreaterThan(0.25f));
+            Assert.That(gap, Is.Positive);
+            Assert.That(manager.GetComponentData<BossArm>(root).Intent, Is.EqualTo(ArmIntent.None));
+        }
+
+        [Test]
+        public void LosingOneModuleReleasesOnlyItsOwnPatch()
+        {
+            using var config = manager.CreateEntityQuery(typeof(BossSettings));
+            var settings = config.GetSingleton<BossSettings>();
+            settings.Weight.Armor = 0f;
+            settings.Weight.Pull = 0f;
+            settings.Weight.SettleSeconds = 0f;
+            config.SetSingleton(settings);
+            Start(BossGoal.Core);
+            var grid = AddGrid(0f);
+            var first = Part(BossRole.Projector);
+            var released = Nearest(grid, manager.GetComponentData<LocalTransform>(first).Position.xy);
+            Settle(grid);
+            Assert.That(manager.GetBuffer<GridDisplacement>(grid)[released].Value.y, Is.LessThan(-0.1f));
+            Shoot(first, 1000);
+            var other = Nearest(grid, manager.GetComponentData<LocalTransform>(Part(BossRole.Projector)).Position.xy);
+            Settle(grid);
+            var offsets = manager.GetBuffer<GridDisplacement>(grid);
+            Assert.That(math.abs(offsets[released].Value.y), Is.LessThan(0.025f));
+            Assert.That(offsets[other].Value.y, Is.LessThan(-0.1f));
+        }
+
+        [Test]
+        public void TheReachingArmBendsSpringsFarFromTheHandAndShoulder()
+        {
+            PrepareArm(ArmIntent.Strike);
+            var arm = Land();
+            arm.Landed = false;
+            arm.Action.PullRadius = 0f;
+            manager.SetComponentData(root, arm);
+            var grid = AddGrid(0f);
+            var middle = Nearest(grid, arm.Link(0.6f));
+            Settle(grid);
+            Assert.That(manager.GetBuffer<GridDisplacement>(grid)[middle].Value.y, Is.LessThan(-0.04f));
+        }
+
+        [Test]
         public void RamAndLifeLossWaveCannotEraseModulesAndRestartRestoresThem()
         {
             Start(BossGoal.Core);
@@ -322,6 +429,35 @@ namespace BachAta.Tests.Bosses
             commands.Update();
             Assert.That(bodies.IsEmptyIgnoreFilter && parts.IsEmptyIgnoreFilter, Is.True);
             Assert.That(manager.GetComponentData<GameState>(game).Practice, Is.EqualTo(BossGoal.None));
+        }
+
+        private Entity AddGrid(float speed)
+        {
+            var field = new Grid
+            {
+                Origin = new float2(-5.5f, -9f), Spacing = 0.5f, Columns = 23, Rows = 38,
+                ScrollSpeed = speed, Stiffness = 60f, Damping = 2.5f, Anchor = 4f,
+            };
+            var entity = manager.CreateSingleton(field);
+            manager.AddBuffer<GridDisplacement>(entity).Resize(field.Count, NativeArrayOptions.ClearMemory);
+            manager.AddBuffer<GridVelocity>(entity).Resize(field.Count, NativeArrayOptions.ClearMemory);
+            return entity;
+        }
+
+        private int Nearest(Entity entity, float2 point)
+        {
+            var field = manager.GetComponentData<Grid>(entity);
+            var cell = (int2)math.round(field.ToGrid(point));
+            return cell.y * field.Columns + cell.x;
+        }
+
+        private void Settle(Entity grid)
+        {
+            Assert.That(manager.GetComponentData<Grid>(grid).ScrollSpeed, Is.Zero);
+            for (var step = 0; step < 240; step++)
+            {
+                Tick<GridSystem>();
+            }
         }
 
         private Entity PrepareArm(ArmIntent intent)

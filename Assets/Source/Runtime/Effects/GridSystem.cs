@@ -26,6 +26,7 @@ namespace BachAta.Effects
     [UpdateInGroup(typeof(GameplaySystemGroup))]
     [UpdateAfter(typeof(CollisionSystem))]
     [UpdateAfter(typeof(PlayerLifeSystem))]
+    [UpdateAfter(typeof(BossVictorySystem))]
     public partial struct GridSystem : ISystem
     {
         // The hold's limits before lines cross: at -1 every point near the centre lands on it, and
@@ -137,6 +138,14 @@ namespace BachAta.Effects
             var held = CollectionHelper.CreateNativeArray<float2>(flat ? 0 : settings.Count, state.WorldUpdateAllocator);
             if (held.Length > 0)
             {
+                var loads = CollectionHelper.CreateNativeArray<float3>(hasArm ? settings.Count : 0, state.WorldUpdateAllocator,
+                    NativeArrayOptions.ClearMemory);
+                var weighed = state.Dependency;
+                if (hasArm && SystemAPI.TryGetSingleton<BossSettings>(out var bossSettings))
+                {
+                    weighed = new BossWeightJob { Grid = settings, Settings = bossSettings, Loads = loads }.Schedule(state.Dependency);
+                }
+
                 var holes = holeQuery.ToComponentDataListAsync<GridHole>(state.WorldUpdateAllocator, shot, out var gathered);
                 var folds = foldQuery.ToComponentDataListAsync<LoomFold>(state.WorldUpdateAllocator, shot, out var pulled);
                 shot = new HoldJob
@@ -147,8 +156,9 @@ namespace BachAta.Effects
                     Folds = folds,
                     Boss = boss,
                     Arms = SystemAPI.GetComponentLookup<BossArm>(true),
+                    Loads = loads,
                     Velocity = velocity,
-                }.Schedule(settings.Count, BatchSize, JobHandle.CombineDependencies(gathered, pulled));
+                }.Schedule(settings.Count, BatchSize, JobHandle.CombineDependencies(gathered, pulled, weighed));
             }
 
             var sprung = new SpringJob
@@ -222,6 +232,7 @@ namespace BachAta.Effects
         {
             public Entity Boss;
             [ReadOnly] public ComponentLookup<BossArm> Arms;
+            [ReadOnly] public NativeArray<float3> Loads;
             public NativeArray<float2> Velocity;
             [ReadOnly] public NativeList<LoomFold> Folds;
             public Grid Grid;
@@ -245,7 +256,7 @@ namespace BachAta.Effects
                 if (Boss != Entity.Null)
                 {
                     var velocity = Velocity[index];
-                    held += ArmPressure(Arms[Boss], point, ref velocity);
+                    held += ArmPressure(Arms[Boss], point, ref velocity, BossWeightJob.Offset(Loads[index]));
                     Velocity[index] = velocity;
                 }
 
@@ -253,11 +264,11 @@ namespace BachAta.Effects
             }
         }
 
-        internal static float2 ArmPressure(in BossArm arm, float2 point, ref float2 velocity)
+        internal static float2 ArmPressure(in BossArm arm, float2 point, ref float2 velocity, float2 body = default)
         {
             if (arm.Intent == ArmIntent.None || arm.Action.PullRadius <= 0f)
             {
-                return float2.zero;
+                return body;
             }
 
             var offset = arm.Offset(point);
@@ -276,7 +287,10 @@ namespace BachAta.Effects
                 load = -load;
             }
 
-            return -offset * (grip * load * falloff * falloff);
+            // At full contact the hand owns the centre of its footprint. Keep the
+            // silhouette outside it without doubling the pinch where they overlap.
+            var pressure = grip * load * falloff * falloff;
+            return body * (1f - math.abs(pressure)) - offset * pressure;
         }
 
         [BurstCompile]

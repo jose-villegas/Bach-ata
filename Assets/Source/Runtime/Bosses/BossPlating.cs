@@ -2,7 +2,7 @@ using System;
 using Unity.Entities;
 using Unity.Mathematics;
 
-namespace BachAta.Rendering
+namespace BachAta.Bosses
 {
     internal enum PlateKind
     {
@@ -12,6 +12,28 @@ namespace BachAta.Rendering
         Ridge,
         Mantle,
         Arm,
+    }
+
+    internal readonly struct PlateSample
+    {
+        internal readonly int Order;
+        internal readonly float Radial;
+        internal readonly float Curvature;
+        internal readonly float Taper;
+        internal readonly float Bend;
+        internal readonly float Width;
+
+        internal PlateSample(uint seed, PlateKind kind, in PlateProfile profile)
+        {
+            var random = new Unity.Mathematics.Random(math.hash(new uint2(seed, 3u + (uint)kind)) | 1u);
+            var order = math.clamp(profile.Symmetry, 2, 12);
+            Order = random.NextInt(math.cmin(order), math.cmax(order) + 1);
+            Radial = math.max(0.5f, random.NextFloat(profile.Radial.x, profile.Radial.y));
+            Curvature = math.max(0.5f, random.NextFloat(profile.Curvature.x, profile.Curvature.y));
+            Taper = math.clamp(random.NextFloat(profile.Taper.x, profile.Taper.y), -0.6f, 0.6f);
+            Bend = math.clamp(random.NextFloat(profile.Bend.x, profile.Bend.y), -0.4f, 0.4f);
+            Width = math.max(1f, random.NextFloat(profile.Width.x, profile.Width.y));
+        }
     }
 
     [Serializable]
@@ -47,7 +69,7 @@ namespace BachAta.Rendering
 
         internal static BossPlating Default => new()
         {
-            Tint = new float3(0.1f, 0.41f, 0.91f),
+            Tint = new float3(0.15f, 0.59f, 1.44f),
             Spar = new PlateProfile(new int2(4, 6), new float2(3, 5), new float2(2.6f, 4), new float2(16, 23), 0.18f, 0f),
             Blade = new PlateProfile(new int2(2, 4), new float2(1.05f, 1.65f), new float2(1.05f, 1.48f),
                 new float2(35, 54), new float2(0.32f, 0.59f), new float2(0.18f, 0.4f)),

@@ -62,6 +62,7 @@ namespace BachAta.Bosses
         public float Period;
         public float Phase;
         public float Travel;
+        public float Load;
         public bool Shielded;
 
         internal readonly void Pose(DynamicBuffer<BossJoint> joints)
