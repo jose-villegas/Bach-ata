@@ -75,6 +75,7 @@ namespace BachAta.Effects
         MaxPower,
         ShieldUp,
         MaxShield,
+        MinionScore,
     }
 
     /// <summary>

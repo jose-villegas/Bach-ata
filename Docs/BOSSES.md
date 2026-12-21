@@ -33,7 +33,17 @@ All entrance waves are safe. Shots pass through the boss until it settles. Conta
 
 Destroy a module and its attack stops immediately. The module falls first. Its plates peel away toward the body, leaving coloured trails on the springs. A shared shoulder holds until its last working branch breaks.
 
-On defeat, the remaining armor separates. Majors leave longer scars and erupt in eight bursts, ending at the centre. The debris and blasts are harmless. **Boss → Breakup** controls the fall, trails and explosions.
+Each falling piece stamps its Gielis outline on the grid as it disappears. Majors leave longer scars and erupt in eight bursts, ending at the centre. The debris and blasts are harmless. **Boss → Breakup** controls the fall, final size, trails and explosions.
+
+## Collect the rewards
+
+![Boss drops spreading out with spark trails over the fading outlines](BossRewards.webp)
+
+[Watch with sound](BossRewards.mp4) · 0:00 minor, 0:08.5 major. The Unity captures use scripted shots and a protected ship. The mix follows the recorded music and sound cues.
+
+- **Modules:** 20 points per max HP. The usual round bonus and rounding apply to each part.
+- **Core:** one popup pays for the core and every module still attached. A module destroyed earlier or by another shot on the same tick pays once. Dismantle fights pay as each module breaks.
+- **Power-ups:** majors always drop **three**. Minor bosses drop **one (60%)**, **two (30%)** or **three (10%)**. Each can be health, weapon power or a shield, including repeats. If the level ends, **Continue** resumes their flight. **Boss → Rewards** controls the odds, arc, lifetime and trails.
 
 ## Practice
 
@@ -137,7 +147,9 @@ Each creature keeps a pair of guns. A fourth pair of sockets takes matching guns
 
 One pod swells and releases five minions at **2.4 s**. Its partner answers **0.65 s** later. A lone pod plays both beats. The rhythm repeats every **6 s**, with at most **12** minions alive across the boss. The clip delays arm attacks to show the chase.
 
-The young turn toward the ship, match nearby headings and spread apart when crowded. They hurt on contact and die in one hit. Destroying a pod clears its own minions and silences its beat. Its partner keeps going. Only the pods count toward dismantling.
+The young turn toward the ship, match nearby headings and spread apart when crowded. They nudge the grid as they fly and hurt on contact. One hit earns **50 base points** (100 on round 5), with a pop, a small ripple and a green outline.
+
+Destroying a pod clears its own minions and silences its beat. Its partner keeps going. Expired minions and those lost with a pod give no points. Only the pods count toward dismantling.
 
 **Boss → Brood** sets the shared Gielis shape and color. The young inherit the pod's lobes, with a closed outline where the neck attaches. **Boss → Swarm** controls timing, numbers, size, lifespan and steering.
 

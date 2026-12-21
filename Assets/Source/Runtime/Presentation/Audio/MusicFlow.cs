@@ -139,6 +139,7 @@ namespace BachAta.Presentation.Audio
             switch (cue)
             {
                 case SoundCue.Kill:
+                case SoundCue.MinionPop:
                     state.Flow = Mathf.Min(1f, state.Flow + tuning.KillGain);
                     break;
                 case SoundCue.Hit:

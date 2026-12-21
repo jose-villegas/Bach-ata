@@ -14,6 +14,7 @@ namespace BachAta.Bosses
         public float Gravity;
         public float Spread;
         public float Spin;
+        public float FinalScale;
         public float ScarLife;
         public float MajorScarLife;
         public int Blasts;
@@ -32,6 +33,7 @@ namespace BachAta.Bosses
     internal struct BossDebris : IComponentData
     {
         internal Entity Source;
+        internal uint Seed;
         internal float Scale;
         internal float ScarLife;
         internal Explosion Sparks;
@@ -50,8 +52,9 @@ namespace BachAta.Bosses
         internal float Spin;
         internal float Age;
         internal float Life;
+        internal float FinalScale;
 
-        internal readonly float Shrink => 1f - math.smoothstep(.55f * Life, Life, Age);
+        internal readonly float Shrink => math.lerp(1f, FinalScale, math.smoothstep(.55f * Life, Life, Age));
 
         internal void Place(in BossSpan span)
         {
@@ -88,7 +91,7 @@ namespace BachAta.Bosses
             var wreck = commands.CreateEntity();
             commands.AddComponent(wreck, new BossDebris
             {
-                Source = root, Scale = Body.Scale, Sparks = sparks,
+                Source = root, Seed = Body.Seed, Scale = Body.Scale, Sparks = sparks,
                 ScarLife = major ? Settings.Breakup.MajorScarLife : Settings.Breakup.ScarLife,
             });
             pieces = commands.AddBuffer<BossFragment>(wreck);
@@ -212,6 +215,7 @@ namespace BachAta.Bosses
             piece.Spin = random.NextFloat(-1f, 1f) * tuning.Spin;
             piece.Age = delay > 0f ? -delay - random.NextFloat(0f, .55f) * math.max(0f, tuning.LinkDelay) : 0f;
             piece.Life = math.max(.01f, random.NextFloat(.82f, 1.15f) * tuning.FallSeconds);
+            piece.FinalScale = math.saturate(tuning.FinalScale);
             pieces.Add(piece);
         }
 

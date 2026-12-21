@@ -383,10 +383,9 @@ namespace BachAta.Effects
             }
         }
 
-        // Pushes the four points around each bullet away from it, weighted by how close each is.
-        // The push is set per chunk: player and enemy bullets never share one, so it costs nothing per bullet.
+        // Minions use the same light push as enemy shots. Only player shots scale with weapon level.
         [BurstCompile]
-        [WithAny(typeof(PlayerBulletTag), typeof(EnemyBulletTag))]
+        [WithAny(typeof(PlayerBulletTag), typeof(EnemyBulletTag), typeof(Minion))]
         private partial struct BulletJob : IJobEntity, IJobEntityChunkBeginEnd
         {
             public Grid Grid;

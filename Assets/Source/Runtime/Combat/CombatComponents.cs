@@ -1,3 +1,4 @@
+using BachAta.Effects;
 using Unity.Entities;
 using Unity.Mathematics;
 
@@ -32,6 +33,7 @@ namespace BachAta.Combat
     public struct ScoreValue : IComponentData
     {
         public int Value;
+        internal PopupKind Popup;
     }
 
     /// <summary>

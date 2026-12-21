@@ -16,6 +16,8 @@ namespace BachAta.Bosses
         public int Limit;
         public float Radius;
         public float Lifespan;
+        public float PopTrauma;
+        public int Score;
         public float Speed;
         public float Acceleration;
         public float Sight;
@@ -87,6 +89,7 @@ namespace BachAta.Bosses
     internal struct Minion : IComponentData
     {
         public Entity Pod;
+        public uint Seed;
         public float Remaining;
     }
 

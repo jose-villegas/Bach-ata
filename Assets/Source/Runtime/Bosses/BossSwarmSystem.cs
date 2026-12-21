@@ -1,4 +1,5 @@
 using BachAta.Combat;
+using BachAta.Effects;
 using BachAta.Player;
 using BachAta.Simulation;
 using Unity.Burst;
@@ -12,6 +13,7 @@ namespace BachAta.Bosses
     [BurstCompile]
     [UpdateInGroup(typeof(GameplaySystemGroup))]
     [UpdateAfter(typeof(BossVictorySystem))]
+    [UpdateAfter(typeof(ShockwaveSystem))]
     [UpdateBefore(typeof(DeathSystem))]
     internal partial struct BossSwarmSystem : ISystem
     {
@@ -44,7 +46,7 @@ namespace BachAta.Bosses
                 HasTarget = ship != Entity.Null,
                 DeltaTime = dt,
             }.Schedule(gathered);
-            state.Dependency = new SteerJob
+            var steered = new SteerJob
             {
                 Settings = settings.Swarm,
                 Flock = flock,
@@ -52,6 +54,15 @@ namespace BachAta.Bosses
                 Transforms = transforms,
                 DeltaTime = dt,
             }.ScheduleParallel(hatched);
+            state.Dependency = new PopJob
+            {
+                Pod = settings.Brood,
+                Trauma = settings.Swarm.PopTrauma,
+                Effects = SystemAPI.TryGetSingletonEntity<ScreenShake>(out var effects) ? effects : Entity.Null,
+                Loops = SystemAPI.GetBufferLookup<ScarLoop>(),
+                Explosions = SystemAPI.GetComponentLookup<Explosion>(true),
+                Events = SystemAPI.GetBufferLookup<ExplosionEvent>(),
+            }.Schedule(steered);
         }
 
         // All neighbours come from the same fixed step, independent of steering job order.
@@ -100,7 +111,7 @@ namespace BachAta.Bosses
                     var count = brood.Advance(Settings, DeltaTime, alive);
                     if (count > 0)
                     {
-                        Release(joint, brood, count);
+                        Release(joint, brood, count, body.Seed);
                         alive += count;
                     }
                 }
@@ -119,30 +130,64 @@ namespace BachAta.Bosses
                 }
             }
 
-            private void Release(in BossJoint joint, in BossBrood brood, int count)
+            private void Release(in BossJoint joint, in BossBrood brood, int count, uint seed)
             {
                 var random = new Unity.Mathematics.Random(math.hash(new uint2(brood.Seed, brood.Beat)) | 1u);
                 var angle = random.NextFloat(0f, 2f * math.PI);
                 for (var i = 0; i < count; i++)
                 {
                     math.sincos(angle + i * (2f * math.PI / count), out var s, out var c);
-                    Hatch(joint, new float2(c, s));
+                    Hatch(joint, new float2(c, s), seed);
                 }
             }
 
-            private void Hatch(in BossJoint joint, float2 direction)
+            private void Hatch(in BossJoint joint, float2 direction, uint seed)
             {
                 var child = Commands.CreateEntity();
                 var start = joint.Position + direction * Settings.Radius;
-                Commands.AddComponent(child, new Minion { Pod = joint.Part, Remaining = Settings.Lifespan });
+                Commands.AddComponent(child, new Minion { Pod = joint.Part, Seed = seed, Remaining = Settings.Lifespan });
                 Commands.AddComponent<EnemyTag>(child);
                 Commands.AddComponent(child, LocalTransform.FromPosition(new float3(start, 0f)));
                 Commands.AddComponent(child, new Velocity { Value = direction * Settings.Speed });
                 Commands.AddComponent(child, new CircleCollider { Radius = Settings.Radius });
                 Commands.AddComponent(child, new ContactDamage { Value = Damage });
                 Commands.AddComponent(child, new Health { Value = 1, Max = 1 });
+                Commands.AddComponent(child, new ScoreValue { Value = Settings.Score, Popup = PopupKind.MinionScore });
                 Commands.AddComponent<Dead>(child);
                 Commands.SetComponentEnabled<Dead>(child, false);
+            }
+        }
+
+        [BurstCompile]
+        [WithAll(typeof(Dead))]
+        private partial struct PopJob : IJobEntity
+        {
+            public BossModule Pod;
+            public float Trauma;
+            public Entity Effects;
+            public BufferLookup<ScarLoop> Loops;
+            [ReadOnly] public ComponentLookup<Explosion> Explosions;
+            public BufferLookup<ExplosionEvent> Events;
+
+            private void Execute(in Minion minion, in Health health, in LocalTransform pose, in Velocity velocity, in CircleCollider collider)
+            {
+                if (Loops.HasBuffer(Effects))
+                {
+                    BossScars.Minion(Loops[Effects], minion.Seed, Pod, pose.Position.xy, velocity.Value, collider.Radius);
+                }
+
+                // Expiry and losing the pod are silent. Shockwaves already play their own pops.
+                if (health.Value > 0)
+                {
+                    return;
+                }
+
+                if (Events.HasBuffer(Effects) && Explosions.TryGetComponent(minion.Pod, out var source) && source.SparkPrefab != Entity.Null)
+                {
+                    var burst = source.Hit();
+                    burst.Trauma = Trauma;
+                    Events[Effects].Add(new ExplosionEvent { Position = pose.Position.xy, Explosion = burst });
+                }
             }
         }
 

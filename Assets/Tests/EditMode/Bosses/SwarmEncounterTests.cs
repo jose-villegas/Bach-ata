@@ -3,6 +3,8 @@ using BachAta.Combat;
 using BachAta.Effects;
 using BachAta.Enemies;
 using BachAta.Player;
+using BachAta.Presentation.Audio;
+using BachAta.Rendering;
 using BachAta.Rules;
 using BachAta.Simulation;
 using BachAta.Weapons;
@@ -114,7 +116,7 @@ namespace BachAta.Tests.Bosses
                 Assert.That(math.distance(Position(child), start), Is.LessThan(0.35f));
                 Assert.That(manager.HasComponent<EnemyTag>(child), Is.True);
                 Assert.That(manager.HasComponent<BossPart>(child) || manager.HasComponent<Emitter>(child), Is.False);
-                Assert.That(manager.HasComponent<ScoreValue>(child), Is.False);
+                Assert.That(manager.GetComponentData<ScoreValue>(child).Value, Is.EqualTo(settings.Swarm.Score));
             }
 
             Fly(100);
@@ -171,7 +173,7 @@ namespace BachAta.Tests.Bosses
         }
 
         [Test]
-        public void MinionsCanBeShotOrRamOnceAndNeverAdvanceTheObjective()
+        public void MinionsScoreOnceOnShotOrRamAndNeverAdvanceDismantling()
         {
             var ship = Hatch(BossGoal.Dismantle);
             using var swarm = manager.CreateEntityQuery(typeof(Minion));
@@ -187,8 +189,64 @@ namespace BachAta.Tests.Bosses
             Assert.That(manager.Exists(children[1]), Is.False);
             Assert.That(HealthOf(ship), Is.EqualTo(2));
             var state = manager.GetComponentData<GameState>(game);
-            Assert.That(state.Score, Is.Zero);
+            Assert.That(state.Score, Is.EqualTo(2 * EnemySpawnerAuthoring.DefaultBoss.Swarm.Score));
+            Assert.That(state.Kills, Is.EqualTo(2));
             Assert.That(state.BossRemaining, Is.EqualTo(parts.CalculateEntityCount()));
+        }
+
+        [Test]
+        public void MinionHitPaysOncePopsPushesTheGridAndPrintsItsRotatedOutline()
+        {
+            Hatch(BossGoal.Core);
+            var effects = manager.CreateEntity(typeof(ScreenShake));
+            manager.AddBuffer<ScorePopup>(effects);
+            manager.AddBuffer<ScarLoop>(effects);
+            manager.AddBuffer<ExplosionEvent>(effects);
+            var settings = EnemySpawnerAuthoring.DefaultBoss;
+            var pod = Part(BossRole.Brood);
+            manager.AddComponentData(pod, new Explosion { SparkPrefab = game, HitSparkCount = 5, HitSparkSpeed = 4 });
+            using var swarm = manager.CreateEntityQuery(typeof(Minion));
+            using var children = swarm.ToEntityArray(Allocator.Temp);
+            var child = children[0];
+            var pos = new float2(2.75f, -3.25f);
+            manager.SetComponentData(child, LocalTransform.FromPosition(new float3(pos, 0f)));
+            manager.SetComponentData(child, new Velocity { Value = new float2(0, 1) });
+            var field = AddGrid(0);
+            var grid = manager.GetComponentData<Grid>(field);
+            grid.ExplosionRadius = 1.5f;
+            grid.ExplosionKickPerTrauma = 90f;
+            grid.BulletStrength = 32f;
+            manager.SetComponentData(field, grid);
+            Tick<GridSystem>();
+            var nearest = Nearest(field, pos);
+            var wake = math.length(manager.GetBuffer<GridDisplacement>(field)[nearest].Value);
+            Assert.That(wake, Is.InRange(.00001f, .01f));
+            Shoot(child, 1);
+            Assert.That(ReadRun().Score, Is.EqualTo(50));
+            Assert.That(ReadRun().Kills, Is.EqualTo(1));
+            var popup = manager.GetBuffer<ScorePopup>(effects)[0];
+            Assert.That(popup.Value, Is.EqualTo(50));
+            Assert.That(CueRules.ForPopup(popup.Kind), Is.EqualTo(SoundCue.MinionPop));
+            var events = manager.GetBuffer<ExplosionEvent>(effects);
+            Assert.That(events.Length, Is.EqualTo(1));
+            Assert.That(events[0].Position, Is.EqualTo(pos));
+            Assert.That(events[0].Explosion.Trauma, Is.InRange(.01f, .1f));
+            Tick<GridSystem>();
+            Assert.That(math.length(manager.GetBuffer<GridDisplacement>(field)[nearest].Value), Is.GreaterThan(5f * wake));
+            var loops = manager.GetBuffer<ScarLoop>(effects);
+            Assert.That(loops.Length, Is.EqualTo(1));
+            Assert.That(loops[0].Tint, Is.EqualTo(settings.Brood.Tint));
+            var shape = new BossOutline(bodies.GetSingleton<BossBody>().Seed, settings.Brood).Offspring();
+            foreach (var point in loops[0].Points)
+            {
+                var local = math.mul(float2x2.Rotate(-math.PI / 2), point - pos) / settings.Swarm.Radius;
+                Assert.That(shape.Distance(local), Is.Zero.Within(.00002f));
+            }
+
+            Fly(100);
+            Shoot(pod, HealthOf(pod));
+            Assert.That(ReadRun().Score, Is.EqualTo(50 + settings.Brood.Health * settings.ScorePerHealth));
+            Assert.That(ReadRun().Kills, Is.EqualTo(2), "orphans do not score");
         }
 
         [Test]
@@ -208,6 +266,7 @@ namespace BachAta.Tests.Bosses
 
             Fly(1);
             Assert.That(swarm.IsEmptyIgnoreFilter, Is.True);
+            Assert.That(ReadRun().Score + ReadRun().Kills, Is.Zero);
             Fly(45);
             Assert.That(swarm.IsEmptyIgnoreFilter, Is.False);
             Start(BossGoal.Core);

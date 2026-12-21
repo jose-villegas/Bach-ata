@@ -46,6 +46,7 @@ namespace BachAta.Effects
             RequireForUpdate<Grid>();
             RequireForUpdate<GridScarSettings>();
             RequireForUpdate<ScarMark>();
+            RequireForUpdate<ScarLoop>();
         }
 
         protected override void OnDestroy()
@@ -67,10 +68,15 @@ namespace BachAta.Effects
             }
 
             var marks = SystemAPI.GetSingletonBuffer<ScarMark>();
+            var loops = SystemAPI.GetSingletonBuffer<ScarLoop>();
             var now = SystemAPI.Time.ElapsedTime;
             foreach (var mark in marks)
             {
                 aliveUntil = math.max(aliveUntil, now + mark.Life * settings.FadeSeconds + FadeMargin);
+            }
+            foreach (var loop in loops)
+            {
+                aliveUntil = math.max(aliveUntil, now + loop.Life * settings.FadeSeconds + FadeMargin);
             }
 
             // Nothing alive and nothing new: the map is all faded, so skip its fade and its surface.
@@ -83,11 +89,12 @@ namespace BachAta.Effects
 
             commands.Clear();
             Fade(paint, settings.FadeSeconds);
-            if (marks.Length > 0)
+            if (marks.Length > 0 || loops.Length > 0)
             {
                 var displacement = SystemAPI.GetBuffer<GridDisplacement>(SystemAPI.GetSingletonEntity<Grid>()).Reinterpret<float2>().AsNativeArray();
-                BuildLines(grid, settings.LineTexels, displacement, marks.AsNativeArray());
+                BuildLines(grid, settings.LineTexels, displacement, marks.AsNativeArray(), loops.AsNativeArray());
                 marks.Clear();
+                loops.Clear();
                 commands.SetRenderTarget(front);
                 // The command buffer adapts the projection to the target's API itself; adapting it here
                 // too flips the map upside down on Direct3D.
@@ -199,7 +206,8 @@ namespace BachAta.Effects
             (front, back) = (back, front);
         }
 
-        private void BuildLines(in Grid grid, float lineTexels, NativeArray<float2> displacement, NativeArray<ScarMark> marks)
+        private void BuildLines(in Grid grid, float lineTexels, NativeArray<float2> displacement, NativeArray<ScarMark> marks,
+            NativeArray<ScarLoop> loops)
         {
             linePositions.Clear();
             lineColors.Clear();
@@ -223,11 +231,39 @@ namespace BachAta.Effects
                 }
             }
 
+            foreach (var loop in loops)
+            {
+                Outline(grid, displacement, reach, halfWidth, loop);
+            }
+
             lines.Clear();
+            if (linePositions.Count > ushort.MaxValue && lines.indexFormat != IndexFormat.UInt32)
+            {
+                lines.indexFormat = IndexFormat.UInt32;
+            }
+
             lines.SetVertices(linePositions);
             lines.SetColors(lineColors);
             lines.SetTriangles(lineIndices, 0, false);
             lines.bounds = new Bounds(Vector3.zero, Vector3.one * 10f);
+        }
+
+        private void Outline(in Grid grid, NativeArray<float2> displacement, int reach, float2 halfWidth, in ScarLoop loop)
+        {
+            var color = new Color(loop.Tint.x, loop.Tint.y, loop.Tint.z, loop.Life);
+            var points = loop.Points;
+            var visible = ScarMapping.TryToMeshUv(grid, displacement, points[points.Length - 1], reach, out var from);
+            foreach (var point in points)
+            {
+                var next = ScarMapping.TryToMeshUv(grid, displacement, point, reach, out var to);
+                if (visible && next)
+                {
+                    AddLine(linePositions, lineColors, lineIndices, from, to, halfWidth, color);
+                }
+
+                from = to;
+                visible = next;
+            }
         }
 
         // A local outline point where the enemy was when it died.

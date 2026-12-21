@@ -2,15 +2,20 @@ using System.Collections;
 using System.Linq;
 using BachAta.Bosses;
 using BachAta.Combat;
+using BachAta.Effects;
 using BachAta.Enemies;
 using BachAta.Looms;
+using BachAta.Pickups;
 using BachAta.Presentation.Audio;
 using BachAta.Presentation.Scores;
 using BachAta.Rendering;
 using BachAta.Simulation;
 using BachAta.Worms;
 using NUnit.Framework;
+using Unity.Collections;
 using Unity.Entities;
+using Unity.Mathematics;
+using Unity.Transforms;
 using UnityEngine;
 using UnityEngine.TestTools;
 
@@ -87,6 +92,8 @@ namespace BachAta.Tests.PlayMode
             spawner.Phase = SpawnerPhase.Clearing;
             waves.SetSingleton(spawner);
             var game = games.GetSingleton<GameState>();
+            // Both core payouts must fit below the level target to exercise the post-fight break.
+            game.Wins = 4;
             game.RoundsCleared = round - 2;
             game.LevelStartRounds = game.RoundsCleared;
             games.SetSingleton(game);
@@ -153,15 +160,27 @@ namespace BachAta.Tests.PlayMode
             }
 
             Assert.That(bodies.GetSingleton<BossBody>().Entrance.Active, Is.False);
+            var loot = manager.GetComponentData<BossLoot>(bodies.GetSingletonEntity());
+            Assert.That(loot.Choices.Length, Is.EqualTo(3));
+            Assert.That(loot.Spark, Is.Not.EqualTo(Entity.Null));
+            if (round == 15)
+            {
+                yield return PopMinion(manager, voices);
+            }
+
             var core = manager.GetBuffer<BossJoint>(bodies.GetSingletonEntity())[0].Part;
             Assert.That(manager.IsComponentEnabled<BossForming>(core), Is.False);
+            var before = games.GetSingleton<GameState>().Score;
             manager.SetComponentEnabled<Dead>(core, true);
             using var debris = manager.CreateEntityQuery(typeof(BossDebris));
+            using var rewards = manager.CreateEntityQuery(typeof(BossReward), typeof(Pickup), typeof(Trail));
+            var rewardCount = 0;
             var sawFragments = false;
             var sawBlast = false;
             while (battle.clip != null && Time.realtimeSinceStartup < deadline)
             {
                 yield return null;
+                rewardCount = math.max(rewardCount, rewards.CalculateEntityCount());
                 if (!debris.IsEmptyIgnoreFilter)
                 {
                     var wreck = debris.GetSingletonEntity();
@@ -171,6 +190,8 @@ namespace BachAta.Tests.PlayMode
             }
 
             Assert.That(sawFragments, Is.True);
+            Assert.That(rewardCount, Is.InRange(round == 15 ? 3 : 1, 3));
+            Assert.That(games.GetSingleton<GameState>().Score, Is.GreaterThan(before));
             Assert.That(sawBlast, Is.EqualTo(round == 15));
             Assert.That(battle.clip, Is.Null);
             Assert.That(main.pitch, Is.GreaterThanOrEqualTo(.99f));
@@ -178,6 +199,46 @@ namespace BachAta.Tests.PlayMode
             Assert.That(games.GetSingleton<GameState>().IsPlaying, Is.True);
             Assert.That(games.GetSingleton<GameState>().RoundsCleared, Is.EqualTo(round));
             Assert.That(games.GetSingleton<GameState>().Stage.Active, Is.False);
+        }
+
+        private static IEnumerator PopMinion(EntityManager manager, AudioSource[] voices)
+        {
+            using var pods = manager.CreateEntityQuery(typeof(BossBrood));
+            using var swarm = manager.CreateEntityQuery(typeof(Minion));
+            using (var entities = pods.ToEntityArray(Allocator.Temp))
+            {
+                var pod = manager.GetComponentData<BossBrood>(entities[0]);
+                pod.Timer = 0;
+                manager.SetComponentData(entities[0], pod);
+            }
+
+            var deadline = Time.realtimeSinceStartup + 2f;
+            while (swarm.IsEmptyIgnoreFilter && Time.realtimeSinceStartup < deadline)
+            {
+                yield return null;
+            }
+
+            var pose = LocalTransform.FromPosition(new float3(2.5f, -2f, 0));
+            using (var children = swarm.ToEntityArray(Allocator.Temp))
+            {
+                manager.SetComponentData(children[0], pose);
+            }
+
+            var shot = manager.CreateEntity(typeof(PlayerBulletTag), typeof(LocalTransform), typeof(CircleCollider), typeof(ContactDamage), typeof(Dead));
+            manager.SetComponentData(shot, pose);
+            manager.SetComponentData(shot, new CircleCollider { Radius = .1f });
+            manager.SetComponentData(shot, new ContactDamage { Value = 1 });
+            manager.SetComponentEnabled<Dead>(shot, false);
+            while (Time.realtimeSinceStartup < deadline)
+            {
+                yield return null;
+                if (voices.Any(v => v.clip != null && v.clip.name == "MinionPop" && v.clip.loadState == AudioDataLoadState.Loaded))
+                {
+                    yield break;
+                }
+            }
+
+            Assert.Fail("No loaded minion pop reached the HUD's effect voices.");
         }
 
         private static bool HasActiveBlast(EntityManager manager, Entity wreck)

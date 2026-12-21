@@ -1,6 +1,7 @@
 using BachAta.Combat;
 using BachAta.Effects;
 using BachAta.Enemies;
+using BachAta.Pickups;
 using BachAta.Player;
 using BachAta.Rules;
 using BachAta.Simulation;
@@ -107,6 +108,7 @@ namespace BachAta.Bosses
             commands.RemoveComponent<BossRequest>(root);
             body.Route.Clock = -settings.Routes.FirstMove;
             commands.AddComponent(root, body);
+            commands.AddComponent(root, Loot(ref state, prefabs));
             commands.AddComponent(root, BossSpecial.Create(seed, settings.Specials));
             commands.AddComponent<MineBurst>(root);
             commands.AddComponent<WebOutline>(root);
@@ -116,6 +118,37 @@ namespace BachAta.Bosses
             // The first gameplay tick must already see the body and suppress ordinary waves.
             commands.Playback(state.EntityManager);
             commands.Dispose();
+        }
+
+        // The roster shares one set of pickups. Repeated roster slots must not weight the prizes.
+        private BossLoot Loot(ref SystemState state, DynamicBuffer<EnemyPrefabElement> prefabs)
+        {
+            var loot = new BossLoot();
+            foreach (var slot in prefabs)
+            {
+                if (loot.Spark == Entity.Null && SystemAPI.HasComponent<Explosion>(slot.Prefab))
+                {
+                    loot.Spark = SystemAPI.GetComponent<Explosion>(slot.Prefab).SparkPrefab;
+                }
+
+                if (SystemAPI.HasComponent<Drop>(slot.Prefab))
+                {
+                    var drop = SystemAPI.GetComponent<Drop>(slot.Prefab);
+                    Include(ref loot, drop.HealthPrefab);
+                    Include(ref loot, drop.PowerPrefab);
+                    Include(ref loot, drop.ShieldPrefab);
+                }
+            }
+
+            return loot;
+        }
+
+        private static void Include(ref BossLoot loot, Entity prefab)
+        {
+            if (prefab != Entity.Null && !loot.Choices.Contains(prefab) && loot.Choices.Length < loot.Choices.Capacity)
+            {
+                loot.Choices.Add(prefab);
+            }
         }
 
         private void Arrive(ref SystemState state, float2 origin)
@@ -142,13 +175,17 @@ namespace BachAta.Bosses
             commands.AddComponent(part, LocalTransform.FromPosition(new float3(joint.Position, 0)));
             commands.AddComponent(part, new Health { Value = health, Max = health });
             commands.AddComponent(part, new CircleCollider { Radius = scale * module.Radius });
-            commands.AddComponent(part, new ScoreValue { Value = settings.ScorePerHealth * health });
             commands.AddComponent(part, new ContactDamage { Value = settings.ContactDamage });
             commands.AddComponent<Dead>(part);
             commands.SetComponentEnabled<Dead>(part, false);
             if (joint.Role == BossRole.Core)
             {
+                // BossVictorySystem totals the core and unpaid modules after all hits have resolved.
                 commands.AddComponent(part, new Invulnerability { Remaining = 1f });
+            }
+            else
+            {
+                commands.AddComponent(part, new ScoreValue { Value = settings.ScorePerHealth * health });
             }
 
             return part;

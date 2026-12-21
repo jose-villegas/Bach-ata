@@ -69,6 +69,7 @@ namespace BachAta.Tests.Presentation
         }
 
         [TestCase(PopupKind.Score, SoundCue.Kill)]
+        [TestCase(PopupKind.MinionScore, SoundCue.MinionPop)]
         [TestCase(PopupKind.Heal, SoundCue.Heal)]
         [TestCase(PopupKind.PowerUp, SoundCue.PowerUp)]
         [TestCase(PopupKind.MaxPower, SoundCue.PowerUp)]

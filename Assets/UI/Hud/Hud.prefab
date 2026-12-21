@@ -1817,6 +1817,10 @@ MonoBehaviour:
     Clip: {fileID: 8300000, guid: b78acb0dda454a14ca29e2019c30bf20, type: 3}
     Volume: 0.55
     PitchJitter: 0.12
+  minionPop:
+    Clip: {fileID: 8300000, guid: 951273b16a3a47e98ef8e4de2e80b2a1, type: 3}
+    Volume: 0.52
+    PitchJitter: 0.12
   hit:
     Clip: {fileID: 8300000, guid: 9813c28a3e821f8439415a85ab53063f, type: 3}
     Volume: 0.7

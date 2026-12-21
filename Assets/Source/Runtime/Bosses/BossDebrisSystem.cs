@@ -39,10 +39,11 @@ namespace BachAta.Bosses
                 DeltaTime = SystemAPI.Time.DeltaTime,
                 Joints = SystemAPI.GetBufferLookup<BossJoint>(true),
                 Plates = SystemAPI.GetBufferLookup<BossPlate>(true),
-                Tint = plating.Tint,
+                Plating = plating,
                 Trail = trail,
                 Effects = effects,
                 Marks = SystemAPI.GetBufferLookup<ScarMark>(),
+                Loops = SystemAPI.GetBufferLookup<ScarLoop>(),
                 Events = SystemAPI.GetBufferLookup<ExplosionEvent>(),
                 Commands = SystemAPI.GetSingleton<EndFixedStepSimulationEntityCommandBufferSystem.Singleton>()
                     .CreateCommandBuffer(state.WorldUnmanaged),
@@ -56,10 +57,11 @@ namespace BachAta.Bosses
             public float DeltaTime;
             [ReadOnly] public BufferLookup<BossJoint> Joints;
             [ReadOnly] public BufferLookup<BossPlate> Plates;
-            public float3 Tint;
+            public BossPlating Plating;
             public BossTrail Trail;
             public Entity Effects;
             public BufferLookup<ScarMark> Marks;
+            public BufferLookup<ScarLoop> Loops;
             public BufferLookup<ExplosionEvent> Events;
             public EntityCommandBuffer Commands;
 
@@ -70,6 +72,11 @@ namespace BachAta.Bosses
                 {
                     if (!Step(ref pieces.ElementAt(i), debris))
                     {
+                        if (Loops.HasBuffer(Effects))
+                        {
+                            BossScars.Fragment(Loops[Effects], pieces[i], debris, Settings, Plating);
+                        }
+
                         pieces.RemoveAtSwapBack(i);
                     }
                 }
@@ -96,14 +103,14 @@ namespace BachAta.Bosses
                     return true;
                 }
 
-                var dt = math.min(DeltaTime, piece.Age);
+                var dt = math.min(DeltaTime, piece.Age) - math.max(0f, piece.Age - piece.Life);
                 var from = Tip(piece);
                 piece.Velocity.y -= Settings.Breakup.Gravity * dt;
                 piece.Position += piece.Velocity * dt;
                 piece.Angle += piece.Spin * dt;
                 if (Marks.HasBuffer(Effects) && debris.ScarLife > 0f)
                 {
-                    var tint = piece.Role == BossRole.Frame ? Tint : Settings.Module(piece.Role).Tint;
+                    var tint = piece.Role == BossRole.Frame ? Plating.Tint : Settings.Module(piece.Role).Tint;
                     Stroke(from, Tip(piece), tint, debris.ScarLife);
                 }
 

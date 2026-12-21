@@ -97,6 +97,7 @@ namespace BachAta.Presentation.Vibration
             switch (cue)
             {
                 case SoundCue.Kill:
+                case SoundCue.MinionPop:
                     return kill;
                 case SoundCue.Hit:
                     return hit;
