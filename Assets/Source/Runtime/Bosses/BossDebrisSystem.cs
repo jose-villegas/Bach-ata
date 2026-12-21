@@ -97,21 +97,13 @@ namespace BachAta.Bosses
                     piece.Place(plate.Pose(Joints[debris.Source], debris.Scale));
                 }
 
-                piece.Age += DeltaTime;
-                if (piece.Age <= 0f)
-                {
-                    return true;
-                }
-
-                var dt = math.min(DeltaTime, piece.Age) - math.max(0f, piece.Age - piece.Life);
-                var from = Tip(piece);
-                piece.Velocity.y -= Settings.Breakup.Gravity * dt;
-                piece.Position += piece.Velocity * dt;
-                piece.Angle += piece.Spin * dt;
-                if (Marks.HasBuffer(Effects) && debris.ScarLife > 0f)
+                var paint = piece.Age + DeltaTime > 0f && debris.ScarLife > 0f && Marks.HasBuffer(Effects);
+                var from = paint ? Tip(piece) : default;
+                piece.Advance(DeltaTime, Settings.Breakup);
+                if (paint)
                 {
                     var tint = piece.Role == BossRole.Frame ? Plating.Tint : Settings.Module(piece.Role).Tint;
-                    Stroke(from, Tip(piece), tint, debris.ScarLife);
+                    Stroke(from, Tip(piece), tint * piece.Shrink, debris.ScarLife);
                 }
 
                 return piece.Age < piece.Life;

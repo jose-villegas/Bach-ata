@@ -12,6 +12,7 @@ namespace BachAta.Bosses
         public float LinkDelay;
         public float FallSeconds;
         public float Gravity;
+        public float TravelDrag;
         public float Spread;
         public float Spin;
         public float FinalScale;
@@ -54,13 +55,37 @@ namespace BachAta.Bosses
         internal float Life;
         internal float FinalScale;
 
-        internal readonly float Shrink => math.lerp(1f, FinalScale, math.smoothstep(.55f * Life, Life, Age));
+        internal readonly float Shrink => math.lerp(1f, FinalScale, Progress);
+
+        private readonly float Progress
+        {
+            get
+            {
+                var t = math.saturate(Age / Life);
+                return t * (2f - t);
+            }
+        }
 
         internal void Place(in BossSpan span)
         {
             Position = span.Centre;
             Angle = math.atan2(span.Axis.y, span.Axis.x);
             Size = span.Size;
+        }
+
+        internal void Advance(float deltaTime, in BreakupSettings tuning)
+        {
+            var before = Progress;
+            Age += deltaTime;
+            var after = Progress;
+            var elapsed = (after - before) * Life;
+            // Drag grows linearly along the arc. Its average over the step keeps the launch
+            // speed intact and the landing point independent of the fixed timestep.
+            var travel = elapsed * (1f - math.saturate(tuning.TravelDrag) * (before + after) * .5f);
+            Position += Velocity * travel;
+            Position.y -= .5f * tuning.Gravity * travel * travel;
+            Velocity.y -= tuning.Gravity * travel;
+            Angle += Spin * elapsed;
         }
     }
 
