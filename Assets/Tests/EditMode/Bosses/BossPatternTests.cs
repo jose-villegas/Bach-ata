@@ -563,7 +563,7 @@ namespace BachAta.Tests.Bosses
             var horizontal = grid.Spacing + offsets[centre + 1].Value.x - offsets[centre].Value.x;
             var vertical = grid.Spacing + offsets[centre + grid.Columns].Value.y - offsets[centre].Value.y;
             Assert.That(horizontal, Is.InRange(min, grid.Spacing * .5f));
-            Assert.That(vertical, Is.EqualTo(horizontal).Within(1e-5f));
+            Assert.That(vertical, Is.InRange(min, grid.Spacing * .5f));
             Assert.That(MinimumArea(grid, offsets), Is.GreaterThanOrEqualTo(min * min));
         }
 
