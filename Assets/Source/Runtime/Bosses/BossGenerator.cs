@@ -29,10 +29,10 @@ namespace BachAta.Bosses
                 curl = random.NextFloat(),
                 fork = random.NextBool(),
             };
-            // Choose once for both sides. A forked carrier keeps a second gun
-            // pair, and Comet has a separate nose gun ahead of its tail.
-            var family = (BossFamily)((seed % 6u + 5u) % 6u);
-            var spareGuns = family == BossFamily.Comet || (family == BossFamily.Carrier && builder.fork);
+            // Templates with separate guns can always equip their brood sockets.
+            var family = FamilyFor(seed);
+            var spareGuns = family is BossFamily.Comet or BossFamily.Octopus or BossFamily.Spider ||
+                (family == BossFamily.Carrier && builder.fork);
             var brood = settings.Swarm.Enabled && (spareGuns || random.NextFloat() < settings.Swarm.PairChance);
             builder.payload = brood ? BossRole.Brood : builder.gun;
             joints.Clear();
@@ -53,6 +53,15 @@ namespace BachAta.Bosses
             return body;
         }
 
+        private static BossFamily FamilyFor(uint seed)
+        {
+            // Preserve the original seeds through Carrier 24. The longer cycle starts at Halo 19.
+            const uint first = 19;
+            const uint original = (uint)BossFamily.Carrier + 1;
+            const uint expanded = (uint)BossFamily.Spider + 1;
+            return (BossFamily)(seed < first ? (seed % original + original - 1) % original : (seed - first) % expanded);
+        }
+
         private float2 Assemble(BossFamily family)
         {
             switch (family)
@@ -71,9 +80,15 @@ namespace BachAta.Bosses
                 case BossFamily.Wing:
                     Wing();
                     return float2.zero;
-                default:
+                case BossFamily.Carrier:
                     Carrier();
                     return new float2(0f, -88f);
+                case BossFamily.Octopus:
+                    Octopus();
+                    return new float2(0f, 12f);
+                default:
+                    Spider();
+                    return new float2(0f, -34f);
             }
         }
 
@@ -235,6 +250,82 @@ namespace BachAta.Bosses
                     Add(flank, s * 10, -76, s * 0.18f, 1, gun == BossRole.Fan ? BossRole.Spiral : BossRole.Fan);
                 }
             }
+        }
+
+        private void Octopus()
+        {
+            var hood = Add(0, 0, 137 + span * 18, 0, 0);
+            for (var s = -1; s <= 1; s += 2)
+            {
+                Add(hood, s * 86, -60, s * 0.1f, 0.5f, BossRole.Drive);
+                Tentacle(s, 0, gun);
+                Tentacle(s, 1, payload);
+                Tentacle(s, 2, guard);
+                Hook(s);
+            }
+        }
+
+        private void Tentacle(int side, int lane, BossRole tip)
+        {
+            var root = new float2(22 + 24 * lane, -71 + 15 * lane);
+            var end = new float2(64 + (75 + 7 * span) * lane, -211 - 26 * span + lane * (45 + 9 * lane));
+            var normal = math.normalize(new float2(root.y - end.y, end.x - root.x));
+            var lag = lane * 0.9f;
+            var link = Add(0, side * root.x, root.y, side * 0.1f, lag, fin: side);
+            var previous = root;
+            var count = segments + 1;
+            for (var i = 1; i <= count; i++)
+            {
+                // Sample a shallow S at rest. Lag the bend by distance so the wave reaches the tip last.
+                var t = (float)i / count;
+                var point = math.lerp(root, end, t) + normal * ((10 + 7 * curl) * math.sin(t * 2f * math.PI));
+                var delta = point - previous;
+                link = Add(link, side * delta.x, delta.y, side * (0.1f + 0.23f * t), lag + t * 5.1f,
+                    i == count ? tip : BossRole.Frame, side * (1f - 0.52f * t));
+                previous = point;
+            }
+        }
+
+        private void Hook(int side)
+        {
+            var link = Add(0, side * 85, 16, side * 0.1f, 2.8f, fin: side);
+            var count = segments + 5;
+            var length = (262 + 34 * span) / count;
+            for (var i = 0; i < count; i++)
+            {
+                var t = (i + 0.5f) / count;
+                var angle = -0.27f + (4.5f + curl * 0.9f) * t * t;
+                link = Add(link, side * length * math.cos(angle), length * math.sin(angle),
+                    side * (0.08f + 0.25f * t), 2.8f + 7f * t, fin: side * (1f - 0.76f * t));
+            }
+        }
+
+        private void Spider()
+        {
+            // Swing the rear socket into the lane between the core and an opening fang.
+            var abdomen = Add(0, 0, 104 + 10 * span, 0.19f, 0.12f);
+            Add(abdomen, 0, 52, 0.37f, 0.12f, payload);
+            for (var s = -1; s <= 1; s += 2)
+            {
+                Add(0, s * 72, -87, s * 0.19f, 0, gun);
+                Leg(s, 1, BossRole.Frame);
+                Leg(s, 1, BossRole.Drive);
+                Leg(s, -1, guard);
+                Leg(s, -1, BossRole.Frame);
+            }
+        }
+
+        private void Leg(int side, int direction, BossRole tip)
+        {
+            var claw = tip == BossRole.Frame;
+            var hip = claw ? new float2(42, 37) : new float2(62, 12);
+            var knee = claw ? new float2(130 + span * 18, 127 + curl * 18) : new float2(170 + span * 18, 78 + curl * 9);
+            var foot = claw ? new float2(111 + span * 24, 188 + curl * 16) : new float2(241 + span * 20, 32 + curl * 10);
+            var baseJoint = Add(0, side * hip.x, direction * hip.y, 0, 0, fin: side);
+            var hinge = Add(baseJoint, side * (knee.x - hip.x), direction * (knee.y - hip.y), 0, 0, fin: side);
+            var toe = Add(hinge, side * (foot.x - knee.x), direction * (foot.y - knee.y), 0, 0, tip, side);
+            // Adjacent feet and their opposite numbers alternate, keeping four legs planted.
+            joints.ElementAt(toe).StepGroup = side * direction * (claw ? 1 : -1);
         }
     }
 }

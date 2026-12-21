@@ -28,9 +28,10 @@ namespace BachAta.Effects
 
             foreach (var plate in plates)
             {
-                if (plate.Visible(joints[plate.To]))
+                var joint = joints[plate.To];
+                if (plate.Visible(joint))
                 {
-                    Press(plate.Pose(joints, body.Scale), weight.Armor * settle);
+                    Press(plate.Pose(joints, body.Scale), weight.Armor * settle * (1f - joint.Lift));
                 }
             }
 
@@ -39,7 +40,7 @@ namespace BachAta.Effects
                 if (joint.Part != Entity.Null)
                 {
                     var radius = Settings.Module(joint.Role).Radius * body.Scale;
-                    Stamp(joint.Position, radius, math.PI * radius * radius * weight.Modules * settle);
+                    Stamp(joint.Position, radius, math.PI * radius * radius * weight.Modules * settle * (1f - joint.Lift));
                 }
             }
 

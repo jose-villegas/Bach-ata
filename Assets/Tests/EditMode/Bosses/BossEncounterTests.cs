@@ -88,10 +88,12 @@ namespace BachAta.Tests.Bosses
             Assert.That(manager.GetComponentData<GameState>(game).Practice, Is.EqualTo(BossGoal.Core));
         }
 
-        [Test]
-        public void DismantleStopsIndividualGunsAndDrivesAndNeedsTheLastTarget()
+        [TestCase(19)]
+        [TestCase(25)]
+        [TestCase(26)]
+        public void DismantleStopsIndividualGunsAndDrivesAndNeedsTheLastTarget(int seed)
         {
-            Start(BossGoal.Dismantle);
+            Start(BossGoal.Dismantle, (uint)seed);
             var total = parts.CalculateEntityCount();
             var gunCount = guns.CalculateEntityCount();
             var gun = Part(BossRole.Aimed);
@@ -121,10 +123,12 @@ namespace BachAta.Tests.Bosses
             Assert.That(bodies.IsEmptyIgnoreFilter, Is.True);
         }
 
-        [Test]
-        public void CoreCanBeRushedAndPracticeIgnoresRegularWinConditions()
+        [TestCase(19)]
+        [TestCase(25)]
+        [TestCase(26)]
+        public void CoreCanBeRushedAndPracticeIgnoresRegularWinConditions(int seed)
         {
-            Start(BossGoal.Core);
+            Start(BossGoal.Core, (uint)seed);
             var state = manager.GetComponentData<GameState>(game);
             state.ElapsedSeconds = 120f;
             manager.SetComponentData(game, state);
@@ -145,14 +149,14 @@ namespace BachAta.Tests.Bosses
             settings.Core.Health = 0;
             config.SetSingleton(settings);
             Start(BossGoal.Core);
-            Assert.That(bodies.GetSingleton<BossBody>().Family, Is.EqualTo(BossFamily.Spine));
+            Assert.That(bodies.GetSingleton<BossBody>().Family, Is.EqualTo(BossFamily.Comet));
             Assert.That(manager.GetComponentData<GameState>(game).BossRemaining, Is.EqualTo(1));
             SetPhase(0.85f);
             Shoot(Part(BossRole.Core), 1);
             manager.CreateEntity(typeof(ContinueRequest));
             Tick<ContinueSystem>();
             Tick<BossSpawnSystem>();
-            Assert.That(bodies.GetSingleton<BossBody>().Family, Is.EqualTo(BossFamily.Pincer));
+            Assert.That(bodies.GetSingleton<BossBody>().Family, Is.EqualTo(BossFamily.Wing));
             Start(BossGoal.Core);
             Assert.That(bodies.GetSingleton<BossBody>().Seed, Is.EqualTo(settings.FirstSeed));
         }
@@ -330,6 +334,8 @@ namespace BachAta.Tests.Bosses
         [TestCase(22)]
         [TestCase(23)]
         [TestCase(24)]
+        [TestCase(25)]
+        [TestCase(26)]
         public void PassiveFrameAloneDentsTheScrollingGridWithoutFoldingRows(int seed)
         {
             using var config = manager.CreateEntityQuery(typeof(BossSettings));
@@ -386,6 +392,51 @@ namespace BachAta.Tests.Bosses
             var offsets = manager.GetBuffer<GridDisplacement>(grid);
             Assert.That(math.abs(offsets[released].Value.y), Is.LessThan(0.025f));
             Assert.That(offsets[other].Value.y, Is.LessThan(-0.1f));
+        }
+
+        [Test]
+        public void SpiderTransfersGridPressureBetweenItsFeet()
+        {
+            using var config = manager.CreateEntityQuery(typeof(BossSettings));
+            var settings = config.GetSingleton<BossSettings>();
+            settings.FirstSeed = 26;
+            settings.Weight.Armor = 0f;
+            settings.Weight.Pull = 0f;
+            settings.Weight.SettleSeconds = 0f;
+            settings.Weight.Spread = 0.6f;
+            config.SetSingleton(settings);
+            Start(BossGoal.Core);
+            var grid = AddGrid(0f);
+            for (var step = 0; step < 2; step++)
+            {
+                SetPhase(step * 0.125f);
+                Settle(grid);
+                var pressed = 0;
+                var released = 0;
+                foreach (var joint in manager.GetBuffer<BossJoint>(root))
+                {
+                    if (joint.StepGroup == 0 || joint.Part == Entity.Null)
+                    {
+                        continue;
+                    }
+
+                    var point = Nearest(grid, joint.Position);
+                    var sag = -manager.GetBuffer<GridDisplacement>(grid)[point].Value.y;
+                    if (joint.Lift > 0.9f)
+                    {
+                        Assert.That(sag, Is.LessThan(0.03f));
+                        released++;
+                    }
+                    else
+                    {
+                        Assert.That(sag, Is.GreaterThan(0.04f));
+                        pressed++;
+                    }
+                }
+
+                Assert.That(pressed, Is.EqualTo(2));
+                Assert.That(released, Is.EqualTo(2));
+            }
         }
 
         [Test]
@@ -500,8 +551,16 @@ namespace BachAta.Tests.Bosses
             return default;
         }
 
-        private void Start(BossGoal goal)
+        private void Start(BossGoal goal, uint? seed = null)
         {
+            if (seed.HasValue)
+            {
+                using var config = manager.CreateEntityQuery(typeof(BossSettings));
+                var settings = config.GetSingleton<BossSettings>();
+                settings.FirstSeed = seed.Value;
+                config.SetSingleton(settings);
+            }
+
             manager.CreateSingleton(new RestartRequest { Practice = goal, Wins = 57 });
             Tick<RestartSystem>();
             Tick<BossSpawnSystem>();
