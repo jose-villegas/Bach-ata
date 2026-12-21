@@ -15,7 +15,7 @@ using Unity.Transforms;
 
 namespace BachAta.Tests.Bosses
 {
-    internal class BossEncounterTests
+    internal partial class BossEncounterTests
     {
         private World world;
         private EntityManager manager;
@@ -363,18 +363,20 @@ namespace BachAta.Tests.Bosses
             Assert.That(manager.GetComponentData<BossArm>(root).Intent, Is.EqualTo(ArmIntent.None));
         }
 
-        [Test]
-        public void LosingOneModuleReleasesOnlyItsOwnPatch()
+        [TestCase(BossRole.Projector)]
+        [TestCase(BossRole.Brood)]
+        public void LosingOneModuleReleasesOnlyItsOwnPatch(BossRole role)
         {
             using var config = manager.CreateEntityQuery(typeof(BossSettings));
             var settings = config.GetSingleton<BossSettings>();
             settings.Weight.Armor = 0f;
             settings.Weight.Pull = 0f;
             settings.Weight.SettleSeconds = 0f;
+            settings.Swarm.PairChance = 1f;
             config.SetSingleton(settings);
             Start(BossGoal.Core);
             var grid = AddGrid(0f);
-            var first = Part(BossRole.Projector);
+            var first = Part(role);
             var released = Nearest(grid, manager.GetComponentData<LocalTransform>(first).Position.xy);
             Settle(grid);
             Assert.That(manager.GetBuffer<GridDisplacement>(grid)[released].Value.y, Is.LessThan(-0.1f));
@@ -465,6 +467,7 @@ namespace BachAta.Tests.Bosses
             using var config = manager.CreateEntityQuery(typeof(BossSettings));
             var settings = config.GetSingleton<BossSettings>();
             settings.Arms.FirstMove = 0;
+            settings.Swarm.Count = 0;
             settings.Arms.Guard.Weight = intent == ArmIntent.Guard ? 1 : 0;
             settings.Arms.Pin.Weight = intent == ArmIntent.Pin ? 1 : 0;
             settings.Arms.Strike.Weight = intent == ArmIntent.Strike ? 1 : 0;
@@ -548,6 +551,7 @@ namespace BachAta.Tests.Bosses
             Tick<CollisionSystem>();
             Assert.That(manager.IsComponentEnabled<Dead>(bullet), Is.True);
             Tick<BossVictorySystem>();
+            Tick<BossSwarmSystem>();
             Tick<DeathSystem>();
             commands.Update();
         }

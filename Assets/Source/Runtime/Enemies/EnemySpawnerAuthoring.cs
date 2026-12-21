@@ -96,6 +96,12 @@ namespace BachAta.Enemies
                     PullRadius = 2.5f, PullStrength = 0.56f, Impact = 8f,
                 },
             },
+            Swarm = new SwarmSettings
+            {
+                PairChance = 0.5f, FirstBeat = 2.4f, Period = 6f, EchoDelay = 0.65f, Count = 5, Limit = 12,
+                Radius = 0.155f, Lifespan = 7.8f, Speed = 2.55f, Acceleration = 9f,
+                Sight = 1.85f, Spacing = 0.6f, Separation = 2.4f, Alignment = 0.45f, Cohesion = 0.65f,
+            },
             Core = new BossModule(120, 32, new int2(5, 6), new float2(3.2f, 3.8f), new float2(4.5f, 5.2f), 1.08f, new float3(2f, 0.16f, 0.65f))
             {
                 Curl = 0.95f,
@@ -107,6 +113,10 @@ namespace BachAta.Enemies
             Drive = new BossModule(28, 20, 2, new float2(2.2f, 2.7f), new float2(1.1f, 1.4f), new float2(1.26f, 1f), new float3(2f, 0.76f, 0.16f))
             {
                 Neck = 0.21f, Flare = -0.42f, Bend = 0.59f,
+            },
+            Brood = new BossModule(38, 23, new int2(3, 5), new float2(2.3f, 2.8f), new float2(4.3f, 5.3f), new float2(1.13f, 1.08f), new float3(0.47f, 2f, 0.2f))
+            {
+                Neck = 0.26f, Flare = 0.12f, Curl = 0.54f,
             },
             Fan = new BossModule(36, 22, 3, new float2(2.2f, 2.5f), new float2(5.5f, 6.2f), new float2(1.06f, 1.1f), new float3(0.12f, 1.5f, 2f))
             {

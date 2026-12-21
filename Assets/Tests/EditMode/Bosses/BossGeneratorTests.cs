@@ -44,9 +44,11 @@ namespace BachAta.Tests.Bosses
                 Assert.That(core[0].Role, Is.EqualTo(BossRole.Core));
                 Assert.That(joints[0].Role, Is.EqualTo(BossRole.Frame));
                 var guards = 0;
+                var pods = 0;
                 for (var i = 1; i < core.Length; i++)
                 {
                     var joint = joints[i];
+                    pods += joint.Role == BossRole.Brood ? 1 : 0;
                     Assert.That(joint.Parent, Is.InRange(0, i - 1));
                     Assert.That(joints[joint.Parent].Role, Is.EqualTo(BossRole.Frame));
                     Assert.That(joint.Parent, Is.EqualTo(core[i].Parent));
@@ -69,6 +71,14 @@ namespace BachAta.Tests.Bosses
                 }
 
                 Assert.That(guards, Is.EqualTo(2));
+                if (body.Family == BossFamily.Comet)
+                {
+                    Assert.That(pods, Is.EqualTo(1));
+                }
+                else
+                {
+                    Assert.That(pods, Is.Zero.Or.EqualTo(2));
+                }
             }
 
             Assert.That(families, Is.EqualTo(63));
@@ -76,13 +86,59 @@ namespace BachAta.Tests.Bosses
 
         [TestCase(BossGoal.Core)]
         [TestCase(BossGoal.Dismantle)]
+        public void BroodUsesACompletePairOrTheCometTailWithoutChangingTheFrame(BossGoal goal)
+        {
+            var gunsOnly = Settings;
+            gunsOnly.Swarm.Count = 0;
+            var brood = Settings;
+            brood.Swarm.PairChance = 1f;
+            for (uint seed = 1; seed <= 120; seed++)
+            {
+                var original = BossGenerator.Build(seed, goal, Field, gunsOnly, joints);
+                original.Phase = 0.37f;
+                original.Pose(joints);
+                var expected = joints.AsNativeArray().ToArray();
+                var body = BossGenerator.Build(seed, goal, Field, brood, joints);
+                body.Phase = original.Phase;
+                body.Pose(joints);
+                Assert.That(joints.Length, Is.EqualTo(expected.Length), $"seed {seed}");
+                var pods = 0;
+                var replaced = BossRole.Frame;
+                for (var i = 0; i < joints.Length; i++)
+                {
+                    var joint = joints[i];
+                    if (joint.Role == BossRole.Brood)
+                    {
+                        Assert.That(expected[i].Role, Is.EqualTo(BossRole.Fan).Or.EqualTo(BossRole.Spiral));
+                        Assert.That(joint.Parent, Is.Positive);
+                        if (pods > 0)
+                        {
+                            Assert.That(expected[i].Role, Is.EqualTo(replaced));
+                        }
+
+                        replaced = expected[i].Role;
+                        expected[i].Role = BossRole.Brood;
+                        pods++;
+                    }
+
+                    Assert.That(joint, Is.EqualTo(expected[i]), $"seed {seed}, joint {i}");
+                }
+
+                Assert.That(pods, Is.EqualTo(body.Family == BossFamily.Comet ? 1 : 2));
+            }
+        }
+
+        [TestCase(BossGoal.Core)]
+        [TestCase(BossGoal.Dismantle)]
         public void MovingFramesKeepTheirLinkLengthsAndLeaveSpaceForEveryTarget(BossGoal goal)
         {
+            var brood = Settings;
+            brood.Swarm.PairChance = 1f;
             var closest = float.MaxValue;
             var worst = "";
             for (uint seed = 1; seed <= 2400; seed++)
             {
-                var body = BossGenerator.Build(seed, goal, Field, Settings, joints);
+                var body = BossGenerator.Build(seed, goal, Field, brood, joints);
                 for (var frame = 0; frame < 60; frame++)
                 {
                     body.Phase = frame / 60f;
@@ -126,11 +182,13 @@ namespace BachAta.Tests.Bosses
         [Test]
         public void OpenCoreHasAnUnscreenedFiringLaneEvenBeforeAnyGunDies()
         {
+            var brood = Settings;
+            brood.Swarm.PairChance = 1f;
             const int frames = 120;
             var firstOpen = (int)math.ceil(frames * (1f - Settings.OpenFraction.x));
             for (uint seed = 1; seed <= 2400; seed++)
             {
-                var body = BossGenerator.Build(seed, BossGoal.Core, Field, Settings, joints);
+                var body = BossGenerator.Build(seed, BossGoal.Core, Field, brood, joints);
                 var openFrames = 0;
                 for (var frame = firstOpen; frame < frames; frame++)
                 {
@@ -257,6 +315,7 @@ namespace BachAta.Tests.Bosses
                 Assert.That(a.Owner, Is.EqualTo(b.Owner));
                 Assert.That(a.Target, Is.EqualTo(b.Target));
                 Assert.That(a.Intent, Is.Not.EqualTo(ArmIntent.None));
+                Assert.That(joints[a.Owner.Index].Role, Is.Not.EqualTo(BossRole.Brood));
                 Assert.That(math.all(math.abs(a.Target) + new float2(0, a.HalfLength) + a.Action.Radius <= Field + 0.001f), Is.True);
                 seen |= 1 << (int)a.Intent;
                 joints.ElementAt(a.Owner.Index).Part = Entity.Null;

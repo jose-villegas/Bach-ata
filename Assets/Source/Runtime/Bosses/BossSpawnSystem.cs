@@ -55,6 +55,7 @@ namespace BachAta.Bosses
             var seed = settings.FirstSeed + (uint)game.Wins;
             var body = BossGenerator.Build(seed, game.Practice, field.HalfExtents, settings, joints);
             var gun = 0;
+            var pods = 0;
             var mounted = 0;
             for (var i = 0; i < joints.Length; i++)
             {
@@ -65,9 +66,19 @@ namespace BachAta.Bosses
                 }
 
                 joint.Part = Mount(commands, joint, settings, body.Scale);
+                pods += joint.Role == BossRole.Brood ? 1 : 0;
                 mounted++;
                 joints[i] = joint;
                 Equip(ref state, commands, joint, settings, prefabs, ref gun);
+            }
+
+            var index = 0;
+            foreach (var joint in joints)
+            {
+                if (joint.Role == BossRole.Brood)
+                {
+                    commands.AddComponent(joint.Part, BossBrood.Create(seed, index++, pods, settings.Swarm));
+                }
             }
 
             SystemAPI.GetSingletonRW<GameState>().ValueRW.BossRemaining = game.Practice == BossGoal.Core ? math.max(1, settings.Core.Health) : mounted;

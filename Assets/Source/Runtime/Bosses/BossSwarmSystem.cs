@@ -1,0 +1,173 @@
+using BachAta.Combat;
+using BachAta.Player;
+using BachAta.Simulation;
+using Unity.Burst;
+using Unity.Collections;
+using Unity.Entities;
+using Unity.Mathematics;
+using Unity.Transforms;
+
+namespace BachAta.Bosses
+{
+    [BurstCompile]
+    [UpdateInGroup(typeof(GameplaySystemGroup))]
+    [UpdateAfter(typeof(BossVictorySystem))]
+    [UpdateBefore(typeof(DeathSystem))]
+    internal partial struct BossSwarmSystem : ISystem
+    {
+        [BurstCompile]
+        public void OnCreate(ref SystemState state)
+        {
+            state.RequireForUpdate<BossBrood>();
+            state.RequireForUpdate<BossSettings>();
+            state.RequireForUpdate<EndFixedStepSimulationEntityCommandBufferSystem.Singleton>();
+        }
+
+        [BurstCompile]
+        public void OnUpdate(ref SystemState state)
+        {
+            var settings = SystemAPI.GetSingleton<BossSettings>();
+            var dt = SystemAPI.Time.DeltaTime;
+            SystemAPI.TryGetSingletonEntity<PlayerTag>(out var ship);
+            var transforms = SystemAPI.GetComponentLookup<LocalTransform>(true);
+            var flock = new NativeList<Boid>(BossBrood.MaxActive, state.WorldUpdateAllocator);
+            var gathered = new GatherJob { Flock = flock }.Schedule(state.Dependency);
+            var hatched = new HatchJob
+            {
+                Commands = SystemAPI.GetSingleton<EndFixedStepSimulationEntityCommandBufferSystem.Singleton>()
+                    .CreateCommandBuffer(state.WorldUnmanaged),
+                Settings = settings.Swarm,
+                Damage = settings.ContactDamage,
+                Flock = flock,
+                Broods = SystemAPI.GetComponentLookup<BossBrood>(),
+                Dead = SystemAPI.GetComponentLookup<Dead>(),
+                HasTarget = ship != Entity.Null,
+                DeltaTime = dt,
+            }.Schedule(gathered);
+            state.Dependency = new SteerJob
+            {
+                Settings = settings.Swarm,
+                Flock = flock,
+                Ship = ship,
+                Transforms = transforms,
+                DeltaTime = dt,
+            }.ScheduleParallel(hatched);
+        }
+
+        // All neighbours come from the same fixed step, independent of steering job order.
+        [BurstCompile]
+        [WithDisabled(typeof(Dead))]
+        private partial struct GatherJob : IJobEntity
+        {
+            public NativeList<Boid> Flock;
+
+            private void Execute(Entity entity, in Minion minion, in LocalTransform pose, in Velocity velocity)
+            {
+                Flock.Add(new Boid { Entity = entity, Pod = minion.Pod, Position = pose.Position.xy, Velocity = velocity.Value });
+            }
+        }
+
+        [BurstCompile]
+        private partial struct HatchJob : IJobEntity
+        {
+            public EntityCommandBuffer Commands;
+            public SwarmSettings Settings;
+            public int Damage;
+            public NativeList<Boid> Flock;
+            public ComponentLookup<BossBrood> Broods;
+            public ComponentLookup<Dead> Dead;
+            public bool HasTarget;
+            public float DeltaTime;
+
+            private void Execute(in DynamicBuffer<BossJoint> joints)
+            {
+                RemoveOrphans();
+                if (!HasTarget)
+                {
+                    return;
+                }
+
+                // Reserve slots before command playback, even when both timers fire together.
+                var alive = Flock.Length;
+                foreach (var joint in joints)
+                {
+                    if (joint.Role != BossRole.Brood || joint.Part == Entity.Null || Dead.IsComponentEnabled(joint.Part))
+                    {
+                        continue;
+                    }
+
+                    ref var brood = ref Broods.GetRefRW(joint.Part).ValueRW;
+                    var count = brood.Advance(Settings, DeltaTime, alive);
+                    if (count > 0)
+                    {
+                        Release(joint, brood, count);
+                        alive += count;
+                    }
+                }
+            }
+
+            private void RemoveOrphans()
+            {
+                for (var i = Flock.Length - 1; i >= 0; i--)
+                {
+                    var minion = Flock[i];
+                    if (!Dead.HasComponent(minion.Pod) || Dead.IsComponentEnabled(minion.Pod))
+                    {
+                        Dead.SetComponentEnabled(minion.Entity, true);
+                        Flock.RemoveAtSwapBack(i);
+                    }
+                }
+            }
+
+            private void Release(in BossJoint joint, in BossBrood brood, int count)
+            {
+                var random = new Unity.Mathematics.Random(math.hash(new uint2(brood.Seed, brood.Beat)) | 1u);
+                var angle = random.NextFloat(0f, 2f * math.PI);
+                for (var i = 0; i < count; i++)
+                {
+                    math.sincos(angle + i * (2f * math.PI / count), out var s, out var c);
+                    Hatch(joint, new float2(c, s));
+                }
+            }
+
+            private void Hatch(in BossJoint joint, float2 direction)
+            {
+                var child = Commands.CreateEntity();
+                var start = joint.Position + direction * Settings.Radius;
+                Commands.AddComponent(child, new Minion { Pod = joint.Part, Remaining = Settings.Lifespan });
+                Commands.AddComponent<EnemyTag>(child);
+                Commands.AddComponent(child, LocalTransform.FromPosition(new float3(start, 0f)));
+                Commands.AddComponent(child, new Velocity { Value = direction * Settings.Speed });
+                Commands.AddComponent(child, new CircleCollider { Radius = Settings.Radius });
+                Commands.AddComponent(child, new ContactDamage { Value = Damage });
+                Commands.AddComponent(child, new Health { Value = 1, Max = 1 });
+                Commands.AddComponent<Dead>(child);
+                Commands.SetComponentEnabled<Dead>(child, false);
+            }
+        }
+
+        [BurstCompile]
+        [WithPresent(typeof(Dead))]
+        private partial struct SteerJob : IJobEntity
+        {
+            public SwarmSettings Settings;
+            [ReadOnly] public NativeList<Boid> Flock;
+            [ReadOnly] public ComponentLookup<LocalTransform> Transforms;
+            public Entity Ship;
+            public float DeltaTime;
+
+            private void Execute(Entity entity, in LocalTransform pose, ref Minion minion, ref Velocity velocity, EnabledRefRW<Dead> dead)
+            {
+                minion.Remaining -= DeltaTime;
+                if (dead.ValueRO || minion.Remaining <= 0f || !Transforms.HasComponent(Ship))
+                {
+                    dead.ValueRW = true;
+                    return;
+                }
+
+                var self = new Boid { Entity = entity, Position = pose.Position.xy, Velocity = velocity.Value };
+                velocity.Value = self.Steer(Settings, Flock, Transforms[Ship].Position.xy, DeltaTime);
+            }
+        }
+    }
+}

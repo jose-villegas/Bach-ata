@@ -1,5 +1,7 @@
 using BachAta.Bosses;
+using BachAta.Combat;
 using BachAta.Player;
+using BachAta.Simulation;
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Transforms;
@@ -11,7 +13,8 @@ namespace BachAta.Rendering
     [UpdateInGroup(typeof(PresentationSystemGroup))]
     internal partial class BossRenderSystem : SystemBase
     {
-        private const int Ring = (int)BossRole.Aimed + 1;
+        private const int Flock = (int)BossRole.Aimed + 1;
+        private const int Ring = Flock + 1;
         private const int Guard = Ring + 1;
         private const int Warning = Guard + 1;
         private const int Danger = Warning + 1;
@@ -85,7 +88,12 @@ namespace BachAta.Rendering
                 if (joint.Role != BossRole.Frame && batches[index] == null)
                 {
                     var module = settings.Module(joint.Role);
-                    batches[index] = new Batch(template, module.Tint, joints.Length, new BossOutline(body.Seed, module).Texture());
+                    var shape = new BossOutline(body.Seed, module);
+                    batches[index] = new Batch(template, module.Tint, joints.Length, shape.Texture());
+                    if (joint.Role == BossRole.Brood)
+                    {
+                        batches[Flock] = new Batch(template, module.Tint, BossBrood.MaxActive, shape.Offspring().Texture());
+                    }
                 }
             }
         }
@@ -125,9 +133,20 @@ namespace BachAta.Rendering
                 }
             }
 
+            DrawSwarm();
             foreach (var batch in batches)
             {
                 batch?.Flush(quad);
+            }
+        }
+
+        private void DrawSwarm()
+        {
+            foreach (var (pose, velocity, collider) in SystemAPI.Query<RefRO<LocalTransform>, RefRO<Velocity>, RefRO<CircleCollider>>().WithAll<Minion>())
+            {
+                var heading = velocity.ValueRO.Value;
+                var angle = math.degrees(math.atan2(heading.y, heading.x));
+                batches[Flock].Add(pose.ValueRO.Position.xy, angle, collider.ValueRO.Radius * 2f * BossOutline.Padding);
             }
         }
 
@@ -185,6 +204,9 @@ namespace BachAta.Rendering
             var mirror = joint.Offset.x < 0f ? -1f : 1f;
             switch (joint.Role)
             {
+                case BossRole.Brood:
+                    mirror *= 1f + 0.35f * SystemAPI.GetComponent<BossBrood>(joint.Part).Charge;
+                    break;
                 case BossRole.Aimed:
                     var aim = target - joint.Position;
                     rotation += 0.1f * math.sin(math.atan2(aim.y, aim.x) - rotation);

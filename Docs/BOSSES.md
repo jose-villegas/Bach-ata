@@ -17,7 +17,7 @@ Seeds **19–24**: Halo, Spine, Pincer, Comet, Wing, Carrier. Later seeds repeat
 
 ![The grid dips under both bodies, then springs back when Spine loses its right projector](BossWeight.gif)
 
-The grid sinks and draws inward under the whole silhouette, even between attacks. Watch the rows beneath Pincer's claws and the right side of Spine as its projector breaks away. **Boss → Weight** controls how quickly the body settles, how far the field bends, and how much the armor, modules and moving arms weigh.
+The grid sinks and draws inward under the whole silhouette, even between attacks. Watch the rows beneath Pincer's claws and the right side of Spine as its projector breaks away. **Boss → Weight** controls how quickly the body settles, how far the field bends, and how much the armor, modules and moving arms weigh. These two grid clips predate the brood pod.
 
 ![Guard, pin and strike in Unity practice](BossArms.gif)
 
@@ -29,6 +29,24 @@ The arm coils as the grid tightens. **Dashed** marks show where it will land. A 
 
 One arm acts at a time. Each surviving mount contributes its **Boss → Arms** weight. Nearby lanes get more weight, an exposed core favors guarding, and repeats get 18% of their usual weight. Set a weight to zero to disable that move. **Pull Radius**, **Pull Strength** and **Impact** tune the grid independently of the hitbox.
 
+## Watch the brood pods
+
+![Halo's two green pods take turns releasing minions that follow the ship](BossSwarm.gif)
+
+[Compare guns and pods on the same six frames](BossMounts.png). Each template decides which mounts go together:
+
+- **Halo, Spine, Pincer and Wing** take matching guns or pods on the lower rim, jaws, claws and wingtips respectively.
+- **Carrier** pairs its outer bays. When the inner guns are present, the outer bays always carry pods.
+- **Comet** carries a single pod at the end of its tail and keeps its nose gun.
+
+**Boss → Swarm → Pair Chance** is 0.5 for frames with one gun pair. The comparison and clip use 1 to show every pod placement. Set **Count** or **Limit** to zero to keep all guns. All variants use the original joints, spars, drives and projector mounts.
+
+One pod swells and releases five minions at **2.4 s**. Its partner answers **0.65 s** later. Comet's lone pod plays both beats. The rhythm repeats every **6 s**, with at most **12** minions alive across the boss. The clip delays arm attacks to show the chase.
+
+The young turn toward the ship, match nearby headings and spread apart when crowded. They hurt on contact and die in one hit. Destroying a pod clears its own minions and silences its beat. Its partner keeps going. Only the pods count toward dismantling.
+
+**Boss → Brood** sets the shared Gielis shape and color. The young inherit the pod's lobes, with a closed outline where the neck attaches. **Boss → Swarm** controls timing, numbers, size, lifespan and steering.
+
 ## What the silhouette tells you
 
 | Part | HP | Outline | What its loss changes |
@@ -36,6 +54,7 @@ One arm acts at a time. Each surviving mount contributes its **Boss → Arms** w
 | Core | 120 | Pulsing pink rosette | Ends a core fight. |
 | Projector | 32 | Lobed violet shell | One fewer guard arm and more time to hit the core. |
 | Drive | 28 | Swept amber fin | One fewer pinning arm and less sideways travel. |
+| Brood | 38 | Swelling green pod | Clears its minions and stops hatching. |
 | Fan | 36 | Flared cyan jaws | Removes a spread and a striking arm. |
 | Spiral | 42 | Curled cyan petals | Removes a rotating volley and a striking arm. |
 | Aimed | 30 | Tapered cyan beak | Removes tracking fire and a striking arm. |
@@ -48,7 +67,7 @@ The [mobile sketch](https://htmlpreview.github.io/?https://github.com/jose-ville
 
 ## How the fight changes
 
-The generator connects joints in parent-first order. Each joint inherits its parent's turn and adds a timed swing. Only the colored modules can take damage. Shooting one off leaves the other branches attached. Dismantle mode replaces both projectors with aimed guns on the same frame.
+The generator connects joints in parent-first order. Each joint inherits its parent's turn and adds a timed swing. Shooting off a colored module leaves the other branches attached. Dismantle mode replaces both projectors with aimed guns on the same frame.
 
 | Surviving pair | 2 | 1 | 0 |
 |---|---:|---:|---:|

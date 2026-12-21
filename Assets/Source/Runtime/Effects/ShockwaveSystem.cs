@@ -161,10 +161,12 @@ namespace BachAta.Effects
             public ComponentLookup<GameState> GameStates;
             public Entity GameStateEntity;
             private Shockwave wave;
+            private bool minions;
 
             public bool OnChunkBegin(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
             {
                 wave = Waves[Effects];
+                minions = chunk.Has<Minion>();
                 return wave.Active;
             }
 
@@ -195,10 +197,10 @@ namespace BachAta.Effects
                 }
             }
 
-            // The enemy spawns again (the wave never finishes a round) and is counted for its sound.
+            // Only regular enemies have a place in the round to give back.
             private void ReturnToRound()
             {
-                if (Spawners.HasComponent(Spawner))
+                if (!minions && Spawners.HasComponent(Spawner))
                 {
                     SpawnerRounds.GiveBack(ref Spawners.GetRefRW(Spawner).ValueRW, 1);
                 }
