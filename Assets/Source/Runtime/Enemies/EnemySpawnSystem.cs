@@ -45,8 +45,10 @@ namespace BachAta.Enemies
 
             SystemAPI.TryGetSingletonEntity<WormSpawner>(out var worms);
             SystemAPI.TryGetSingleton<WormSettings>(out var settings);
+            SystemAPI.TryGetSingleton<BossStages>(out var stages);
             new SpawnJob
             {
+                BossInterval = stress.IsActive ? 0 : stages.EveryRounds,
                 Worms = worms,
                 WormSpawners = SystemAPI.GetComponentLookup<WormSpawner>(true),
                 Settings = settings,
@@ -75,6 +77,7 @@ namespace BachAta.Enemies
         private partial struct SpawnJob : IJobEntity
         {
             public EntityCommandBuffer Commands;
+            public int BossInterval;
             public Entity Worms;
             [ReadOnly] public ComponentLookup<WormSpawner> WormSpawners;
             public WormSettings Settings;
@@ -96,6 +99,12 @@ namespace BachAta.Enemies
             {
                 var gameState = GameState.GetRefRW(GameStateEntity);
                 var roundsCleared = gameState.ValueRO.RoundsCleared;
+                // Continue can resume on the first tick of a zero-length break, before the warning is reserved.
+                if (gameState.ValueRO.Stage.Active || (spawner.Phase == SpawnerPhase.Break && BossStages.Due(roundsCleared, BossInterval)))
+                {
+                    return;
+                }
+
                 var roster = Worms == Entity.Null ? Encounter.Regular : WormSpawners[Worms].Roster(Settings, roundsCleared, DeltaTime);
                 var omitTurrets = FoldPresent || roster == Encounter.Loom;
                 var slots = prefabs.Length - (omitTurrets ? spawner.TurretSlots : 0);

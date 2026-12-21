@@ -1,0 +1,145 @@
+using System.Collections;
+using System.Linq;
+using BachAta.Bosses;
+using BachAta.Combat;
+using BachAta.Enemies;
+using BachAta.Looms;
+using BachAta.Presentation.Audio;
+using BachAta.Presentation.Scores;
+using BachAta.Simulation;
+using BachAta.Worms;
+using NUnit.Framework;
+using Unity.Entities;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace BachAta.Tests.PlayMode
+{
+    internal class BossStageTests
+    {
+        [UnityTest]
+        public IEnumerator RegularRunPausesTheWarningSwitchesBothTracksAndResumesWaves()
+        {
+            var key = HighScores.PlayerPrefsKey;
+            var saved = PlayerPrefs.HasKey(key) ? PlayerPrefs.GetString(key) : null;
+            var volume = PlayerPrefs.GetFloat("MusicVolume", -1f);
+            try
+            {
+                PlayerPrefs.SetFloat("MusicVolume", .75f);
+                yield return GameScene.Boot();
+                Assert.That(GameScene.Booted(), Is.True);
+                var manager = World.DefaultGameObjectInjectionWorld.EntityManager;
+                using var settings = manager.CreateEntityQuery(typeof(BossStages));
+                Assert.That(settings.GetSingleton<BossStages>().EveryRounds, Is.EqualTo(5));
+                Assert.That(settings.GetSingleton<BossStages>().MajorEvery, Is.EqualTo(3));
+                Assert.That(settings.GetSingleton<BossStages>().WarningSeconds, Is.EqualTo(4f));
+                yield return Fight(manager, 5, "Undertow");
+                yield return Fight(manager, 15, "IronChoir");
+                using var waves = manager.CreateEntityQuery(typeof(EnemySpawner));
+                var deadline = Time.realtimeSinceStartup + GameScene.TimeoutSeconds;
+                while (waves.GetSingleton<EnemySpawner>().Phase == SpawnerPhase.Break && Time.realtimeSinceStartup < deadline)
+                {
+                    yield return null;
+                }
+
+                Assert.That(waves.GetSingleton<EnemySpawner>().Phase, Is.EqualTo(SpawnerPhase.Spawning));
+            }
+            finally
+            {
+                if (saved == null)
+                {
+                    PlayerPrefs.DeleteKey(key);
+                }
+                else
+                {
+                    PlayerPrefs.SetString(key, saved);
+                }
+
+                if (volume < 0f)
+                {
+                    PlayerPrefs.DeleteKey("MusicVolume");
+                }
+                else
+                {
+                    PlayerPrefs.SetFloat("MusicVolume", volume);
+                }
+            }
+        }
+
+        private static IEnumerator Fight(EntityManager manager, int round, string track)
+        {
+            using var waves = manager.CreateEntityQuery(typeof(EnemySpawner));
+            using var games = manager.CreateEntityQuery(typeof(GameState));
+            using var bodies = manager.CreateEntityQuery(typeof(BossBody));
+            using var encounters = manager.CreateEntityQuery(typeof(WormSpawner));
+            using var holes = manager.CreateEntityQuery(typeof(WormHole));
+            using var folds = manager.CreateEntityQuery(typeof(LoomFold));
+            var spawner = waves.GetSingleton<EnemySpawner>();
+            spawner.Phase = SpawnerPhase.Clearing;
+            waves.SetSingleton(spawner);
+            var game = games.GetSingleton<GameState>();
+            game.RoundsCleared = round - 2;
+            game.LevelStartRounds = game.RoundsCleared;
+            games.SetSingleton(game);
+            var deadline = Time.realtimeSinceStartup + GameScene.TimeoutSeconds;
+            while (games.GetSingleton<GameState>().Stage.Warning < .5f && Time.realtimeSinceStartup < deadline)
+            {
+                yield return null;
+            }
+
+            var warning = games.GetSingleton<GameState>();
+            var cycle = encounters.GetSingleton<WormSpawner>();
+            Assert.That(warning.BossIncoming, Is.True);
+            Assert.That(warning.Stage.Major, Is.EqualTo(round == 15));
+            Assert.That(warning.RoundsCleared, Is.EqualTo(round - 1));
+            Assert.That(bodies.IsEmptyIgnoreFilter && holes.IsEmptyIgnoreFilter && folds.IsEmptyIgnoreFilter, Is.True);
+            GameScene.HudButton("OptionsButton").onClick.Invoke();
+            yield return null;
+            yield return null;
+            Assert.That(games.GetSingleton<GameState>().Stage.Warning, Is.EqualTo(warning.Stage.Warning));
+            GameScene.HudButton("DoneButton").onClick.Invoke();
+            while (games.GetSingleton<GameState>().Stage.Warning < .9f && Time.realtimeSinceStartup < deadline)
+            {
+                yield return null;
+            }
+
+            yield return null;
+            var sounds = Object.FindAnyObjectByType<SoundCues>();
+            var voices = sounds.GetComponents<AudioSource>();
+            var main = voices.First(v => v.loop && v.clip != null && v.clip.name == "FugueForAVectorPilot");
+            Assert.That(main.volume, Is.Zero.Within(.0001f));
+            while (bodies.IsEmptyIgnoreFilter && Time.realtimeSinceStartup < deadline)
+            {
+                yield return null;
+            }
+
+            yield return null;
+            Assert.That(bodies.CalculateEntityCount(), Is.EqualTo(1));
+            Assert.That(encounters.GetSingleton<WormSpawner>(), Is.EqualTo(cycle));
+            Assert.That(holes.IsEmptyIgnoreFilter && folds.IsEmptyIgnoreFilter, Is.True);
+            Assert.That(games.GetSingleton<GameState>().Practice, Is.EqualTo(BossGoal.None));
+            var battle = voices.First(v => v.loop && v.clip != null && v.clip.name == track);
+            Assert.That(battle.clip.loadState, Is.EqualTo(AudioDataLoadState.Loaded));
+            Assert.That(battle.volume, Is.GreaterThanOrEqualTo(sounds.MusicVolume * .19f));
+            Assert.That(main.volume, Is.Zero.Within(.0001f));
+            sounds.MusicVolume = 0f;
+            yield return null;
+            Assert.That(battle.volume, Is.Zero);
+            sounds.MusicVolume = .75f;
+            yield return null;
+            Assert.That(battle.volume, Is.Positive);
+            var core = manager.GetBuffer<BossJoint>(bodies.GetSingletonEntity())[0].Part;
+            manager.SetComponentEnabled<Dead>(core, true);
+            while (battle.clip != null && Time.realtimeSinceStartup < deadline)
+            {
+                yield return null;
+            }
+
+            Assert.That(battle.clip, Is.Null);
+            Assert.That(main.volume, Is.GreaterThanOrEqualTo(sounds.MusicVolume * .19f));
+            Assert.That(games.GetSingleton<GameState>().IsPlaying, Is.True);
+            Assert.That(games.GetSingleton<GameState>().RoundsCleared, Is.EqualTo(round));
+            Assert.That(games.GetSingleton<GameState>().Stage.Active, Is.False);
+        }
+    }
+}

@@ -447,6 +447,10 @@ namespace BachAta.Tests.Localization
             };
             return others.Select(other => other + "  " + l.Get(LocalizationKeys.Objective.Any) + "  " + score)
                 .Append(l.Format(LocalizationKeys.Objective.Core, LocalizationArgs.Value, 120))
+                .Append(l.Get(LocalizationKeys.Objective.Incoming))
+                .Append(l.Get(LocalizationKeys.Objective.MajorIncoming))
+                .Append(l.Format(LocalizationKeys.Objective.BossCore, LocalizationArgs.Value, 243))
+                .Append(l.Format(LocalizationKeys.Objective.BossParts, LocalizationArgs.Value, 8))
                 .Append(l.Format(LocalizationKeys.Objective.Parts, LocalizationArgs.Value, 8)).ToArray();
         }
 

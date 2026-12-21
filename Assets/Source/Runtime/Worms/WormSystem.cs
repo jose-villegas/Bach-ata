@@ -179,6 +179,11 @@ namespace BachAta.Worms
 
             public void Execute()
             {
+                if (GameStates[GameState].Stage.Active)
+                {
+                    return;
+                }
+
                 GameStates.GetRefRW(GameState).ValueRW.WormDropsThisStep = 0;
                 wave = Waves.HasComponent(Wave) ? Waves[Wave] : default;
                 var holes = new NativeArray<float2>(Holes.Length, Allocator.Temp);

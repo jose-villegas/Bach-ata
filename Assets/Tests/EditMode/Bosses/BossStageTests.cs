@@ -1,0 +1,414 @@
+using BachAta.Bosses;
+using BachAta.Combat;
+using BachAta.Effects;
+using BachAta.Enemies;
+using BachAta.Looms;
+using BachAta.Player;
+using BachAta.Presentation.Audio;
+using BachAta.Presentation.Hud;
+using BachAta.Rules;
+using BachAta.Simulation;
+using BachAta.Tests.Localization;
+using BachAta.Worms;
+using NUnit.Framework;
+using Unity.Collections;
+using Unity.Core;
+using Unity.Entities;
+using Unity.Mathematics;
+using Unity.Transforms;
+
+namespace BachAta.Tests.Bosses
+{
+    internal partial class BossEncounterTests
+    {
+        [Test]
+        public void ThirtyRoundsGiveSixBossesWithoutChangingTheLevelOrRollingAnExtraWave()
+        {
+            var spawner = StageRun(0);
+            for (var round = 1; round <= 30; round++)
+            {
+                var previous = manager.GetComponentData<EnemySpawner>(spawner);
+                if (round % 5 == 0)
+                {
+                    Assert.That(ReadRun().BossIncoming, Is.True);
+                    EnterStage();
+                    var state = ReadRun();
+                    Assert.That(state.Stage.Number, Is.EqualTo(round / 5));
+                    Assert.That(state.Stage.Major, Is.EqualTo(round % 15 == 0));
+                    Assert.That(state.Practice, Is.EqualTo(BossGoal.None));
+                    Assert.That(bodies.GetSingleton<BossBody>().Seed, Is.EqualTo(18 + round / 5));
+                    if (round % 10 == 5)
+                    {
+                        Assert.That(state.Objective, Is.EqualTo(BossGoal.Core));
+                        SetPhase(.85f);
+                        Shoot(Part(BossRole.Core), 1000);
+                    }
+                    else
+                    {
+                        Assert.That(state.Objective, Is.EqualTo(BossGoal.Dismantle));
+                        using var targets = parts.ToEntityArray(Allocator.Temp);
+                        foreach (var target in targets)
+                        {
+                            Shoot(target, 1000);
+                        }
+                    }
+
+                    Tick<GameRulesSystem>();
+                    Assert.That(manager.GetComponentData<EnemySpawner>(spawner), Is.EqualTo(previous));
+                    Assert.That(parts.IsEmptyIgnoreFilter && bodies.IsEmptyIgnoreFilter, Is.True);
+                }
+                else
+                {
+                    Assert.That(ReadRun().Stage.Active, Is.False);
+                    if (previous.Phase == SpawnerPhase.Break)
+                    {
+                        StepRound();
+                        StepRound();
+                        Assert.That(manager.GetComponentData<EnemySpawner>(spawner).Phase, Is.EqualTo(SpawnerPhase.Spawning));
+                    }
+
+                    var wave = manager.GetComponentData<EnemySpawner>(spawner);
+                    wave.Phase = SpawnerPhase.Clearing;
+                    manager.SetComponentData(spawner, wave);
+                    StepRound();
+                }
+
+                Assert.That(ReadRun().RoundsCleared, Is.EqualTo(round));
+                Assert.That(ReadRun().IsPlaying, Is.True);
+                Assert.That(ReadRun().Wins, Is.EqualTo(91));
+            }
+        }
+
+        [Test]
+        public void WarningWaitsForClearThenRemovesOutgoingThreatsIncludingQueuedSpawns()
+        {
+            StageRun(3);
+            var scout = manager.CreateEntity(typeof(EnemyTag));
+            StepRound();
+            Assert.That(ReadRun().Stage.Active, Is.False);
+            manager.DestroyEntity(scout);
+            var hole = manager.CreateEntity(typeof(WormHole));
+            var worm = manager.CreateEntity(typeof(EnemyTag), typeof(WormLink), typeof(HealthOwner));
+            var fold = manager.CreateEntity(typeof(EnemyTag), typeof(LoomFold));
+            var bullet = manager.CreateEntity(typeof(EnemyBulletTag));
+            var queued = commands.CreateCommandBuffer();
+            queued.AddComponent<EnemyBulletTag>(queued.CreateEntity());
+            queued.AddComponent<LoomFold>(queued.CreateEntity());
+            StepRound();
+            Assert.That(ReadRun().BossIncoming, Is.True);
+            Assert.That(ReadRun().Kills + ReadRun().Score, Is.Zero);
+            Assert.That(manager.Exists(hole) || manager.Exists(worm) || manager.Exists(fold) || manager.Exists(bullet), Is.False);
+            using var bullets = manager.CreateEntityQuery(typeof(EnemyBulletTag));
+            using var folds = manager.CreateEntityQuery(typeof(LoomFold));
+            Assert.That(bullets.IsEmptyIgnoreFilter && folds.IsEmptyIgnoreFilter, Is.True);
+            EnterStage();
+            Assert.That(ReadRun().BossRemaining, Is.EqualTo(HealthOf(Part(BossRole.Core))));
+        }
+
+        [Test]
+        public void MidFightScoreTargetWaitsUntilTheCoreDiesAndContinueKeepsTheCadence()
+        {
+            StageRun(3);
+            manager.GetBuffer<WinConditionElement>(game).Add(new WinConditionElement { Kind = WinConditionKind.ReachScore, Target = 1 });
+            StepRound();
+            EnterStage();
+            Shoot(Part(BossRole.Projector), 1000);
+            Tick<GameRulesSystem>();
+            Assert.That(ReadRun().Score, Is.Positive);
+            Assert.That(ReadRun().IsPlaying, Is.True);
+            var queued = commands.CreateCommandBuffer();
+            queued.AddComponent<EnemyBulletTag>(queued.CreateEntity());
+            SetPhase(.85f);
+            Shoot(Part(BossRole.Core), 1000);
+            Tick<GameRulesSystem>();
+            using var bullets = manager.CreateEntityQuery(typeof(EnemyBulletTag));
+            Assert.That(bullets.IsEmptyIgnoreFilter, Is.True);
+            Assert.That(ReadRun().Phase, Is.EqualTo(GamePhase.Victory));
+            manager.CreateEntity(typeof(ContinueRequest));
+            Tick<ContinueSystem>();
+            Tick<BossSpawnSystem>();
+            Assert.That(ReadRun().LevelStartRounds, Is.EqualTo(5));
+            Assert.That(ReadRun().LevelStartScore, Is.EqualTo(ReadRun().Score));
+            Assert.That(ReadRun().Wins, Is.EqualTo(92));
+            Assert.That(bodies.IsEmptyIgnoreFilter && !ReadRun().Stage.Active, Is.True);
+        }
+
+        [Test]
+        public void BossItselfCountsAsTheFifthRoundForVictory()
+        {
+            StageRun(3);
+            manager.GetBuffer<WinConditionElement>(game).Add(new WinConditionElement { Kind = WinConditionKind.ClearRounds, Target = 5 });
+            StepRound();
+            EnterStage();
+            SetPhase(.85f);
+            Shoot(Part(BossRole.Core), 1000);
+            Tick<GameRulesSystem>();
+            Assert.That(ReadRun().RoundsCleared, Is.EqualTo(5));
+            Assert.That(ReadRun().Phase, Is.EqualTo(GamePhase.Victory));
+        }
+
+        [Test]
+        public void EarlierVictoryDoesNotReplaceTheNextBossWithAnOrdinaryRound()
+        {
+            var spawner = StageRun(3);
+            var wave = manager.GetComponentData<EnemySpawner>(spawner);
+            wave.RoundBreak = 0f;
+            manager.SetComponentData(spawner, wave);
+            manager.GetBuffer<WinConditionElement>(game).Add(new WinConditionElement { Kind = WinConditionKind.ClearRounds, Target = 4 });
+            StepRound();
+            Assert.That(ReadRun().Phase, Is.EqualTo(GamePhase.Victory));
+            manager.CreateEntity(typeof(ContinueRequest));
+            Tick<ContinueSystem>();
+            StepRound();
+            Assert.That(ReadRun().BossIncoming, Is.True);
+            EnterStage();
+            Assert.That(bodies.GetSingleton<BossBody>().Seed, Is.EqualTo(19));
+        }
+
+        [Test]
+        public void LosingTheFinalLifeOnTheLastHitStillEndsTheRun()
+        {
+            StageRun(3);
+            StepRound();
+            EnterStage();
+            var state = ReadRun();
+            state.Phase = GamePhase.GameOver;
+            manager.SetComponentData(game, state);
+            manager.SetComponentEnabled<Dead>(Part(BossRole.Core), true);
+            Tick<BossVictorySystem>();
+            Tick<GameRulesSystem>();
+            Assert.That(ReadRun().Phase, Is.EqualTo(GamePhase.GameOver));
+            Assert.That(ReadRun().RoundsCleared, Is.EqualTo(4));
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void QuitOrRestartCancelsAPendingArrival(bool quit)
+        {
+            StageRun(3);
+            StepRound();
+            for (var i = 0; i < 10; i++)
+            {
+                StepRound();
+            }
+
+            using var requests = manager.CreateEntityQuery(typeof(BossRequest));
+            Assert.That(requests.CalculateEntityCount(), Is.EqualTo(1));
+            var pause = manager.CreateEntity(typeof(GamePause));
+            Tick<BossSpawnSystem>();
+            Assert.That(bodies.IsEmptyIgnoreFilter, Is.True);
+            Assert.That(requests.CalculateEntityCount(), Is.EqualTo(1));
+            manager.DestroyEntity(pause);
+            if (quit)
+            {
+                manager.CreateEntity(typeof(QuitRequest));
+                Tick<QuitSystem>();
+                Assert.That(ReadRun().Phase, Is.EqualTo(GamePhase.Ready));
+            }
+            else
+            {
+                manager.CreateEntity(typeof(RestartRequest));
+                Tick<RestartSystem>();
+                Assert.That(ReadRun().RoundsCleared, Is.Zero);
+            }
+
+            Tick<BossSpawnSystem>();
+            Assert.That(ReadRun().Stage.Active, Is.False);
+            Assert.That(requests.IsEmptyIgnoreFilter && bodies.IsEmptyIgnoreFilter, Is.True);
+        }
+
+        [Test]
+        public void StressDoesNotScheduleABoss()
+        {
+            StageRun(3);
+            manager.CreateSingleton(new Stress { Level = 1 });
+            StepRound();
+            Assert.That(ReadRun().Stage.Active, Is.False);
+        }
+
+        [TestCase(13, SpecialKind.ShockRing, SpecialKind.Rotor)]
+        [TestCase(28, SpecialKind.Pincers, SpecialKind.Mines)]
+        public void MajorHasFourPairsMoreHealthAndOpensWithACombination(int cleared, SpecialKind first, SpecialKind next)
+        {
+            StageRun(cleared);
+            var ship = manager.CreateEntity(typeof(PlayerTag), typeof(LocalTransform), typeof(Invulnerability));
+            manager.SetComponentData(ship, new Invulnerability { OnRespawn = 1.5f });
+            var wave = manager.CreateSingleton(new Shockwave());
+            StepRound();
+            EnterStage();
+            var stage = ReadRun().Stage;
+            Assert.That(stage.Major, Is.True);
+            Assert.That(parts.CalculateEntityCount(), Is.EqualTo(stage.Goal == BossGoal.Core ? 9 : 8));
+            Assert.That(HealthOf(Part(BossRole.Brood)), Is.GreaterThan(EnemySpawnerAuthoring.DefaultBoss.Brood.Health));
+            Assert.That(manager.GetComponentData<Invulnerability>(ship).Remaining, Is.EqualTo(1.5f));
+            var arrival = manager.GetComponentData<Shockwave>(wave);
+            Assert.That(arrival.Active && arrival.Entrance, Is.True);
+            Assert.That(ShockwaveSystem.Reached(arrival, arrival.Origin), Is.False);
+            world.SetTime(new TimeData(1, 1f / 60f));
+            for (var i = 0; i < 360; i++)
+            {
+                Tick<BossMotionSystem>();
+                var attack = manager.GetComponentData<BossSpecial>(root);
+                if (attack.Kind == next)
+                {
+                    Assert.That(attack.Clock, Is.EqualTo(-attack.Tuning.Warning));
+                    return;
+                }
+
+                Assert.That(attack.Kind, Is.EqualTo(SpecialKind.None).Or.EqualTo(first));
+            }
+
+            Assert.Fail("Major never chained the opening attack.");
+        }
+
+        [Test]
+        public void DesignerCanChangeOrDisableCadenceAndHealthGrowthIsCapped()
+        {
+            var stages = EnemySpawnerAuthoring.DefaultStages;
+            stages.EveryRounds = 4;
+            stages.MajorEvery = 2;
+            Assert.That(stages.Next(3).Major, Is.False);
+            Assert.That(stages.Next(7).Major, Is.True);
+            Assert.That(stages.Next(4).Active, Is.False);
+            Assert.That(stages.Next(403).HealthScale, Is.EqualTo(stages.MaxHealthScale));
+            stages.MajorEvery = 0;
+            Assert.That(stages.Next(7).Major, Is.False);
+            stages.EveryRounds = 0;
+            Assert.That(stages.Next(3).Active, Is.False);
+        }
+
+        [Test]
+        public void WarningCrestsMoveDownTheGridAndFadeToSilenceBeforeArrival()
+        {
+            var stages = EnemySpawnerAuthoring.DefaultStages;
+            var stage = stages.Next(4);
+            var field = new float2(4.5f, 8f);
+            var original = new float4(0, 0, 0, 1);
+            var top = new float2(0, 4);
+            var bottom = -top;
+            var mix = new BattleMix { Normal = 1f };
+            var previous = 1f;
+            for (var frame = 0; frame <= 240; frame++)
+            {
+                stage.Warning = frame / 240f;
+                mix.Tick(new GameState { Stage = stage }, true, .01f);
+                Assert.That(mix.Normal, Is.InRange(0f, previous));
+                Assert.That(mix.Boss, Is.Zero);
+                previous = mix.Normal;
+                if (frame >= 216)
+                {
+                    Assert.That(mix.Normal, Is.Zero);
+                }
+            }
+
+            mix.Tick(new GameState { Stage = stage, BossRemaining = 1 }, true, .01f);
+            Assert.That(mix.Boss, Is.EqualTo(1f));
+            Assert.That(mix.Normal, Is.Zero);
+            stage.Warning = 1.25f / stages.Sweeps;
+            var early = new GridRenderSystem.WarningTint(stage, stages, field);
+            Assert.That(early.Color(top, original).x, Is.GreaterThan(early.Color(bottom, original).x));
+            stage.Warning = 1.75f / stages.Sweeps;
+            var late = new GridRenderSystem.WarningTint(stage, stages, field);
+            Assert.That(late.Color(bottom, original).x, Is.GreaterThan(late.Color(top, original).x));
+            stage.Major = true;
+            var major = new GridRenderSystem.WarningTint(stage, stages, field);
+            Assert.That(major.Color(bottom, original).x, Is.GreaterThan(2 * late.Color(bottom, original).x));
+            Assert.That(major.Color(top, original).w, Is.LessThan(late.Color(top, original).w));
+            stage.Warning = 1f;
+            Assert.That(new GridRenderSystem.WarningTint(stage, stages, field).Color(top, original), Is.EqualTo(original));
+        }
+
+        [Test]
+        public void LateDecodeCrossfadesFromTheFallbackAndGameOverKeepsTheTapeStopOnTheBoss()
+        {
+            var mix = new BattleMix();
+            var state = new GameState { Stage = EnemySpawnerAuthoring.DefaultStages.Next(14), BossRemaining = 100 };
+            mix.Tick(state, false, .5f);
+            Assert.That(mix.Normal, Is.EqualTo(.5f));
+            Assert.That(mix.Boss, Is.Zero);
+            mix.Tick(state, true, .25f);
+            Assert.That(mix.Normal, Is.EqualTo(.25f));
+            Assert.That(mix.Boss, Is.EqualTo(.75f));
+            mix.Tick(state, true, .25f);
+            state.Phase = GamePhase.GameOver;
+            mix.Tick(state, false, .5f);
+            Assert.That(mix.Boss, Is.EqualTo(1f));
+            Assert.That(mix.Normal, Is.Zero);
+            state.Phase = GamePhase.Victory;
+            state.Stage = default;
+            mix.Tick(state, false, .5f);
+            Assert.That(mix.Boss, Is.EqualTo(.5f));
+            Assert.That(mix.Normal, Is.EqualTo(.5f));
+            mix.Tick(state, false, .5f);
+            Assert.That(mix.Boss, Is.Zero);
+            Assert.That(mix.Normal, Is.EqualTo(1f));
+        }
+
+        [Test]
+        public void ObjectiveLineChangesBetweenWarningsBothTargetsPracticeAndLevelProgress()
+        {
+            using var language = ShippedLanguages.English();
+            var hud = new ObjectiveFormatter(language);
+            var conditions = manager.GetBuffer<WinConditionElement>(game);
+            var state = new GameState();
+            var normal = hud.Format(WinMode.Any, conditions, state);
+            state.Stage = EnemySpawnerAuthoring.DefaultStages.Next(4);
+            Assert.That(hud.Format(WinMode.Any, conditions, state), Is.EqualTo("BOSS INCOMING"));
+            state.Stage = EnemySpawnerAuthoring.DefaultStages.Next(14);
+            Assert.That(hud.Format(WinMode.Any, conditions, state), Is.EqualTo("MAJOR BOSS INCOMING"));
+            state.BossRemaining = 7;
+            Assert.That(hud.Format(WinMode.Any, conditions, state), Is.EqualTo("BOSS: CORE 7 HP"));
+            state.Stage = EnemySpawnerAuthoring.DefaultStages.Next(9);
+            Assert.That(hud.Format(WinMode.Any, conditions, state), Is.EqualTo("BOSS: PARTS LEFT 7"));
+            state.Stage = default;
+            state.Practice = BossGoal.Dismantle;
+            Assert.That(hud.Format(WinMode.Any, conditions, state), Does.StartWith("PRACTICE"));
+            state.Practice = BossGoal.None;
+            Assert.That(hud.Format(WinMode.Any, conditions, state), Is.EqualTo(normal));
+        }
+
+        private GameState ReadRun()
+        {
+            return manager.GetComponentData<GameState>(game);
+        }
+
+        private Entity StageRun(int cleared)
+        {
+            world.SetTime(new TimeData(1.0, .5f));
+            manager.SetComponentData(game, new GameState { RoundsCleared = cleared, Wins = 91, Lives = 3 });
+            manager.GetBuffer<WinConditionElement>(game).Clear();
+            using var config = manager.CreateEntityQuery(typeof(BossSettings));
+            var entity = config.GetSingletonEntity();
+            var initial = new EnemySpawner { Phase = SpawnerPhase.Clearing, RoundBreak = 1f, Random = Random.CreateFromIndex(1) };
+            manager.AddComponentData(entity, initial);
+            manager.AddComponentData(entity, new InitialEnemySpawner { Value = initial });
+            manager.AddComponentData(entity, EnemySpawnerAuthoring.DefaultStages);
+            manager.AddComponent<EnemyEntry>(entity);
+            return entity;
+        }
+
+        private void StepRound()
+        {
+            Tick<EnemySpawnSystem>();
+            Tick<GameRulesSystem>();
+            Tick<BossStageSystem>();
+            commands.Update();
+        }
+
+        private void EnterStage()
+        {
+            using var requests = manager.CreateEntityQuery(typeof(BossRequest));
+            for (var i = 0; i < 8; i++)
+            {
+                Assert.That(requests.IsEmptyIgnoreFilter, Is.True);
+                StepRound();
+            }
+
+            Assert.That(requests.CalculateEntityCount(), Is.EqualTo(1));
+            StepRound();
+            Tick<BossSpawnSystem>();
+            root = bodies.GetSingletonEntity();
+            Assert.That(ReadRun().BossIncoming, Is.False);
+        }
+    }
+}

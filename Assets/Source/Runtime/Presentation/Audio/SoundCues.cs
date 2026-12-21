@@ -114,11 +114,12 @@ namespace BachAta.Presentation.Audio
         private int nextEcho;
         private EntityQuery weaponQuery;
         private AudioSource musicVoice;
+        private BattleMusic battle;
         // Copies of the track at 1, 2 and 3 times the delay, at levels 1, feedback and feedback²: the
         // first echoes of a feedback loop, which is what gives a flanger its ringing comb.
         private readonly AudioSource[] flangeVoices = new AudioSource[3];
         private readonly float[] flangeDelays = new float[3];
-        private bool flanging;
+        private AudioSource flanging;
         private EntityQuery waveQuery;
         private EntityQuery waveSettingsQuery;
         private UnityEngine.ResourceManagement.AsyncOperations.AsyncOperationHandle<AudioClip> musicHandle;
@@ -164,6 +165,7 @@ namespace BachAta.Presentation.Audio
             echoes = CreateVoices(echoVoices);
             musicVoice = CreateVoices(1)[0];
             musicVoice.loop = true;
+            battle = new BattleMusic(CreateVoices(1)[0]);
             for (var i = 0; i < flangeVoices.Length; i++)
             {
                 flangeVoices[i] = CreateVoices(1)[0];
@@ -222,6 +224,7 @@ namespace BachAta.Presentation.Audio
 
         private void OnDestroy()
         {
+            battle?.Release();
             if (musicHandle.IsValid())
             {
                 Addressables.Release(musicHandle);
@@ -411,6 +414,7 @@ namespace BachAta.Presentation.Audio
         {
             musicState = MusicFlow.Start();
             StopFlanger();
+            battle.Stop();
             if (musicVoice.clip != null)
             {
                 musicVoice.time = 0f;
@@ -421,43 +425,65 @@ namespace BachAta.Presentation.Audio
         // Loads on the first round, then starts once the browser has decoded it; until then it's silent.
         private void UpdateMusic(in GameState state)
         {
-            if (!musicHandle.IsValid() && state.IsPlaying && music.RuntimeKeyIsValid())
+            if (state.Phase == GamePhase.Ready)
             {
-                musicHandle = music.LoadAssetAsync();
-            }
+                StopFlanger();
+                battle.Stop();
+                if (musicVoice.isPlaying)
+                {
+                    musicVoice.Stop();
+                }
 
-            // Only a round starts the track: a music slider's preview may have loaded it on the start menu.
-            if (musicVoice.clip == null && (!state.IsPlaying || !TryStartMusic()))
-            {
                 return;
             }
 
-            MusicFlow.Tick(ref musicState, WeaponFraction(), Time.deltaTime, musicTuning);
-            musicVoice.volume = MusicFlow.Volume(musicState, musicTuning) * musicVolume;
-            musicVoice.pitch = MusicFlow.Pitch(musicState, musicTuning);
-            if (musicState.Stop >= 1f && musicVoice.isPlaying)
+            if (state.IsPlaying && musicVoice.clip == null)
             {
-                musicVoice.Pause();
+                LoadMusic();
+                var clip = BattleMusic.Decoded(musicHandle);
+                if (clip != null)
+                {
+                    musicVoice.clip = clip;
+                    if (battle.Lead == null)
+                    {
+                        musicState.FadeIn = 0f;
+                    }
+
+                    musicVoice.Play();
+                }
             }
 
-            UpdateFlanger();
+            MusicFlow.Tick(ref musicState, WeaponFraction(), Time.deltaTime, musicTuning);
+            var volume = MusicFlow.Volume(musicState, musicTuning) * musicVolume;
+            musicVoice.pitch = MusicFlow.Pitch(musicState, musicTuning);
+            var fadeStep = musicTuning.FadeInSeconds > 0f ? Time.deltaTime / musicTuning.FadeInSeconds : 1f;
+            battle.Update(state, volume, musicVoice.pitch, fadeStep);
+            musicVoice.volume = volume * battle.Normal;
+            if (musicState.Stop >= 1f)
+            {
+                musicVoice.Pause();
+                battle.Stop();
+            }
+
+            // Victory freezes any exit wave behind the dialog.
+            UpdateFlanger(battle.Lead ?? musicVoice, state.IsPlaying ? WaveProgress() : -1f);
         }
 
         // While a shockwave runs, the ring drives the sweep: the copy's delay behind the music follows
         // the ring's progress, so the whoosh travels with the wave; it stops once the ring has left.
-        private void UpdateFlanger()
+        private void UpdateFlanger(AudioSource lead, float progress)
         {
-            var progress = WaveProgress();
             var mix = MusicFlow.FlangeMix(progress, flanger);
-            if (mix <= 0f || !musicVoice.isPlaying)
+            if (mix <= 0f || !lead.isPlaying)
             {
                 StopFlanger();
                 return;
             }
 
-            if (!flanging)
+            if (flanging != lead)
             {
-                StartFlanger();
+                StopFlanger();
+                StartFlanger(lead);
             }
 
             var delay = MusicFlow.FlangeDelay(progress, flanger);
@@ -465,8 +491,8 @@ namespace BachAta.Presentation.Audio
             {
                 // Copy i sits (i + 1) times the delay behind, at feedback^i: the loop's i-th echo.
                 var tapDelay = delay * (i + 1);
-                flangeVoices[i].pitch = musicVoice.pitch * MusicFlow.FlangeRate(flangeDelays[i], tapDelay, Time.deltaTime);
-                flangeVoices[i].volume = musicVoice.volume * mix * Mathf.Pow(flanger.Feedback, i);
+                flangeVoices[i].pitch = lead.pitch * MusicFlow.FlangeRate(flangeDelays[i], tapDelay, Time.deltaTime);
+                flangeVoices[i].volume = lead.volume * mix * Mathf.Pow(flanger.Feedback, i);
                 flangeDelays[i] = tapDelay;
             }
         }
@@ -475,12 +501,12 @@ namespace BachAta.Presentation.Audio
         // is what cancels its pending start.
         private void StopFlanger()
         {
-            if (!flanging)
+            if (flanging == null)
             {
                 return;
             }
 
-            flanging = false;
+            flanging = null;
             foreach (var voice in flangeVoices)
             {
                 voice.Stop();
@@ -494,7 +520,7 @@ namespace BachAta.Presentation.Audio
                 return -1f;
             }
 
-            return MusicFlow.WaveProgress(wave.Active, wave.Radius, settings.MaxRadius);
+            return MusicFlow.WaveProgress(wave.Active && !wave.Entrance, wave.Radius, settings.MaxRadius);
         }
 
         // Scheduled a moment ahead, each copy cued to where the music will be then minus its delay,
@@ -502,25 +528,25 @@ namespace BachAta.Presentation.Audio
         // A WebGL player drops the schedule, starting the copy at once and then again later, ahead
         // of the music. There the copies start now, at the music's position now: the browser reads
         // that position and starts the copy on the same audio clock, so they are in step without a lead.
-        private void StartFlanger()
+        private void StartFlanger(AudioSource track)
         {
 #if UNITY_WEBGL && !UNITY_EDITOR
             const double lead = 0;
 #else
             const double lead = 0.05;
 #endif
-            var clip = musicVoice.clip;
-            var ahead = (int)(lead * clip.frequency * musicVoice.pitch);
+            var clip = track.clip;
+            var ahead = (int)(lead * clip.frequency * track.pitch);
             var when = AudioSettings.dspTime + lead;
-            flanging = true;
+            flanging = track;
             for (var i = 0; i < flangeVoices.Length; i++)
             {
                 flangeDelays[i] = MusicFlow.FlangeDelay(0f, flanger) * (i + 1);
                 var delay = Mathf.RoundToInt(flangeDelays[i] * clip.frequency);
                 var voice = flangeVoices[i];
                 voice.clip = clip;
-                voice.timeSamples = Mathf.Clamp(musicVoice.timeSamples + ahead - delay, 0, clip.samples - 1);
-                voice.pitch = musicVoice.pitch;
+                voice.timeSamples = Mathf.Clamp(track.timeSamples + ahead - delay, 0, clip.samples - 1);
+                voice.pitch = track.pitch;
                 voice.volume = 0f;
 #if UNITY_WEBGL && !UNITY_EDITOR
                 voice.Play();
@@ -530,42 +556,11 @@ namespace BachAta.Presentation.Audio
             }
         }
 
-        private bool TryStartMusic()
-        {
-            var clip = LoadedMusic();
-            if (clip == null)
-            {
-                return false;
-            }
-
-            musicVoice.clip = clip;
-            musicState = MusicFlow.Start();
-            musicVoice.Play();
-            return true;
-        }
-
-        // The track once it is loaded and decoded; null until then.
-        private AudioClip LoadedMusic()
-        {
-            if (!musicHandle.IsValid() || !musicHandle.IsDone || musicHandle.Result == null)
-            {
-                return null;
-            }
-
-            var clip = musicHandle.Result;
-            if (clip.loadState == AudioDataLoadState.Unloaded)
-            {
-                clip.LoadAudioData();
-            }
-
-            return clip.loadState == AudioDataLoadState.Loaded ? clip : null;
-        }
-
         // The music slider's preview: only while no track plays, at the player's volume, faded after the slider rests.
         private void UpdateMusicPreview()
         {
             var fade = preview.MusicFade(Time.unscaledTime, previewTuning);
-            if (fade <= 0f || musicVoice.isPlaying)
+            if (fade <= 0f || musicVoice.isPlaying || battle.Lead != null)
             {
                 if (previewVoice.isPlaying)
                 {
@@ -577,7 +572,7 @@ namespace BachAta.Presentation.Audio
 
             if (!previewVoice.isPlaying)
             {
-                var clip = LoadedMusic();
+                var clip = BattleMusic.Decoded(musicHandle);
                 if (clip == null)
                 {
                     return;

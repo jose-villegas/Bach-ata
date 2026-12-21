@@ -42,9 +42,18 @@ namespace BachAta.Enemies
         [Tooltip("Entry angle range below horizontal, degrees: low skims across, high dives. Clamped to 0..80.")]
         [SerializeField] private Vector2 sideAngleDegrees = new(15f, 40f);
 
-        [Header("Boss practice")]
+        [Header("Boss encounters")]
+        [SerializeField] private BossStages stages = DefaultStages;
         [SerializeField] private BossSettings boss = DefaultBoss;
         [SerializeField] private BossPlating plating = BossPlating.Default;
+
+        internal static BossStages DefaultStages => new()
+        {
+            EveryRounds = 5, MajorEvery = 3, WarningSeconds = 4f, Sweeps = 3f,
+            HealthGrowth = 0.05f, MaxHealthScale = 1.5f, MajorHealthScale = 1.35f,
+            WarningTint = new float3(0.86f, 0.25f, 1.25f),
+            MajorTint = new float3(2.4f, 0.31f, 0.06f),
+        };
 
         internal static BossSettings DefaultBoss => new()
         {
@@ -190,6 +199,7 @@ namespace BachAta.Enemies
                 // The first round starts at the starting gun: 1x, nothing to roll.
                 SpawnerRounds.BeginRound(ref spawner, 1f);
                 AddComponent(entity, spawner);
+                AddComponent(entity, authoring.stages);
                 AddComponent(entity, authoring.boss);
                 AddComponent(entity, authoring.plating);
                 AddComponent(entity, new InitialEnemySpawner { Value = spawner });

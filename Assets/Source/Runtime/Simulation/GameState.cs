@@ -39,6 +39,7 @@ namespace BachAta.Simulation
     {
         public GamePhase Phase;
         internal BossGoal Practice;
+        internal BossStage Stage;
         internal int BossRemaining;
         public int Score;
         public int Lives;
@@ -85,6 +86,8 @@ namespace BachAta.Simulation
         public int WaveKills;
 
         public readonly bool IsPlaying => Phase == GamePhase.Playing;
+        internal readonly BossGoal Objective => Stage.Active ? Stage.Goal : Practice;
+        internal readonly bool BossIncoming => IsPlaying && Stage.Active && BossRemaining == 0;
     }
 
     /// <summary>Singleton: the <see cref="GameState"/> a round starts from, kept for "play again".</summary>

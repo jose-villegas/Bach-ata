@@ -1,4 +1,23 @@
-# Generated bosses · playtest draft
+# Generated bosses
+
+**Rounds 1–4 → 5: core → 6–9 → 10: dismantle → 11–14 → 15: major core**
+
+Every fifth round is a boss. **Continue** keeps the count across levels, even if you reached a score target early. A new run starts at round 1. Defeating a boss clears one round. If you met a level target during the fight, victory appears when the boss falls.
+
+## Read the warning
+
+![Violet sweeps on round 5 and gold chevrons on round 15](BossWarnings.webp)
+
+[Watch both entrances with music](BossStages.mp4) · 0:00 regular, 0:16 major. These Unity captures use a protected, scripted ship. The soundtrack follows the recorded playback positions and volume changes.
+
+After the last ordinary enemy leaves, hostile shots, worms and Looms clear. The music fades as three waves run down the springs over four seconds. Use that time to move away from the top. The arrival ring is safe.
+
+- **Violet:** a regular boss arrives on the first beat of *Undertow* (136 BPM).
+- **Orange with a gold edge:** every third boss is a major. *Iron Choir* (150 BPM) brings in a heavier, syncopated beat. Watch for Shock Ring → Rotor on core fights and Pincers → Mines on dismantle fights with pods.
+
+On `EnemySpawnerAuthoring` in the Gameplay subscene, **Stages** controls the interval, warning, colours and health. **Every Rounds** below 2 disables scheduled fights. **Major Every** at 0 disables majors. Module HP grows 5% per encounter up to 1.5× base, with another 1.35× multiplier on majors. Majors request four pairs of sockets, including two brood pods when enabled. The same spacing and firing-lane checks apply.
+
+## Practice
 
 ![Unity captures of walking tentacles, winged legs, a swinging tail and a carrier with curling arms](BossHybrids.gif)
 
@@ -11,7 +30,7 @@
 
 Move with **WASD** or the arrow keys, fire with **Space** or **Z**, and hold **Left Shift** to slow down. Dragging also steers and fires.
 
-**Start** launches a regular run. In practice, **Continue** advances the seed, **Play again** restores the first seed and **Quit** returns to the menu. Practice results stay off the scoreboard.
+**Start** launches a regular run. Practice skips the warning and uses base HP. **Continue** advances the seed, **Play again** restores the first seed and **Quit** returns to the menu. Practice results stay off the scoreboard.
 
 ## Mix anatomy
 
@@ -106,7 +125,7 @@ The young turn toward the ship, match nearby headings and spread apart when crow
 
 ## What the silhouette tells you
 
-| Part | HP | Outline | What its loss changes |
+| Part | Base HP | Outline | What its loss changes |
 |---|---:|---|---|
 | Core | 120 | Pulsing pink rosette | Ends a core fight. |
 | Projector | 32 | Lobed violet shell | One fewer guard arm and more time to hit the core. |

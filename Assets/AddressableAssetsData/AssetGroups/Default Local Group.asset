@@ -15,6 +15,16 @@ MonoBehaviour:
   m_GroupName: Default Local Group
   m_GUID: 574e8e8d1f53e9a4eae5b0b2cf749db1
   m_SerializeEntries:
+  - m_GUID: 4571e246ef5aea94985fcb99b920c913
+    m_Address: Audio/Undertow
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7f5b0b7caab2c464a9f46b4a46ebae5c
+    m_Address: Audio/IronChoir
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: f7b45660649749b0b2f39b3e0d5e5990
     m_Address: Audio/Music
     m_ReadOnly: 0

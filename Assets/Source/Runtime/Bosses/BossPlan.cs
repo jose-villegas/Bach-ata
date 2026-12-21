@@ -24,9 +24,9 @@ namespace BachAta.Bosses
             return Pick(Braced | Limbs | BossTrait.Comet, 0, bias, ref random);
         }
 
-        internal static BossPlan Resolve(in BossBias bias, BossTrait accent, ref Random random)
+        internal static BossPlan Resolve(in BossBias bias, BossTrait accent, ref Random random, bool major = false)
         {
-            var pairs = random.NextInt(3, 5);
+            var pairs = major ? 4 : random.NextInt(3, 5);
             var plan = new BossPlan();
             var enabled = BossTrait.Branch;
             for (var bit = 2; bit <= (int)BossTrait.Spider; bit <<= 1)
