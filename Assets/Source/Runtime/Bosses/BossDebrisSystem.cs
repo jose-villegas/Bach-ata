@@ -99,7 +99,7 @@ namespace BachAta.Bosses
 
                 var paint = piece.Age + DeltaTime > 0f && debris.ScarLife > 0f && Marks.HasBuffer(Effects);
                 var from = paint ? Tip(piece) : default;
-                piece.Advance(DeltaTime, Settings.Breakup.Gravity);
+                piece.Advance(DeltaTime, Settings.Breakup);
                 if (paint)
                 {
                     var tint = piece.Role == BossRole.Frame ? Plating.Tint : Settings.Module(piece.Role).Tint;

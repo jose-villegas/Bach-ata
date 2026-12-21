@@ -12,6 +12,7 @@ namespace BachAta.Bosses
         public float LinkDelay;
         public float FallSeconds;
         public float Gravity;
+        public float TravelDrag;
         public float Spread;
         public float Spin;
         public float FinalScale;
@@ -72,16 +73,19 @@ namespace BachAta.Bosses
             Size = span.Size;
         }
 
-        internal void Advance(float deltaTime, float gravity)
+        internal void Advance(float deltaTime, in BreakupSettings tuning)
         {
-            // Integrate the arc in eased time so the landing point is independent of step size.
             var before = Progress;
             Age += deltaTime;
-            var dt = (Progress - before) * Life;
-            Position += Velocity * dt;
-            Position.y -= .5f * gravity * dt * dt;
-            Velocity.y -= gravity * dt;
-            Angle += Spin * dt;
+            var after = Progress;
+            var elapsed = (after - before) * Life;
+            // Drag grows linearly along the arc. Its average over the step keeps the launch
+            // speed intact and the landing point independent of the fixed timestep.
+            var travel = elapsed * (1f - math.saturate(tuning.TravelDrag) * (before + after) * .5f);
+            Position += Velocity * travel;
+            Position.y -= .5f * tuning.Gravity * travel * travel;
+            Velocity.y -= tuning.Gravity * travel;
+            Angle += Spin * elapsed;
         }
     }
 

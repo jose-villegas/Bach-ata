@@ -75,14 +75,14 @@ namespace BachAta.Tests.Bosses
             var tuning = EnemySpawnerAuthoring.DefaultBoss.Breakup;
             var piece = new BossFragment { Life = tuning.FallSeconds, FinalScale = tuning.FinalScale, Spin = 1f };
             var step = piece.Life * .25f;
-            piece.Advance(step, tuning.Gravity);
+            piece.Advance(step, tuning);
             Assert.That(piece.Shrink, Is.InRange(.6f, .75f));
-            piece.Advance(step, tuning.Gravity);
+            piece.Advance(step, tuning);
             Assert.That(piece.Shrink, Is.InRange(.4f, .5f));
             var halfway = piece;
-            piece.Advance(step, tuning.Gravity);
+            piece.Advance(step, tuning);
             var late = piece;
-            piece.Advance(step, tuning.Gravity);
+            piece.Advance(step, tuning);
             Assert.That(piece.Shrink, Is.EqualTo(.25f).Within(.00001f));
             Assert.That(halfway.Shrink, Is.GreaterThan(late.Shrink));
             Assert.That(late.Shrink, Is.GreaterThan(piece.Shrink));
@@ -91,22 +91,47 @@ namespace BachAta.Tests.Bosses
             Assert.That(piece.Angle - late.Angle, Is.Positive.And.LessThan(late.Angle - halfway.Angle));
         }
 
-        [Test]
-        public void DebrisCrossingReleaseAndExpiryKeepsTheSameArcAcrossStepSizes()
+        [TestCase(.01f, .9984f)]
+        [TestCase(.5f, .94f)]
+        [TestCase(1f, .92f)]
+        public void TravelDragBuildsAfterLaunchWithoutChangingSpinShrinkOrLifetime(float fraction, float reach)
         {
+            var tuning = EnemySpawnerAuthoring.DefaultBoss.Breakup;
+            var noDrag = tuning;
+            noDrag.TravelDrag = 0f;
+            var piece = new BossFragment
+            {
+                Life = tuning.FallSeconds, Velocity = new float2(2f, 0f), Spin = 3f, FinalScale = tuning.FinalScale,
+            };
+            var original = piece;
+            var step = piece.Life * fraction;
+            piece.Advance(step, tuning);
+            original.Advance(step, noDrag);
+            Assert.That(piece.Position.x / original.Position.x, Is.EqualTo(reach).Within(.0001f));
+            Assert.That(piece.Position.y / original.Position.y, Is.EqualTo(reach * reach).Within(.0001f));
+            Assert.That(piece.Angle, Is.EqualTo(original.Angle));
+            Assert.That(piece.Shrink, Is.EqualTo(original.Shrink));
+            Assert.That(piece.Age, Is.EqualTo(original.Age));
+        }
+
+        [TestCase(0f, 1.5f, 2f, -4f)]
+        [TestCase(.16f, 1.41f, 1.84f, -3.312f)]
+        public void DebrisCrossingReleaseAndExpiryKeepsTheSameArcAcrossStepSizes(float drag, float midway, float x, float y)
+        {
+            var tuning = new BreakupSettings { Gravity = 10f, TravelDrag = drag };
             var piece = new BossFragment
             {
                 Age = -.1f, Life = 1f, Velocity = new float2(2f, 1f), Spin = -3f, FinalScale = .3f,
             };
             var single = piece;
-            single.Advance(1.2f, 10f);
-            piece.Advance(.05f, 10f);
+            single.Advance(1.2f, tuning);
+            piece.Advance(.05f, tuning);
             Assert.That(piece.Position, Is.EqualTo(float2.zero));
             Assert.That(piece.Shrink, Is.EqualTo(1f));
-            piece.Advance(.55f, 10f);
-            Assert.That(piece.Position.x, Is.EqualTo(1.5f).Within(.00001f));
-            piece.Advance(.6f, 10f);
-            Assert.That(math.distance(piece.Position, new float2(2f, -4f)), Is.LessThan(.00001f));
+            piece.Advance(.55f, tuning);
+            Assert.That(piece.Position.x, Is.EqualTo(midway).Within(.00001f));
+            piece.Advance(.6f, tuning);
+            Assert.That(math.distance(piece.Position, new float2(x, y)), Is.LessThan(.00001f));
             Assert.That(math.distance(piece.Position, single.Position), Is.LessThan(.00001f));
             Assert.That(piece.Angle, Is.EqualTo(-3f).Within(.00001f));
             Assert.That(piece.Shrink, Is.EqualTo(piece.FinalScale).Within(.00001f));
