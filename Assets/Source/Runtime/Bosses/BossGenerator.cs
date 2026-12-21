@@ -10,6 +10,7 @@ namespace BachAta.Bosses
         private DynamicBuffer<BossJoint> joints;
         private BossRole guard;
         private BossRole gun;
+        private BossRole payload;
         private int segments;
         private float span;
         private float curl;
@@ -28,9 +29,14 @@ namespace BachAta.Bosses
                 curl = random.NextFloat(),
                 fork = random.NextBool(),
             };
+            // Choose once for both sides. A forked carrier keeps a second gun
+            // pair, and Comet has a separate nose gun ahead of its tail.
+            var family = (BossFamily)((seed % 6u + 5u) % 6u);
+            var spareGuns = family == BossFamily.Comet || (family == BossFamily.Carrier && builder.fork);
+            var brood = settings.Swarm.Enabled && (spareGuns || random.NextFloat() < settings.Swarm.PairChance);
+            builder.payload = brood ? BossRole.Brood : builder.gun;
             joints.Clear();
             builder.Add(-1, 0, 0, 0, 0, goal == BossGoal.Core ? BossRole.Core : BossRole.Frame);
-            var family = (BossFamily)((seed % 6u + 5u) % 6u);
             var offset = builder.Assemble(family);
             var scale = math.min(halfExtents.x / 320f, halfExtents.y / 600f);
             var body = new BossBody
@@ -86,12 +92,6 @@ namespace BachAta.Bosses
             return joints.Length - 1;
         }
 
-        private void Brood(float x, float y)
-        {
-            var side = fork ? 1f : -1f;
-            Add(0, side * x, y, side * 0.12f, 1f + curl, BossRole.Brood);
-        }
-
         private void Halo()
         {
             var radius = 72f + span * 16f;
@@ -107,15 +107,9 @@ namespace BachAta.Bosses
                     Add(hub, 50 * math.cos(a - 1), 50 * math.sin(a - 1), 0.32f, 1.8f, fin: -18);
                 }
 
-                var role = k % 3 == 0 ? guard : k < 3 ? BossRole.Drive : gun;
+                var role = k % 3 == 0 ? guard : k < 3 ? BossRole.Drive : payload;
                 var reach = 154f - radius;
                 Add(hub, reach * math.cos(a + twist), reach * math.sin(a + twist), 0.19f, 1.1f, role);
-                if (k == (fork ? 0 : 3))
-                {
-                    // Follow the turning rim halfway between the projector and the lower gun.
-                    var angle = a + 0.5f * twist + (fork ? -1f : 1f) * math.PI / 6f;
-                    Add(hub, 155f * math.cos(angle) - radius * math.cos(a), 155f * math.sin(angle), 0.1f, 1.1f, BossRole.Brood);
-                }
             }
 
             joints.ElementAt(1).Brace = previous;
@@ -146,10 +140,8 @@ namespace BachAta.Bosses
             for (var s = -1; s <= 1; s += 2)
             {
                 var jaw = Add(0, s * (64 + curl * 25), 7, s * 0.12f, 0, fin: s * 31);
-                Add(jaw, s * 50, -34, s * 0.2f, 1, gun);
+                Add(jaw, s * 50, -34, s * 0.2f, 1, payload);
             }
-
-            Brood(56f, -77f);
         }
 
         private void Pincer()
@@ -169,11 +161,9 @@ namespace BachAta.Bosses
                 }
 
                 Add(shoulder, -s * 53, -66, s * 0.12f, 1, guard);
-                Add(claw, -s * 18, 30, s * 0.36f, 1.3f, gun);
+                Add(claw, -s * 18, 30, s * 0.36f, 1.3f, payload);
                 Add(shoulder, s * 66, 47, s * 0.12f, 0, BossRole.Drive);
             }
-
-            Brood(105f, 66f);
         }
 
         private float2 Comet()
@@ -199,10 +189,9 @@ namespace BachAta.Bosses
             {
                 var mount = s == direction ? tail : 0;
                 Add(mount, s * 56, -62, s * 0.19f, 2, mount == 0 ? gun : guard);
-                Add(mount, s * 41, 64, s * 0.21f, 3, mount == 0 ? guard : gun);
+                Add(mount, s * 41, 64, s * 0.21f, 3, mount == 0 ? guard : payload);
             }
 
-            Brood(84f, -94f);
             return new float2(-direction * length / 2, 0);
         }
 
@@ -218,12 +207,10 @@ namespace BachAta.Bosses
                     wing = Add(wing, s * length * math.cos(angle), length * math.sin(angle), s * 0.54f / segments, 0.76f * (k + 1), fin: s * 36);
                 }
 
-                Add(wing, s * 34, -66, s * 0.22f, 3, gun);
+                Add(wing, s * 34, -66, s * 0.22f, 3, payload);
                 Add(wing, s * 68, 34, s * 0.18f, 3, BossRole.Drive);
                 Add(0, s * 68, -84, s * 0.13f, 0, guard);
             }
-
-            Brood(55f, -155f);
         }
 
         private void Carrier()
@@ -239,7 +226,7 @@ namespace BachAta.Bosses
                 }
 
                 var pod = Add(bay, s * 32, -102 - 22 * curl, s * 0.12f, 1.2f, fin: s * 30);
-                Add(pod, -s * 16, -63, s * 0.23f, 2, gun);
+                Add(pod, -s * 16, -63, s * 0.23f, 2, payload);
                 Add(stern, s * 52, 32, s * 0.19f, 2, BossRole.Drive);
                 var flank = Add(0, s * 83, 48, s * 0.1f, 0.6f, fin: s * 25);
                 Add(flank, s * 26, 71, s * 0.23f, 0.95f, guard);
@@ -248,8 +235,6 @@ namespace BachAta.Bosses
                     Add(flank, s * 10, -76, s * 0.18f, 1, gun == BossRole.Fan ? BossRole.Spiral : BossRole.Fan);
                 }
             }
-
-            Brood(56f, -95f);
         }
     }
 }

@@ -8,6 +8,7 @@ namespace BachAta.Bosses
     [Serializable]
     internal struct SwarmSettings
     {
+        public float PairChance;
         public float FirstBeat;
         public float Period;
         public float EchoDelay;
@@ -22,6 +23,10 @@ namespace BachAta.Bosses
         public float Separation;
         public float Alignment;
         public float Cohesion;
+
+        internal readonly bool Enabled => Count > 0 && Limit > 0;
+        internal readonly float Cycle => math.max(0.5f, Period);
+        internal readonly float Delay => math.clamp(EchoDelay, 0.1f, Cycle * 0.5f);
     }
 
     internal struct BossBrood : IComponentData
@@ -29,10 +34,21 @@ namespace BachAta.Bosses
         internal const int MaxActive = 32;
         public uint Seed;
         public float Timer;
+        public bool Paired;
         public bool Echo;
         public uint Beat;
 
         internal readonly float Charge => 1f - math.smoothstep(0f, 0.45f, Timer);
+
+        internal static BossBrood Create(uint seed, int index, int count, in SwarmSettings settings)
+        {
+            return new BossBrood
+            {
+                Seed = math.hash(new uint2(seed, (uint)index)),
+                Timer = settings.FirstBeat + index * settings.Delay,
+                Paired = count == 2,
+            };
+        }
 
         internal int Advance(in SwarmSettings settings, float dt, int alive)
         {
@@ -42,10 +58,17 @@ namespace BachAta.Bosses
                 return 0;
             }
 
-            var period = math.max(0.5f, settings.Period);
-            var delay = math.clamp(settings.EchoDelay, 0.1f, period * 0.5f);
-            Timer += Echo ? period - delay : delay;
-            Echo = !Echo;
+            // A pair splits the two beats. Losing one leaves its beat silent.
+            if (Paired)
+            {
+                Timer += settings.Cycle;
+            }
+            else
+            {
+                Timer += Echo ? settings.Cycle - settings.Delay : settings.Delay;
+                Echo = !Echo;
+            }
+
             Beat++;
             var slots = math.clamp(settings.Limit, 0, MaxActive) - alive;
             return math.max(0, math.min(settings.Count, slots));
@@ -54,12 +77,14 @@ namespace BachAta.Bosses
 
     internal struct Minion : IComponentData
     {
+        public Entity Pod;
         public float Remaining;
     }
 
     internal struct Boid
     {
         internal Entity Entity;
+        internal Entity Pod;
         internal float2 Position;
         internal float2 Velocity;
 

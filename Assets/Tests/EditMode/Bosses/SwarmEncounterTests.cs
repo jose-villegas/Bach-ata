@@ -16,6 +16,78 @@ namespace BachAta.Tests.Bosses
 {
     internal partial class BossEncounterTests
     {
+        [TestCase(19, 2)]
+        [TestCase(22, 1)]
+        public void DisablingTheSwarmRestoresGunsWithoutChangingTheDismantlingGoal(int seed, int count)
+        {
+            using var config = manager.CreateEntityQuery(typeof(BossSettings));
+            using var pods = manager.CreateEntityQuery(typeof(BossBrood));
+            var settings = config.GetSingleton<BossSettings>();
+            settings.FirstSeed = (uint)seed;
+            settings.Swarm.PairChance = 1f;
+            config.SetSingleton(settings);
+            Start(BossGoal.Dismantle);
+            var mounted = parts.CalculateEntityCount();
+            var armed = guns.CalculateEntityCount();
+            Assert.That(pods.CalculateEntityCount(), Is.EqualTo(count));
+
+            settings.Swarm.Limit = 0;
+            config.SetSingleton(settings);
+            Start(BossGoal.Dismantle);
+            Assert.That(pods.IsEmptyIgnoreFilter, Is.True);
+            Assert.That(guns.CalculateEntityCount(), Is.EqualTo(armed + count));
+            Assert.That(parts.CalculateEntityCount(), Is.EqualTo(mounted));
+            Assert.That(manager.GetComponentData<GameState>(game).BossRemaining, Is.EqualTo(mounted));
+        }
+
+        [Test]
+        public void EachJawOwnsOneBeatAndLosingItOnlyClearsItsOwnMinions()
+        {
+            Hatch(BossGoal.Dismantle, 20);
+            using var swarm = manager.CreateEntityQuery(typeof(Minion));
+            using var pods = manager.CreateEntityQuery(typeof(BossBrood));
+            Assert.That(pods.CalculateEntityCount(), Is.EqualTo(2));
+            var first = Part(BossRole.Brood);
+            var count = EnemySpawnerAuthoring.DefaultBoss.Swarm.Count;
+            Assert.That(ChildrenOf(swarm, first), Is.EqualTo(count));
+            Fly(120);
+            Assert.That(swarm.CalculateEntityCount(), Is.EqualTo(2 * count));
+            var before = manager.GetComponentData<GameState>(game).BossRemaining;
+            OnBeat(first);
+            Shoot(first, HealthOf(first));
+            Assert.That(manager.Exists(first), Is.False);
+            Assert.That(manager.GetComponentData<GameState>(game).BossRemaining, Is.EqualTo(before - 1));
+            var second = pods.GetSingletonEntity();
+            Assert.That(ChildrenOf(swarm, first), Is.Zero);
+            Assert.That(ChildrenOf(swarm, second), Is.EqualTo(count));
+            Fly(250);
+            Assert.That(swarm.CalculateEntityCount(), Is.EqualTo(count), "the first jaw's beat stays silent");
+            Fly(40);
+            Assert.That(ChildrenOf(swarm, second), Is.EqualTo(2 * count));
+            Fly(90);
+            Shoot(second, HealthOf(second));
+            Assert.That(swarm.IsEmptyIgnoreFilter, Is.True);
+        }
+
+        [Test]
+        public void SimultaneousHatchesShareSlotsBeforePlaybackAndVictoryClearsBoth()
+        {
+            Hatch(BossGoal.Core, 19);
+            using var swarm = manager.CreateEntityQuery(typeof(Minion));
+            using var pods = manager.CreateEntityQuery(typeof(BossBrood));
+            using var pair = pods.ToEntityArray(Allocator.Temp);
+            Assert.That(pair.Length, Is.EqualTo(2));
+            OnBeat(pair[0]);
+            OnBeat(pair[1]);
+            Fly(1);
+            Assert.That(swarm.CalculateEntityCount(), Is.EqualTo(EnemySpawnerAuthoring.DefaultBoss.Swarm.Limit));
+            Assert.That(ChildrenOf(swarm, pair[0]), Is.Positive);
+            Assert.That(ChildrenOf(swarm, pair[1]), Is.Positive);
+            SetPhase(0.85f);
+            Shoot(Part(BossRole.Core), 1000);
+            Assert.That(swarm.IsEmptyIgnoreFilter && pods.IsEmptyIgnoreFilter, Is.True);
+        }
+
         [TestCase(BossGoal.Core)]
         [TestCase(BossGoal.Dismantle)]
         public void AFullFlockComesFromOnePodAndTracksTheShipWithoutFiring(BossGoal goal)
@@ -67,9 +139,7 @@ namespace BachAta.Tests.Bosses
             // Let the young clear the muzzle so none can intercept the test shot.
             Fly(120);
             Assert.That(swarm.CalculateEntityCount(), Is.Positive);
-            var brood = manager.GetComponentData<BossBrood>(pod);
-            brood.Timer = 0f;
-            manager.SetComponentData(pod, brood);
+            OnBeat(pod);
             Shoot(pod, HealthOf(pod));
             Assert.That(manager.Exists(pod), Is.False);
             Assert.That(swarm.IsEmptyIgnoreFilter, Is.True);
@@ -126,7 +196,9 @@ namespace BachAta.Tests.Bosses
             {
                 foreach (var child in children)
                 {
-                    manager.SetComponentData(child, new Minion { Remaining = 0f });
+                    var minion = manager.GetComponentData<Minion>(child);
+                    minion.Remaining = 0f;
+                    manager.SetComponentData(child, minion);
                 }
             }
 
@@ -149,10 +221,31 @@ namespace BachAta.Tests.Bosses
             Assert.That(swarm.IsEmptyIgnoreFilter, Is.True);
         }
 
-        private Entity Hatch(BossGoal goal)
+        private int ChildrenOf(EntityQuery swarm, Entity pod)
+        {
+            using var children = swarm.ToComponentDataArray<Minion>(Allocator.Temp);
+            var count = 0;
+            foreach (var child in children)
+            {
+                count += child.Pod == pod ? 1 : 0;
+            }
+
+            return count;
+        }
+
+        private void OnBeat(Entity pod)
+        {
+            var brood = manager.GetComponentData<BossBrood>(pod);
+            brood.Timer = 0f;
+            manager.SetComponentData(pod, brood);
+        }
+
+        private Entity Hatch(BossGoal goal, uint seed = 22)
         {
             using var query = manager.CreateEntityQuery(typeof(BossSettings));
             var settings = query.GetSingleton<BossSettings>();
+            settings.FirstSeed = seed;
+            settings.Swarm.PairChance = 1f;
             settings.Swarm.FirstBeat = 0f;
             settings.Arms.FirstMove = 20f;
             query.SetSingleton(settings);

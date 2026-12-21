@@ -155,20 +155,32 @@ namespace BachAta.Tests.PlayMode
                 Assert.That(manager.GetComponentData<BossPart>(core).Role, Is.EqualTo(BossRole.Core));
                 var centre = manager.GetComponentData<LocalTransform>(core).Position;
                 var deadline = Time.realtimeSinceStartup + GameScene.TimeoutSeconds;
-                while (bullets.IsEmptyIgnoreFilter && Time.realtimeSinceStartup < deadline)
+                var guns = 0;
+                var podCount = 0;
+                foreach (var joint in manager.GetBuffer<BossJoint>(root))
                 {
-                    yield return null;
+                    guns += joint.Role >= BossRole.Fan ? 1 : 0;
+                    podCount += joint.Role == BossRole.Brood ? 1 : 0;
                 }
 
-                Assert.That(bullets.IsEmptyIgnoreFilter, Is.False);
+                Assert.That(guns + podCount, Is.Positive);
+                Assert.That(pods.CalculateEntityCount(), Is.EqualTo(podCount));
                 Assert.That(manager.HasComponent<BossArm>(root), Is.True);
-                Assert.That(pods.CalculateEntityCount(), Is.EqualTo(1));
-                while (swarm.IsEmptyIgnoreFilter && Time.realtimeSinceStartup < deadline)
+                if (guns > 0)
                 {
-                    yield return null;
+                    while (bullets.IsEmptyIgnoreFilter && Time.realtimeSinceStartup < deadline)
+                    {
+                        yield return null;
+                    }
+
+                    Assert.That(bullets.IsEmptyIgnoreFilter, Is.False);
                 }
 
-                Assert.That(swarm.CalculateEntityCount(), Is.InRange(1, settings.GetSingleton<BossSettings>().Swarm.Limit));
+                if (podCount > 0)
+                {
+                    yield return ExpectSwarm(swarm, settings.GetSingleton<BossSettings>().Swarm.Limit);
+                }
+
                 Assert.That(enemies.CalculateEntityCount(), Is.EqualTo(parts.CalculateEntityCount() + swarm.CalculateEntityCount()));
                 Assert.That(manager.GetComponentData<LocalTransform>(core).Position, Is.Not.EqualTo(centre));
                 while (bodies.GetSingleton<BossBody>().Shielded && Time.realtimeSinceStartup < deadline)
@@ -188,11 +200,17 @@ namespace BachAta.Tests.PlayMode
                 }
 
                 Assert.That(bodies.GetSingleton<BossBody>().Seed, Is.EqualTo(firstSeed + 1u));
+                if (!pods.IsEmptyIgnoreFilter)
+                {
+                    yield return ExpectSwarm(swarm, settings.GetSingleton<BossSettings>().Swarm.Limit);
+                }
+
                 GameScene.HudButton("OptionsButton").onClick.Invoke();
                 yield return null;
                 GameScene.HudButton("QuitButton").onClick.Invoke();
                 yield return WaitForMenu();
                 Assert.That(parts.IsEmptyIgnoreFilter && bodies.IsEmptyIgnoreFilter, Is.True);
+                Assert.That(swarm.IsEmptyIgnoreFilter && pods.IsEmptyIgnoreFilter, Is.True);
                 yield return LaunchPractice(new KeyboardState(Key.LeftShift, Key.G), BossGoal.Dismantle);
                 Assert.That(bodies.GetSingleton<BossBody>().Seed, Is.EqualTo(firstSeed));
                 Assert.That(GameScene.TryGetState(out var next), Is.True);
@@ -267,6 +285,17 @@ namespace BachAta.Tests.PlayMode
             }
 
             Assert.Fail("The start menu was not ready for input.");
+        }
+
+        private static IEnumerator ExpectSwarm(EntityQuery swarm, int limit)
+        {
+            var deadline = Time.realtimeSinceStartup + GameScene.TimeoutSeconds;
+            while (swarm.IsEmptyIgnoreFilter && Time.realtimeSinceStartup < deadline)
+            {
+                yield return null;
+            }
+
+            Assert.That(swarm.CalculateEntityCount(), Is.InRange(1, limit));
         }
 
         private static IEnumerator LaunchPractice(KeyboardState keys, BossGoal expected)

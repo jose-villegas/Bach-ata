@@ -363,29 +363,25 @@ namespace BachAta.Tests.Bosses
             Assert.That(manager.GetComponentData<BossArm>(root).Intent, Is.EqualTo(ArmIntent.None));
         }
 
-        [Test]
-        public void LosingOneModuleReleasesOnlyItsOwnPatch()
+        [TestCase(BossRole.Projector)]
+        [TestCase(BossRole.Brood)]
+        public void LosingOneModuleReleasesOnlyItsOwnPatch(BossRole role)
         {
             using var config = manager.CreateEntityQuery(typeof(BossSettings));
             var settings = config.GetSingleton<BossSettings>();
             settings.Weight.Armor = 0f;
             settings.Weight.Pull = 0f;
             settings.Weight.SettleSeconds = 0f;
+            settings.Swarm.PairChance = 1f;
             config.SetSingleton(settings);
             Start(BossGoal.Core);
             var grid = AddGrid(0f);
-            var first = Part(BossRole.Projector);
+            var first = Part(role);
             var released = Nearest(grid, manager.GetComponentData<LocalTransform>(first).Position.xy);
             Settle(grid);
-            var combined = manager.GetBuffer<GridDisplacement>(grid)[released].Value.y;
-            Assert.That(combined, Is.LessThan(-0.1f));
+            Assert.That(manager.GetBuffer<GridDisplacement>(grid)[released].Value.y, Is.LessThan(-0.1f));
             Shoot(first, 1000);
             var other = Nearest(grid, manager.GetComponentData<LocalTransform>(Part(BossRole.Projector)).Position.xy);
-            Settle(grid);
-            // Halo's right projector shares springs with the brood pod on this seed.
-            var residual = manager.GetBuffer<GridDisplacement>(grid)[released].Value.y;
-            Assert.That(residual, Is.GreaterThan(combined + 0.06f).And.LessThan(-0.025f));
-            Shoot(Part(BossRole.Brood), 1000);
             Settle(grid);
             var offsets = manager.GetBuffer<GridDisplacement>(grid);
             Assert.That(math.abs(offsets[released].Value.y), Is.LessThan(0.025f));
@@ -471,6 +467,7 @@ namespace BachAta.Tests.Bosses
             using var config = manager.CreateEntityQuery(typeof(BossSettings));
             var settings = config.GetSingleton<BossSettings>();
             settings.Arms.FirstMove = 0;
+            settings.Swarm.Count = 0;
             settings.Arms.Guard.Weight = intent == ArmIntent.Guard ? 1 : 0;
             settings.Arms.Pin.Weight = intent == ArmIntent.Pin ? 1 : 0;
             settings.Arms.Strike.Weight = intent == ArmIntent.Strike ? 1 : 0;

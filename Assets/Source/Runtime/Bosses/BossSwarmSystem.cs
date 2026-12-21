@@ -39,6 +39,7 @@ namespace BachAta.Bosses
                 Settings = settings.Swarm,
                 Damage = settings.ContactDamage,
                 Flock = flock,
+                Broods = SystemAPI.GetComponentLookup<BossBrood>(),
                 Dead = SystemAPI.GetComponentLookup<Dead>(),
                 HasTarget = ship != Entity.Null,
                 DeltaTime = dt,
@@ -55,15 +56,14 @@ namespace BachAta.Bosses
 
         // All neighbours come from the same fixed step, independent of steering job order.
         [BurstCompile]
-        [WithAll(typeof(Minion))]
         [WithDisabled(typeof(Dead))]
         private partial struct GatherJob : IJobEntity
         {
             public NativeList<Boid> Flock;
 
-            private void Execute(Entity entity, in LocalTransform pose, in Velocity velocity)
+            private void Execute(Entity entity, in Minion minion, in LocalTransform pose, in Velocity velocity)
             {
-                Flock.Add(new Boid { Entity = entity, Position = pose.Position.xy, Velocity = velocity.Value });
+                Flock.Add(new Boid { Entity = entity, Pod = minion.Pod, Position = pose.Position.xy, Velocity = velocity.Value });
             }
         }
 
@@ -73,49 +73,68 @@ namespace BachAta.Bosses
             public EntityCommandBuffer Commands;
             public SwarmSettings Settings;
             public int Damage;
-            [ReadOnly] public NativeList<Boid> Flock;
+            public NativeList<Boid> Flock;
+            public ComponentLookup<BossBrood> Broods;
             public ComponentLookup<Dead> Dead;
             public bool HasTarget;
             public float DeltaTime;
 
-            private void Execute(Entity pod, ref BossBrood brood, in LocalTransform pose)
+            private void Execute(in DynamicBuffer<BossJoint> joints)
             {
-                // Destruction on a beat must win over the queued hatch.
-                if (Dead.IsComponentEnabled(pod))
-                {
-                    foreach (var minion in Flock)
-                    {
-                        Dead.SetComponentEnabled(minion.Entity, true);
-                    }
-
-                    return;
-                }
-
+                RemoveOrphans();
                 if (!HasTarget)
                 {
                     return;
                 }
 
-                var count = brood.Advance(Settings, DeltaTime, Flock.Length);
-                if (count == 0)
+                // Reserve slots before command playback, even when both timers fire together.
+                var alive = Flock.Length;
+                foreach (var joint in joints)
                 {
-                    return;
-                }
+                    if (joint.Role != BossRole.Brood || joint.Part == Entity.Null || Dead.IsComponentEnabled(joint.Part))
+                    {
+                        continue;
+                    }
 
+                    ref var brood = ref Broods.GetRefRW(joint.Part).ValueRW;
+                    var count = brood.Advance(Settings, DeltaTime, alive);
+                    if (count > 0)
+                    {
+                        Release(joint, brood, count);
+                        alive += count;
+                    }
+                }
+            }
+
+            private void RemoveOrphans()
+            {
+                for (var i = Flock.Length - 1; i >= 0; i--)
+                {
+                    var minion = Flock[i];
+                    if (!Dead.HasComponent(minion.Pod) || Dead.IsComponentEnabled(minion.Pod))
+                    {
+                        Dead.SetComponentEnabled(minion.Entity, true);
+                        Flock.RemoveAtSwapBack(i);
+                    }
+                }
+            }
+
+            private void Release(in BossJoint joint, in BossBrood brood, int count)
+            {
                 var random = new Unity.Mathematics.Random(math.hash(new uint2(brood.Seed, brood.Beat)) | 1u);
                 var angle = random.NextFloat(0f, 2f * math.PI);
                 for (var i = 0; i < count; i++)
                 {
                     math.sincos(angle + i * (2f * math.PI / count), out var s, out var c);
-                    Hatch(pose.Position.xy, new float2(c, s));
+                    Hatch(joint, new float2(c, s));
                 }
             }
 
-            private void Hatch(float2 centre, float2 direction)
+            private void Hatch(in BossJoint joint, float2 direction)
             {
                 var child = Commands.CreateEntity();
-                var start = centre + direction * Settings.Radius;
-                Commands.AddComponent(child, new Minion { Remaining = Settings.Lifespan });
+                var start = joint.Position + direction * Settings.Radius;
+                Commands.AddComponent(child, new Minion { Pod = joint.Part, Remaining = Settings.Lifespan });
                 Commands.AddComponent<EnemyTag>(child);
                 Commands.AddComponent(child, LocalTransform.FromPosition(new float3(start, 0f)));
                 Commands.AddComponent(child, new Velocity { Value = direction * Settings.Speed });

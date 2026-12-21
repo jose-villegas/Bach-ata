@@ -98,7 +98,7 @@ namespace BachAta.Enemies
             },
             Swarm = new SwarmSettings
             {
-                FirstBeat = 2.4f, Period = 6f, EchoDelay = 0.65f, Count = 5, Limit = 12,
+                PairChance = 0.5f, FirstBeat = 2.4f, Period = 6f, EchoDelay = 0.65f, Count = 5, Limit = 12,
                 Radius = 0.155f, Lifespan = 7.8f, Speed = 2.55f, Acceleration = 9f,
                 Sight = 1.85f, Spacing = 0.6f, Separation = 2.4f, Alignment = 0.45f, Cohesion = 0.65f,
             },

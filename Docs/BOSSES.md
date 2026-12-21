@@ -29,13 +29,21 @@ The arm coils as the grid tightens. **Dashed** marks show where it will land. A 
 
 One arm acts at a time. Each surviving mount contributes its **Boss → Arms** weight. Nearby lanes get more weight, an exposed core favors guarding, and repeats get 18% of their usual weight. Set a weight to zero to disable that move. **Pull Radius**, **Pull Strength** and **Impact** tune the grid independently of the hitbox.
 
-## Watch the brood pod
+## Watch the brood pods
 
-![Two groups peel away from Halo's green pod and follow the ship](BossSwarm.gif)
+![Halo's two green pods take turns releasing minions that follow the ship](BossSwarm.gif)
 
-The green pod swells before each release. Five minions emerge at **2.4 s**, then five more **0.65 s** later. The pair repeats every **6 s**, with at most **12** alive. A full swarm skips a release. The clip delays arms and gunfire to show the chase.
+[Compare guns and pods on the same six frames](BossMounts.png). Each template decides which mounts go together:
 
-The minions turn toward the ship, match nearby headings and spread apart when crowded. They only hurt on contact. One hit kills a minion. Destroy the pod to clear the flock and stop future releases. Only the pod counts toward dismantling.
+- **Halo, Spine, Pincer and Wing** take matching guns or pods on the lower rim, jaws, claws and wingtips respectively.
+- **Carrier** pairs its outer bays. When the inner guns are present, the outer bays always carry pods.
+- **Comet** carries a single pod at the end of its tail and keeps its nose gun.
+
+**Boss → Swarm → Pair Chance** is 0.5 for frames with one gun pair. The comparison and clip use 1 to show every pod placement. Set **Count** or **Limit** to zero to keep all guns. All variants use the original joints, spars, drives and projector mounts.
+
+One pod swells and releases five minions at **2.4 s**. Its partner answers **0.65 s** later. Comet's lone pod plays both beats. The rhythm repeats every **6 s**, with at most **12** minions alive across the boss. The clip delays arm attacks to show the chase.
+
+The young turn toward the ship, match nearby headings and spread apart when crowded. They hurt on contact and die in one hit. Destroying a pod clears its own minions and silences its beat. Its partner keeps going. Only the pods count toward dismantling.
 
 **Boss → Brood** sets the shared Gielis shape and color. The young inherit the pod's lobes, with a closed outline where the neck attaches. **Boss → Swarm** controls timing, numbers, size, lifespan and steering.
 
