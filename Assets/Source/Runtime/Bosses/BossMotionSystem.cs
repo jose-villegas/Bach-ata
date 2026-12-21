@@ -73,7 +73,13 @@ namespace BachAta.Bosses
                 }
 
                 body.Entrance = default;
+                var previous = body.Phase;
                 Move(ref body, ref arm, ref special, joints);
+                if (joints[0].Role == BossRole.Core)
+                {
+                    body.Heartbeat = new CoreBeat(previous, body.Phase, Settings.Heartbeat);
+                }
+
                 Place(body, joints);
             }
 

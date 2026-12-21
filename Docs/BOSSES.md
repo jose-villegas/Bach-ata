@@ -27,6 +27,17 @@ On `EnemySpawnerAuthoring` in the Gameplay subscene, **Stages** controls the int
 
 All entrance waves are safe. Shots pass through the boss until it settles. Contact, firing, hatching and attack timers start after the entrance. **Boss → Entrance** sets the timing, shake, rise, curl and spring impulse.
 
+## Find the target
+
+![Three rings turning inside the core, with a close-up of the shield window and the outline left on the grid](BossCore.webp)
+
+- **Rotating rings:** destroy the core. Wait for the outer violet shield to drop and the rings to turn warmer. Breaking the violet projectors keeps the core open longer.
+- **No rings at the centre:** destroy every coloured module.
+
+Each heartbeat pushes the springs outward and stamps the core’s outline on the grid. The ripple and scar are harmless. **Boss → Heartbeat** sets the pulses per orbit, expansion, ripple radius, kick and scar life.
+
+The round 5 clip delays attacks so you can see a full shield cycle. The lower view is a 2× close-up.
+
 ## Break a limb
 
 ![A detached module, falling armor and the major's chain of explosions](BossBreakup.webp)

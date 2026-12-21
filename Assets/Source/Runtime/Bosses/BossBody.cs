@@ -81,6 +81,9 @@ namespace BachAta.Bosses
         public BossRoute Route;
         public float RamStep;
         public BossEntrance Entrance;
+        public CoreBeat Heartbeat;
+
+        internal readonly float CoreAngle => Phase * math.PI * 2f;
 
         internal readonly void Pose(DynamicBuffer<BossJoint> joints)
         {

@@ -7,6 +7,13 @@ namespace BachAta.Bosses
 {
     internal static class BossScars
     {
+        internal static void Core(DynamicBuffer<ScarLoop> loops, in BossBody body, in BossJoint core, in BossSettings settings)
+        {
+            var loop = new ScarLoop { Tint = settings.Core.Tint, Life = settings.Heartbeat.ScarLife };
+            var radius = settings.Core.Radius * body.Scale * core.Size * body.Heartbeat.Scale;
+            Trace(loops, loop, core.Position, body.CoreAngle, radius, new BossOutline(body.Seed, settings.Core), default, false);
+        }
+
         internal static void Fragment(DynamicBuffer<ScarLoop> loops, in BossFragment piece, in BossDebris debris,
             in BossSettings settings, in BossPlating plating)
         {
