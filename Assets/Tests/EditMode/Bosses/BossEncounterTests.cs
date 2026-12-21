@@ -145,10 +145,10 @@ namespace BachAta.Tests.Bosses
         }
 
         [Test]
-        public void ContinuingAfterSpiderGrowsTheNextCreatureAndRetryReturnsToSpider()
+        public void ContinuingGrowsAnotherCreatureAndRetryRestoresTheStartingSkeleton()
         {
             Start(BossGoal.Core, 26);
-            Assert.That(bodies.GetSingleton<BossBody>().Family, Is.EqualTo(BossFamily.Spider));
+            var first = manager.GetBuffer<BossJoint>(root).AsNativeArray().ToArray();
             SetPhase(0.85f);
             Shoot(Part(BossRole.Core), 1000);
             manager.CreateEntity(typeof(ContinueRequest));
@@ -156,30 +156,36 @@ namespace BachAta.Tests.Bosses
             Tick<BossSpawnSystem>();
             var next = bodies.GetSingleton<BossBody>();
             Assert.That(next.Seed, Is.EqualTo(27));
-            Assert.That(next.Family, Is.EqualTo(BossFamily.Creature));
+            Assert.That(next.Fallback, Is.False);
 
             Start(BossGoal.Core);
-            Assert.That(bodies.GetSingleton<BossBody>().Family, Is.EqualTo(BossFamily.Spider));
+            Assert.That(bodies.GetSingleton<BossBody>().Seed, Is.EqualTo(26));
+            var replay = manager.GetBuffer<BossJoint>(root);
+            Assert.That(replay.Length, Is.EqualTo(first.Length));
+            for (var i = 0; i < replay.Length; i++)
+            {
+                Assert.That(replay[i].Trait, Is.EqualTo(first[i].Trait));
+                Assert.That(replay[i].Offset, Is.EqualTo(first[i].Offset));
+            }
         }
 
         [Test]
-        public void ConfiguredSeedSelectsTheFamilyAndRetryReturnsThereAfterContinuing()
+        public void LargeConfiguredSeedAdvancesAndRetryReturnsThereAfterContinuing()
         {
             using var config = manager.CreateEntityQuery(typeof(BossSettings));
             var settings = config.GetSingleton<BossSettings>();
             settings.FirstSeed = uint.MaxValue - 1;
-            settings.Sequence = BossSequence.Templates;
             settings.Core.Health = 0;
             config.SetSingleton(settings);
             Start(BossGoal.Core);
-            Assert.That(bodies.GetSingleton<BossBody>().Family, Is.EqualTo(BossFamily.Comet));
+            Assert.That(bodies.GetSingleton<BossBody>().Seed, Is.EqualTo(settings.FirstSeed));
             Assert.That(manager.GetComponentData<GameState>(game).BossRemaining, Is.EqualTo(1));
             SetPhase(0.85f);
             Shoot(Part(BossRole.Core), 1);
             manager.CreateEntity(typeof(ContinueRequest));
             Tick<ContinueSystem>();
             Tick<BossSpawnSystem>();
-            Assert.That(bodies.GetSingleton<BossBody>().Family, Is.EqualTo(BossFamily.Wing));
+            Assert.That(bodies.GetSingleton<BossBody>().Seed, Is.EqualTo(uint.MaxValue));
             Start(BossGoal.Core);
             Assert.That(bodies.GetSingleton<BossBody>().Seed, Is.EqualTo(settings.FirstSeed));
         }
@@ -406,6 +412,8 @@ namespace BachAta.Tests.Bosses
             settings.Swarm.PairChance = 1f;
             config.SetSingleton(settings);
             Start(BossGoal.Core);
+            // Both groups of feet are grounded at the handoff between strides.
+            SetPhase(0.0625f);
             var grid = AddGrid(0f);
             var first = Part(role);
             var released = Nearest(grid, manager.GetComponentData<LocalTransform>(first).Position.xy);
@@ -420,11 +428,11 @@ namespace BachAta.Tests.Bosses
         }
 
         [Test]
-        public void SpiderTransfersGridPressureBetweenItsFeet()
+        public void WingedCreatureTransfersGridPressureBetweenItsFeet()
         {
             using var config = manager.CreateEntityQuery(typeof(BossSettings));
             var settings = config.GetSingleton<BossSettings>();
-            settings.FirstSeed = 26;
+            settings.FirstSeed = 171;
             settings.Weight.Armor = 0f;
             settings.Weight.Pull = 0f;
             settings.Weight.SettleSeconds = 0f;

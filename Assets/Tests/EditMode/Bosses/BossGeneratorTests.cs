@@ -33,11 +33,9 @@ namespace BachAta.Tests.Bosses
         [Test]
         public void ChangingGoalKeepsTheSkeletonAndTradesDefenseForAimedFire()
         {
-            var families = 0;
             for (uint seed = 1; seed <= 120; seed++)
             {
-                var body = BossGenerator.Build(seed, BossGoal.Core, Field, Settings, joints);
-                families |= 1 << (int)body.Family;
+                BossGenerator.Build(seed, BossGoal.Core, Field, Settings, joints);
                 var core = joints.AsNativeArray().ToArray();
                 BossGenerator.Build(seed, BossGoal.Dismantle, Field, Settings, joints);
                 Assert.That(joints.Length, Is.EqualTo(core.Length));
@@ -73,22 +71,9 @@ namespace BachAta.Tests.Bosses
                 }
 
                 Assert.That(guards, Is.EqualTo(2));
-                if (body.Family == BossFamily.Creature)
-                {
-                    Assert.That(targets, Is.InRange(6, 8));
-                    Assert.That(pods, Is.EqualTo(targets - 6));
-                }
-                else if (body.Family is BossFamily.Comet or BossFamily.Spider)
-                {
-                    Assert.That(pods, Is.EqualTo(1));
-                }
-                else
-                {
-                    Assert.That(pods, Is.Zero.Or.EqualTo(2));
-                }
+                Assert.That(targets, Is.InRange(6, 8));
+                Assert.That(pods, Is.Zero.Or.EqualTo(targets - 6));
             }
-
-            Assert.That(families, Is.EqualTo(511));
         }
 
         [TestCase(BossGoal.Core)]
@@ -97,7 +82,6 @@ namespace BachAta.Tests.Bosses
         {
             var brood = Settings;
             brood.Swarm.PairChance = 1f;
-            brood.Sequence = BossSequence.Templates;
             var gunsOnly = brood;
             gunsOnly.Swarm.Count = 0;
             for (uint seed = 1; seed <= 120; seed++)
@@ -111,10 +95,12 @@ namespace BachAta.Tests.Bosses
                 body.Pose(joints);
                 Assert.That(joints.Length, Is.EqualTo(expected.Length), $"seed {seed}");
                 var pods = 0;
+                var targets = 0;
                 var replaced = BossRole.Frame;
                 for (var i = 0; i < joints.Length; i++)
                 {
                     var joint = joints[i];
+                    targets += i > 0 && joint.Role != BossRole.Frame ? 1 : 0;
                     if (joint.Role == BossRole.Brood)
                     {
                         Assert.That(expected[i].Role, Is.EqualTo(BossRole.Fan).Or.EqualTo(BossRole.Spiral));
@@ -132,171 +118,113 @@ namespace BachAta.Tests.Bosses
                     Assert.That(joint, Is.EqualTo(expected[i]), $"seed {seed}, joint {i}");
                 }
 
-                Assert.That(pods, Is.EqualTo(body.Family is BossFamily.Comet or BossFamily.Spider ? 1 : 2));
+                Assert.That(pods, Is.EqualTo(targets - 6));
             }
         }
 
         [Test]
-        public void PracticeKeepsTheOriginalTourThenAddsTwoFamiliesAndRepeats()
+        public void CollapseAlwaysLeavesCompatibleAnchorsAndEnoughSpaceForFeathersAndClaws()
         {
-            var tour = new[] { BossFamily.Halo, BossFamily.Spine, BossFamily.Pincer, BossFamily.Comet,
-                BossFamily.Wing, BossFamily.Carrier, BossFamily.Octopus, BossFamily.Spider };
-            var templates = Settings;
-            templates.Sequence = BossSequence.Templates;
-            for (uint seed = 1; seed <= 42; seed++)
+            var random = new Random(72);
+            for (var n = 0; n < 1024; n++)
             {
-                var index = seed < 19 ? (seed - 1) % 6 : (seed - 19) % 8;
-                var body = BossGenerator.Build(seed, BossGoal.Core, Field, templates, joints);
-                Assert.That(body.Family, Is.EqualTo(tour[index]), $"seed {seed}");
-            }
-        }
-
-        [Test]
-        public void OctopusHasEightMirroredChainsWithWavesThatReachTheirTipsLast()
-        {
-            var templates = Settings;
-            templates.Sequence = BossSequence.Templates;
-            for (uint seed = 25; seed < 200; seed += 8)
-            {
-                var body = BossGenerator.Build(seed, BossGoal.Core, Field, templates, joints);
-                var arms = 0;
-                var left = 0;
-                var pods = 0;
-                for (var i = 1; i < joints.Length; i++)
+                var bias = n % 2 == 0 ? Settings.Bias : new BossBias { Comet = 1, Carrier = 1, Halo = 1 };
+                var plan = BossPlan.Resolve(bias, BossPlan.Accent(bias, ref random), ref random);
+                Assert.That(math.countbits((uint)plan.Axis), Is.EqualTo(1));
+                Assert.That(plan.Pairs, Is.InRange(3, plan.Axis == BossTrait.Comet ? 3 : 4));
+                var seen = (BossTrait)0;
+                for (var i = 0; i < plan.Pairs; i++)
                 {
-                    var joint = joints[i];
-                    if (joint.Fin == 0)
+                    var trait = plan.Pair(i);
+                    Assert.That(math.countbits((uint)trait), Is.EqualTo(1));
+                    Assert.That(trait, Is.Not.EqualTo(i < 2 ? BossTrait.Wing : BossTrait.Pincer));
+                    Assert.That((int)(seen & trait & (BossTrait.Wing | BossTrait.Pincer)), Is.Zero);
+                    if (trait == BossTrait.Carrier)
                     {
-                        continue;
+                        Assert.That(plan.Axis, Is.EqualTo(BossTrait.Spine).Or.EqualTo(BossTrait.Halo).Or.EqualTo(BossTrait.Carrier));
                     }
 
-                    if (joint.Parent == 0)
-                    {
-                        arms++;
-                        left += joint.Offset.x < 0f ? 1 : 0;
-                    }
-                    else
-                    {
-                        var parent = joints[joint.Parent];
-                        Assert.That(joint.Lag, Is.GreaterThan(parent.Lag));
-                        Assert.That(math.abs(joint.Fin), Is.LessThan(math.abs(parent.Fin)));
-                    }
-
-                    pods += joint.Role == BossRole.Brood ? 1 : 0;
-                }
-
-                Assert.That(arms, Is.EqualTo(8));
-                Assert.That(left, Is.EqualTo(4));
-                Assert.That(pods, Is.EqualTo(2));
-                body.Phase = 0.31f;
-                body.Pose(joints);
-                var pairs = (joints.Length - 2) / 2;
-                for (var i = 2; i < 2 + pairs; i++)
-                {
-                    var a = joints[i].Position - joints[0].Position;
-                    var b = joints[i + pairs].Position - joints[0].Position;
-                    Assert.That(math.distance(a, new float2(-b.x, b.y)), Is.LessThan(1e-5f));
+                    seen |= trait;
                 }
             }
         }
 
-        [Test]
-        public void SpiderPlantsFourFeetWhileTheOtherFourLiftAndKeepsOneAbdominalSocket()
+        [TestCase(937, 8)]
+        [TestCase(171, 2)]
+        public void TentaclesCarryATaperingWaveAllTheWayToTheSocket(int seed, int expected)
         {
-            var templates = Settings;
-            templates.Sequence = BossSequence.Templates;
-            for (uint seed = 26; seed < 200; seed += 8)
+            BossGenerator.Build((uint)seed, BossGoal.Core, Field, Settings, joints);
+            var arms = 0;
+            foreach (var joint in joints)
             {
-                var body = BossGenerator.Build(seed, BossGoal.Core, Field, templates, joints);
-                var before = joints.AsNativeArray().ToArray();
-                body.Phase = 0.05f;
-                body.Pose(joints);
-                var feet = 0;
-                var lifted = 0;
-                foreach (var joint in joints)
+                if (joint.Trait != BossTrait.Octopus || joint.Role == BossRole.Frame)
                 {
-                    feet += joint.StepGroup == 0 ? 0 : 1;
-                    lifted += joint.Lift > 0f ? 1 : 0;
+                    continue;
                 }
 
-                Assert.That(feet, Is.EqualTo(8));
-                Assert.That(lifted, Is.EqualTo(4));
-                Assert.That(math.distance(joints[0].Position, before[0].Position), Is.GreaterThan(0.05f));
-                var podCount = 0;
-                for (var i = 1; i < joints.Length; i++)
+                arms++;
+                var tip = joint;
+                for (var i = 1; i < 5; i++)
                 {
-                    var joint = joints[i];
-                    if (joint.Role == BossRole.Brood)
-                    {
-                        podCount++;
-                        Assert.That(joint.Offset.x, Is.Zero);
-                        Assert.That(joint.Position.y, Is.GreaterThan(joints[0].Position.y));
-                    }
-
-                    if (joint.StepGroup != 0 && joint.Lift == 0f)
-                    {
-                        Assert.That(math.distance(joint.Position, before[i].Position), Is.LessThan(1e-5f));
-                    }
+                    var parent = joints[tip.Parent];
+                    Assert.That(parent.Trait, Is.EqualTo(BossTrait.Octopus));
+                    Assert.That(tip.Lag, Is.GreaterThan(parent.Lag));
+                    Assert.That(math.abs(tip.Fin), Is.LessThan(math.abs(parent.Fin)));
+                    tip = parent;
                 }
+            }
 
-                Assert.That(podCount, Is.EqualTo(1));
-                body.Phase = 0.125f;
-                body.Pose(joints);
-                for (var i = 1; i < joints.Length; i++)
+            Assert.That(arms, Is.EqualTo(expected));
+        }
+
+        [TestCase(12, 8)]
+        [TestCase(19, 6)]
+        [TestCase(171, 4)]
+        public void PlantedFeetHoldPositionWhileTheOtherHalfSteps(int seed, int expected)
+        {
+            var body = BossGenerator.Build((uint)seed, BossGoal.Core, Field, Settings, joints);
+            var before = joints.AsNativeArray().ToArray();
+            body.Phase = 0.05f;
+            body.Pose(joints);
+            var feet = 0;
+            var lifted = 0;
+            for (var i = 1; i < joints.Length; i++)
+            {
+                var joint = joints[i];
+                feet += joint.StepGroup == 0 ? 0 : 1;
+                lifted += joint.Lift > 0f ? 1 : 0;
+                if (joint.StepGroup != 0 && joint.Lift == 0f)
                 {
-                    if (joints[i].StepGroup != 0)
-                    {
-                        Assert.That(joints[i].Lift + before[i].Lift, Is.EqualTo(1f).Within(1e-5f));
-                    }
+                    Assert.That(math.distance(joint.Position, before[i].Position), Is.LessThan(1e-5f));
+                }
+            }
+
+            Assert.That(feet, Is.EqualTo(expected));
+            Assert.That(lifted, Is.EqualTo(expected / 2));
+            Assert.That(math.distance(joints[0].Position, before[0].Position), Is.GreaterThan(0.05f));
+            body.Phase = 0.125f;
+            body.Pose(joints);
+            for (var i = 1; i < joints.Length; i++)
+            {
+                if (joints[i].StepGroup != 0)
+                {
+                    Assert.That(joints[i].Lift + before[i].Lift, Is.EqualTo(1f).Within(1e-5f));
                 }
             }
         }
 
-        [Test]
-        public void SpiderSwingsTheBroodPodClearOfTheDefendedCoreAndFangs()
-        {
-            var templates = Settings;
-            templates.Sequence = BossSequence.Templates;
-            for (uint seed = 26; seed <= 2400; seed += 8)
-            {
-                var body = BossGenerator.Build(seed, BossGoal.Core, Field, templates, joints);
-                var socket = 0;
-                for (var i = 1; i < joints.Length; i++)
-                {
-                    if (joints[i].Role == BossRole.Brood)
-                    {
-                        socket = i;
-                    }
-                }
-
-                Assert.That(socket, Is.Positive);
-                var clear = 0;
-                for (var frame = 0; frame < 60; frame++)
-                {
-                    body.Phase = frame / 60f;
-                    body.Pose(joints);
-                    clear += HasFiringLane(socket, body.Scale) ? 1 : 0;
-                }
-
-                Assert.That(clear, Is.GreaterThanOrEqualTo(6), $"seed {seed}");
-            }
-        }
-
-        [TestCase(BossGoal.Core, BossSequence.Templates)]
-        [TestCase(BossGoal.Dismantle, BossSequence.Templates)]
-        [TestCase(BossGoal.Core, BossSequence.Creatures)]
-        [TestCase(BossGoal.Dismantle, BossSequence.Creatures)]
-        public void MovingFramesKeepTheirLinkLengthsAndLeaveSpaceForEveryTarget(BossGoal goal, BossSequence sequence)
+        [TestCase(BossGoal.Core)]
+        [TestCase(BossGoal.Dismantle)]
+        public void MovingFramesKeepTheirLinkLengthsAndLeaveSpaceForEveryTarget(BossGoal goal)
         {
             var brood = Settings;
             brood.Swarm.PairChance = 1f;
-            brood.Sequence = sequence;
             var closest = float.MaxValue;
             var worst = "";
             for (uint seed = 1; seed <= 2400; seed++)
             {
                 var body = BossGenerator.Build(seed, goal, Field, brood, joints);
-                var ceiling = body.Family is BossFamily.Octopus or BossFamily.Spider or BossFamily.Creature ? Field.y * 0.76f : Field.y;
+                var ceiling = Field.y * 0.76f;
                 for (var frame = 0; frame < 60; frame++)
                 {
                     body.Phase = frame / 60f;
@@ -327,7 +255,7 @@ namespace BachAta.Tests.Bosses
                             if (other.Role != BossRole.Frame && gap < closest)
                             {
                                 closest = gap;
-                                worst = $"{body.Family} seed {seed} frame {frame}: {i} {joint.Role} and {j} {other.Role}";
+                                worst = $"seed {seed} frame {frame}: {i} {joint.Role} and {j} {other.Role}";
                             }
                         }
                     }
@@ -337,13 +265,11 @@ namespace BachAta.Tests.Bosses
             Assert.That(closest, Is.Positive, worst);
         }
 
-        [TestCase(BossSequence.Templates)]
-        [TestCase(BossSequence.Creatures)]
-        public void OpenCoreHasAnUnscreenedFiringLaneEvenBeforeAnyGunDies(BossSequence sequence)
+        [Test]
+        public void OpenCoreHasAnUnscreenedFiringLaneEvenBeforeAnyGunDies()
         {
             var brood = Settings;
             brood.Swarm.PairChance = 1f;
-            brood.Sequence = sequence;
             const int frames = 120;
             var firstOpen = (int)math.ceil(frames * (1f - Settings.OpenFraction.x));
             for (uint seed = 1; seed <= 2400; seed++)
@@ -357,7 +283,38 @@ namespace BachAta.Tests.Bosses
                     openFrames += HasFiringLane(0, body.Scale) ? 1 : 0;
                 }
 
-                Assert.That(openFrames, Is.Positive, $"{body.Family} seed {seed}");
+                Assert.That(openFrames, Is.Positive, $"seed {seed}");
+            }
+        }
+
+        [Test]
+        public void SweepingFeathersAndClawsStayBelowTheHud()
+        {
+            foreach (var seed in new uint[] { 18, 41, 156, 171, 1662, 5066 })
+            {
+                var body = BossGenerator.Build(seed, BossGoal.Core, Field, Settings, joints);
+                BossPlateLayout.Build(body, joints, Settings, BossPlating.Default, plates);
+                var seen = false;
+                for (var frame = 0; frame < 60; frame++)
+                {
+                    body.Phase = frame / 60f;
+                    body.Pose(joints);
+                    foreach (var plate in plates)
+                    {
+                        if (plate.Kind != PlateKind.Blade)
+                        {
+                            continue;
+                        }
+
+                        seen |= joints[plate.To].Trait == BossTrait.Wing;
+                        var span = plate.Pose(joints, body.Scale);
+                        var tip = span.Centre + math.normalizesafe(span.Axis) * (span.Size.x * 0.5f);
+                        Assert.That(tip.y, Is.InRange(0f, Field.y * 0.76f));
+                        Assert.That(math.abs(tip.x), Is.LessThan(Field.x));
+                    }
+                }
+
+                Assert.That(seen, Is.True, $"seed {seed}");
             }
         }
 
