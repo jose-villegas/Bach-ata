@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using BachAta.Bosses;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Entities;
@@ -70,10 +71,23 @@ namespace BachAta.Effects
                 Build(grid);
             }
 
+            var displacement = SystemAPI.GetBuffer<GridDisplacement>(gridEntity).Reinterpret<float2>().AsNativeArray();
+            var web = default(WebTint);
+            if (SystemAPI.TryGetSingleton<BossSpecial>(out var special) && special.WebBound)
+            {
+                var settings = SystemAPI.GetSingleton<BossSettings>();
+                var cell = special.Web.Centre(grid);
+                var centre = BossWeb.Point(grid, displacement, cell);
+                // Continue scrolling the tint after the central knot has left the bottom row.
+                centre.y += math.min(0, cell.y) * grid.Spacing;
+                web = new WebTint(special, settings, centre, grid.Spacing);
+            }
+
             new FillJob
             {
                 Grid = grid,
-                Displacement = SystemAPI.GetBuffer<GridDisplacement>(gridEntity).Reinterpret<float2>().AsNativeArray(),
+                Web = web,
+                Displacement = displacement,
                 Vertices = vertices,
                 Warp = warpPixels,
             }.Schedule(grid.Count, 64).Complete();
@@ -183,6 +197,32 @@ namespace BachAta.Effects
             return indices.ToArray();
         }
 
+        internal readonly struct WebTint
+        {
+            private readonly float2 centre;
+            private readonly float3 tint;
+            private readonly float start;
+            private readonly float end;
+            private readonly float charge;
+
+            internal WebTint(in BossSpecial special, in BossSettings settings, float2 centre, float spacing)
+            {
+                this.centre = centre;
+                tint = special.Active ? special.Tuning.WebTint : settings.Drive.Tint;
+                var radius = special.Web.Radius(spacing, special.Tuning.WebRadius);
+                start = radius - spacing;
+                end = radius + spacing * math.max(0f, special.Tuning.WebFadeCells);
+                charge = special.Charge;
+            }
+
+            internal float4 Color(float2 point, float brightness)
+            {
+                // Interpolation along each real spring carries the web colour beyond the last diagonal.
+                var strength = charge > 0f ? charge * (1f - math.smoothstep(start, end, math.distance(point, centre))) : 0f;
+                return new float4(tint * strength, brightness * (1f - strength));
+            }
+        }
+
         [StructLayout(LayoutKind.Sequential)]
         private struct Vertex
         {
@@ -197,6 +237,7 @@ namespace BachAta.Effects
         private struct FillJob : IJobParallelFor
         {
             public Grid Grid;
+            public WebTint Web;
             [ReadOnly] public NativeArray<float2> Displacement;
             [WriteOnly] public NativeArray<Vertex> Vertices;
             [WriteOnly] public NativeArray<half2> Warp;
@@ -209,7 +250,7 @@ namespace BachAta.Effects
                 Vertices[index] = new Vertex
                 {
                     Position = new float3(position, Depth),
-                    Color = new float4(brightness, brightness, brightness, 1f),
+                    Color = Web.Color(position, brightness),
                     Uv = new float2((float)(index % Grid.Columns) / Grid.Columns, (float)(index / Grid.Columns + Grid.Wraps) / Grid.Rows),
                 };
                 Warp[index] = new half2(offset);

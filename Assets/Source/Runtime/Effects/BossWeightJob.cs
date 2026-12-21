@@ -140,8 +140,8 @@ namespace BachAta.Effects
             {
                 for (var x = min.x; x <= max.x; x++)
                 {
-                    var pull = web.Pull(new int2(x, y) - centre, Grid.Spacing, special.Tuning.WebRadius);
-                    Loads[y * Grid.Columns + x] += new float3(pull * tension, 0f);
+                    var pull = web.Pull(new int2(x, y) - centre, Grid.Spacing, tension, special.Tuning);
+                    Loads[y * Grid.Columns + x] += new float3(pull, 0f);
                 }
             }
         }

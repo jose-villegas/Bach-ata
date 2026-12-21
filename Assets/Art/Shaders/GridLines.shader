@@ -1,4 +1,4 @@
-// Background grid lines: vertex colour (brightness from displacement) times an HDR tint, plus
+// Background grid lines: web colour in RGB, remaining grid brightness in alpha, plus
 // the colour of whatever is drawn near each point (GlowCapture's texture; a blurrier mip is a
 // wider glow). Added on top of what's behind, so it all glows through Bloom. WebGL 2 safe.
 Shader "BachAta/GridLines"
@@ -55,7 +55,8 @@ Shader "BachAta/GridLines"
 
                 float2 uv = (positionWS.xy - _GlowCaptureRect.xy) / max(_GlowCaptureRect.zw, 1e-4);
                 half3 glow = SAMPLE_TEXTURE2D_LOD(_GlowCaptureTex, sampler_GlowCaptureTex, uv, _GlowMip).rgb;
-                output.color = input.color * _Tint + half4(glow * _GlowStrength, 0);
+                half3 gridColor = input.color.rgb + input.color.a * _Tint.rgb;
+                output.color = half4(gridColor + glow * _GlowStrength, _Tint.a);
                 return output;
             }
 

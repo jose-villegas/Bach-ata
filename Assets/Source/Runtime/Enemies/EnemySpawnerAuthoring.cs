@@ -89,7 +89,8 @@ namespace BachAta.Enemies
             {
                 FirstMove = 1f, Recovery = 2.6f, Warning = 1.15f, SweepTime = 2.7f,
                 BeamRadius = 0.15f, TentacleRadius = 0.19f, GateWidth = 1.95f, WaveDelay = 0.94f,
-                WebRadius = 2.15f, WebSpeed = 0.42f, WebSeconds = 3.6f,
+                WebRadius = 2.15f, WebDepth = -0.78f, WebTwistDegrees = 90f, WebFadeCells = 3f,
+                WebTint = new float3(0.56f, 0.49f, 1.65f), WebSpeed = 0.42f, WebSeconds = 3.6f,
                 BurstInterval = 0.21f, BurstCount = 9, Shots = 16, SpinDegrees = 9f,
                 ShotWarning = 0.48f, Release = 0.32f,
             },

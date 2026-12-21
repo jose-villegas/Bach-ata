@@ -37,13 +37,15 @@ Before the fight, 32 poses test joint bounds, target spacing and clear shots fro
 The clip uses normal attack timers and a protected ship following a scripted path. **Amber rings contract** as a module pulls the grid inward. **Cyan rings expand** as the springs kick back on release. Watch for that rhythm on ordinary shots, hatches, dives and special attacks. **Pink lines** hurt. Blue tentacle links carry the load on the grid and are safe to cross.
 
 - **937 · Tentacles.** Up to three pairs reach across the field, 0.94 s apart. Follow the shifting opening as the rows descend. Destroy a tip module to release its half of a row.
-- **[26 · Web](BossWeb.webp).** A leg draws the corners of a 9×9 patch of grid points inward. Diagonal strands join the rings as they form. When the rim turns violet, movement inside drops to 42% speed. The rim follows the ripples and scrolls with the grid. Leave it, break the casting module or wait 3.6 s for the springs to release.
+- **[26 · Web](BossWeb.webp).** A leg winds a 9×9 patch of springs into a spiral. Watch the amber strands turn violet. Inside the last diagonal strands, speed drops to 42%. The colour fades along the grid beyond them, where you can move at full speed. Leave the web, break the casting module or wait 3.6 s for the springs to release.
 - **41 · Laser.** A wing, claw, hull or ring mount sweeps a beam across the arena. The dashed line along the bottom shows the extent of the sweep. Move past the far end of that line or destroy the emitter.
 - **102 · Barrage.** Two guns fire alternating rings in opposite rotation, up to nine volleys of 16 shots each. Break a gun to silence its remaining volleys. The volley guard can skip a ring to preserve a dodge.
 
 The boss cycles through attacks supported by surviving modules. Guard, pin and strike take turns with the specials. Ordinary shots, brood and body movement continue. A beam or a set of tentacles can cost one life point or shield point per attack.
 
 Under **Boss → Specials**, tune **Warning** for the special attack, **Shot Warning** for each gun and **Release** for the recoil. **Boss → Weight → Pulse** controls how hard the firing module pulls and releases the springs. A skipped shot or a pod at the swarm limit gives no kick.
+
+**Web Depth** pulls the centre inward like a wormhole (0 is flat, −0.99 is deepest). **Web Twist Degrees** sets the clockwise turn, up to 90°. **Web Tint** sets the active colour and **Web Fade Cells** controls how far it spreads past the slowed area. The web follows the grid through ripples and scrolling.
 
 ## Follow the movement
 

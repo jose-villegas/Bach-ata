@@ -19,7 +19,8 @@ namespace BachAta.Rendering
         private const int Warning = Guard + 1;
         private const int Danger = Warning + 1;
         private const int Flash = Danger + 1;
-        private const int Plates = Flash + 1;
+        private const int Strands = Flash + 1;
+        private const int Plates = Strands + 1;
         private readonly Batch[] batches = new Batch[Plates + (int)PlateKind.Arm + 1];
         private Mesh quad;
         private Entity prepared;
@@ -83,7 +84,8 @@ namespace BachAta.Rendering
             batches[Plates + (int)PlateKind.Arm] = new Batch(template, plating.Tint,
                 BossArm.MaxPlates + BossSpecial.MaxMounts * BossSpecial.Links, links.Texture());
             batches[Ring] = new Batch(template, settings.Projector.Tint, 40);
-            batches[Guard] = new Batch(template, settings.Projector.Tint * new float3(0.35f, 0.8f, 1f), 384);
+            batches[Guard] = new Batch(template, settings.Projector.Tint * new float3(0.35f, 0.8f, 1f), 96);
+            batches[Strands] = new Batch(template, settings.Specials.WebTint, 96);
             batches[Warning] = new Batch(template, settings.Drive.Tint, 512);
             batches[Danger] = new Batch(template, settings.Core.Tint, 160);
             batches[Flash] = new Batch(template, settings.Fan.Tint, 256);

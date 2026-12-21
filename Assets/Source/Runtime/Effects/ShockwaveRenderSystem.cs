@@ -77,7 +77,8 @@ namespace BachAta.Effects
         private void Fill(in Shockwave wave, float thickness, float fade)
         {
             var inner = math.max(0f, wave.Radius - thickness);
-            var color = new float4(fade, fade, fade, 1f);
+            // GridLines uses alpha for the material tint and RGB for the web's extra colour.
+            var color = new float4(0f, 0f, 0f, fade);
             for (var i = 0; i <= Segments; i++)
             {
                 math.sincos(2f * math.PI * i / Segments, out var sin, out var cos);
