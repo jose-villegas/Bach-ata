@@ -366,14 +366,18 @@ namespace BachAta.Tests.Bosses
                 Assert.That(mix.Tick(default, false, 0f, tuning), Is.Null);
                 Assert.That(mix.Tick(default, false, .5f, tuning), Is.Null);
                 Assert.That(mix.Normal, Is.InRange(.01f, .05f));
-                Assert.That(mix.Boss, Is.InRange(.97f, .99f));
+                Assert.That(mix.Boss, Is.InRange(.99f, 1f));
                 Assert.That(mix.Tick(default, false, 1.5f, tuning), Is.Null);
                 Assert.That(mix.Normal, Is.EqualTo(.5f).Within(.0001f));
-                Assert.That(mix.Boss, Is.InRange(.73f, .75f));
+                Assert.That(mix.Boss, Is.InRange(.95f, .96f));
                 Assert.That(mix.Tick(default, false, 2f, tuning), Is.Null);
                 Assert.That(mix.Normal, Is.EqualTo(1f));
-                Assert.That(mix.Boss, Is.InRange(.25f, .27f));
-                Assert.That(mix.Tick(default, false, 2f, tuning), Is.Null);
+                Assert.That(mix.Boss, Is.InRange(.82f, .83f));
+                Assert.That(mix.Tick(default, false, 3.5f, tuning), Is.Null);
+                Assert.That(mix.Boss, Is.EqualTo(.5f).Within(.0001f));
+                Assert.That(mix.Tick(default, false, 4.5f, tuning), Is.Null);
+                Assert.That(mix.Boss, Is.EqualTo(.104f).Within(.0001f));
+                Assert.That(mix.Tick(default, false, 3f, tuning), Is.Null);
                 Assert.That(mix.Normal, Is.EqualTo(1f));
                 Assert.That(mix.Boss, Is.Zero);
             }
@@ -422,9 +426,9 @@ namespace BachAta.Tests.Bosses
             var tuning = MusicFlow.Tuning.Default;
             mix.Tick(new GameState { Practice = BossGoal.Core }, true, .01f, tuning);
             mix.Tick(new GameState { Phase = GamePhase.Victory }, false, .01f, tuning);
-            mix.Tick(default, false, 4.5f, tuning);
+            mix.Tick(default, false, 12f, tuning);
             var remaining = mix.Boss;
-            Assert.That(remaining, Is.InRange(.15f, .16f));
+            Assert.That(remaining, Is.EqualTo(.104f).Within(.0001f));
             Assert.That(mix.Tick(new GameState { Phase = GamePhase.GameOver }, false, 2f, tuning), Is.Null);
             Assert.That(mix.Boss, Is.EqualTo(remaining));
             Assert.That(mix.Normal, Is.EqualTo(1f));

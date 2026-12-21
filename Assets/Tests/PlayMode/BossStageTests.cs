@@ -107,12 +107,6 @@ namespace BachAta.Tests.PlayMode
                 yield return Fight(manager, 5, "Undertow");
                 yield return Fight(manager, 15, "IronChoir");
                 using var waves = manager.CreateEntityQuery(typeof(EnemySpawner));
-                var deadline = Time.realtimeSinceStartup + GameScene.TimeoutSeconds;
-                while (waves.GetSingleton<EnemySpawner>().Phase == SpawnerPhase.Break && Time.realtimeSinceStartup < deadline)
-                {
-                    yield return null;
-                }
-
                 Assert.That(waves.GetSingleton<EnemySpawner>().Phase, Is.EqualTo(SpawnerPhase.Spawning));
             }
             finally
@@ -235,7 +229,9 @@ namespace BachAta.Tests.PlayMode
             var sawFragments = false;
             var sawBlast = false;
             var sawTail = false;
+            var paused = false;
             var defeatedAt = Time.time;
+            deadline = Time.realtimeSinceStartup + GameScene.TimeoutSeconds;
             float? firstAudibleTime = null;
             while (battle.clip != null && Time.realtimeSinceStartup < deadline)
             {
@@ -243,18 +239,20 @@ namespace BachAta.Tests.PlayMode
                 if (!firstAudibleTime.HasValue && main.volume > 0f)
                 {
                     firstAudibleTime = main.time;
-                    // The bridge outlasts the round break. Keep round 6 off the board
-                    // before jumping to 15, and let the second bridge run over live waves.
-                    if (round == 5)
-                    {
-                        GameScene.HudButton("OptionsButton").onClick.Invoke();
-                    }
+                }
+
+                // Keep round 6 off the board. Let round 16 start, then pause before the
+                // unattended ship can take damage during the rest of the fade.
+                if (!paused && firstAudibleTime.HasValue && (round == 5 || waves.GetSingleton<EnemySpawner>().Phase == SpawnerPhase.Spawning))
+                {
+                    GameScene.HudButton("OptionsButton").onClick.Invoke();
+                    paused = true;
                 }
 
                 var elapsed = Time.time - defeatedAt;
-                if (elapsed > 4.1f && elapsed < 4.8f && main.volume > 0f)
+                if (elapsed > 12f && elapsed < 13f && main.volume > 0f)
                 {
-                    sawTail |= battle.isPlaying && battle.volume / main.volume is > .06f and < .4f;
+                    sawTail |= battle.isPlaying && battle.volume / main.volume is > .04f and < .13f;
                 }
 
                 rewardCount = math.max(rewardCount, rewards.CalculateEntityCount());
@@ -266,12 +264,10 @@ namespace BachAta.Tests.PlayMode
                 }
             }
 
-            if (round == 5)
-            {
-                Assert.That(GameScene.Paused(), Is.True);
-                GameScene.HudButton("DoneButton").onClick.Invoke();
-                yield return null;
-            }
+            Assert.That(Time.time - defeatedAt, Is.EqualTo(15f).Within(.5f));
+            Assert.That(GameScene.Paused(), Is.True);
+            GameScene.HudButton("DoneButton").onClick.Invoke();
+            yield return null;
 
             Assert.That(sawFragments, Is.True);
             Assert.That(rewardCount, Is.InRange(round == 15 ? 3 : 1, 3));

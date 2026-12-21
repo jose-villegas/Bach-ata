@@ -76,7 +76,7 @@ namespace BachAta.Presentation.Audio
                 FadeInSeconds = 2f,
                 BossPitchDrop = 0.32f,
                 BossReturnSeconds = 4f,
-                BossFadeOutSeconds = 6f,
+                BossFadeOutSeconds = 15f,
                 BossReturnCues = new[]
                 {
                     new ReturnCue { Start = 49.88f },
