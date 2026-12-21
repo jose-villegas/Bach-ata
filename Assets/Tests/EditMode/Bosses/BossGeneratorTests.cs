@@ -283,15 +283,28 @@ namespace BachAta.Tests.Bosses
                         continue;
                     }
 
-                    // Across the neck the line has two sides, and no seam through its middle.
-                    var neck = new float2(-1.25f, module.Neck * 0.8f);
-                    Assert.That(outline.Paint(neck).a, Is.GreaterThan(100));
-                    Assert.That(outline.Paint(new float2(neck.x, -neck.y)).a, Is.GreaterThan(100));
-                    Assert.That(outline.Paint(new float2(neck.x, 0f)).a, Is.LessThan(32));
-                    Assert.That(outline.Paint(new float2(-BossOutline.Padding, neck.y)).a, Is.Zero);
+                    // The blend with the lobe widens the stem by a different amount for each role.
+                    const float stemX = -1.25f;
+                    var label = $"{role} seed {seed}";
+                    Assert.That(outline.Paint(new float2(stemX, 0f)).a, Is.LessThan(32), label);
+                    for (var side = -1; side <= 1; side += 2)
+                    {
+                        var edge = new float2(stemX, 0f);
+                        var step = side * module.Neck / 32f;
+                        for (var i = 1; i <= 64 && outline.Distance(edge) < 0f; i++)
+                        {
+                            edge.y = i * step;
+                        }
+
+                        Assert.That(outline.Distance(edge), Is.GreaterThanOrEqualTo(0f), label);
+                        Assert.That(math.abs(edge.y), Is.InRange(0.5f * module.Neck, 1.6f * module.Neck), label);
+                        Assert.That(outline.Paint(edge).a, Is.GreaterThan(150), label);
+                        Assert.That(outline.Paint(new float2(-BossOutline.Padding, edge.y)).a, Is.Zero, label);
+                    }
+
                     for (var i = 0; i <= 16; i++)
                     {
-                        Assert.That(outline.Distance(new float2(i * neck.x / 16f, 0)), Is.Negative);
+                        Assert.That(outline.Distance(new float2(i * stemX / 16f, 0)), Is.Negative, label);
                     }
                 }
             }
