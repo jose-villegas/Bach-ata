@@ -154,8 +154,11 @@ namespace BachAta.Effects
                 var weighed = state.Dependency;
                 if (hasArm && tuned)
                 {
-                    // Rams and mines add momentum to the same springs as the bullets and the ship.
-                    weighed = new BossWeightJob { Grid = settings, Settings = bossSettings, Loads = loads, Velocity = velocity }.Schedule(shot);
+                    weighed = new BossWeightJob
+                    {
+                        Grid = settings, Settings = bossSettings, Loads = loads, Velocity = velocity,
+                        Effects = effects, Loops = SystemAPI.GetBufferLookup<ScarLoop>(),
+                    }.Schedule(shot);
                 }
 
                 var holes = holeQuery.ToComponentDataListAsync<GridHole>(state.WorldUpdateAllocator, shot, out var gathered);

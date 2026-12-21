@@ -218,9 +218,14 @@ namespace BachAta.Bosses
                     var piece = new BossFragment
                     {
                         Role = joint.Role, Plate = -1, Position = joint.Position,
-                        Angle = i == 0 ? Body.Phase * math.PI * 2f : joint.Turn + math.atan2(joint.Offset.y, joint.Offset.x),
+                        Angle = i == 0 ? Body.CoreAngle : joint.Turn + math.atan2(joint.Offset.y, joint.Offset.x),
                         Size = new float2(1f, mirror) * (Settings.Module(joint.Role).Radius * Body.Scale * 2f),
                     };
+                    if (joint.Role == BossRole.Core)
+                    {
+                        piece.Size *= Body.Heartbeat.Scale;
+                    }
+
                     Launch(piece, i == 0 ? finale : 0f, (uint)(i + Plates.Length));
                 }
             }

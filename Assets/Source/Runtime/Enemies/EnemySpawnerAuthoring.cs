@@ -87,6 +87,10 @@ namespace BachAta.Enemies
                 MinorShake = 0.19f, PairShake = 0.43f, SlamShake = 0.72f,
                 Rise = 0.85f, CurlDegrees = 72f, RippleRadius = 2.2f, RippleKick = 14f,
             },
+            Heartbeat = new CoreBeatSettings
+            {
+                BeatsPerOrbit = 5, Expansion = 0.18f, RippleRadius = 2.2f, RippleKick = 8f, ScarLife = 1.15f,
+            },
             Breakup = new BreakupSettings
             {
                 LinkDelay = .065f, FallSeconds = 1.24f, Gravity = 9.5f, Spread = 2.4f, Spin = 5.4f,
