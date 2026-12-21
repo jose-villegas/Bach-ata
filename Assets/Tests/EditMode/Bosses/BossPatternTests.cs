@@ -463,6 +463,84 @@ namespace BachAta.Tests.Bosses
             Assert.That(math.length(manager.GetBuffer<GridDisplacement>(grid)[cell].Value), Is.LessThan(0.01f));
         }
 
+        [TestCase(171, -3f)]
+        [TestCase(21, 3f)]
+        public void RamDrivesTheSpringsPastTheTurnAndLeavesTheWakeMovingForward(int seed, float target)
+        {
+            var field = PrepareRam(seed, target);
+            var direction = math.normalize(bodies.GetSingleton<BossBody>().Route.Destination);
+            var peak = 0f;
+            for (var frame = 0; frame < 135; frame++)
+            {
+                Tick<BossMotionSystem>();
+                Tick<GridSystem>();
+                var body = bodies.GetSingleton<BossBody>();
+                if (!body.Route.Diving)
+                {
+                    break;
+                }
+
+                var displacements = manager.GetBuffer<GridDisplacement>(field);
+                foreach (var displacement in displacements)
+                {
+                    peak = math.max(peak, math.dot(direction, displacement.Value));
+                }
+
+                if (body.Route.Warning)
+                {
+                    Assert.That(peak, Is.Zero);
+                }
+            }
+
+            Assert.That(peak, Is.GreaterThan(1f), "the bow should move at least two cells");
+            var stop = manager.GetBuffer<BossJoint>(root)[0].Position;
+            var ahead = Nearest(field, stop + direction * 3.5f);
+            var before = manager.GetBuffer<GridDisplacement>(field)[ahead].Value;
+            for (var i = 0; i < 42; i++)
+            {
+                Tick<BossMotionSystem>();
+                Assert.That(bodies.GetSingleton<BossBody>().RamStep, Is.Zero);
+                Tick<GridSystem>();
+            }
+
+            var after = manager.GetBuffer<GridDisplacement>(field)[ahead].Value;
+            Assert.That(math.dot(direction, after - before), Is.GreaterThan(0.15f));
+            Settle(field);
+            Assert.That(math.length(manager.GetBuffer<GridDisplacement>(field)[ahead].Value), Is.LessThan(0.02f));
+        }
+
+        [TestCase(26)]
+        [TestCase(937)]
+        [TestCase(23)]
+        public void NonRammingRoutesDoNotShoveTheGrid(int seed)
+        {
+            PreparePattern(seed);
+            for (var i = 0; i < 230; i++)
+            {
+                Tick<BossMotionSystem>();
+                Assert.That(bodies.GetSingleton<BossBody>().RamStep, Is.Zero);
+            }
+        }
+
+        [Test]
+        public void BreakingTheLeadModuleStopsTheShoveOnTheSameTick()
+        {
+            var field = PrepareRam(21, 3f);
+            for (var i = 0; i < 75; i++)
+            {
+                Tick<BossMotionSystem>();
+            }
+
+            var body = bodies.GetSingleton<BossBody>();
+            Assert.That(body.RamStep, Is.Positive);
+            Shoot(manager.GetBuffer<BossJoint>(root)[body.Route.Source].Part, 1000);
+            Tick<GridSystem>();
+            foreach (var velocity in manager.GetBuffer<GridVelocity>(field))
+            {
+                Assert.That(velocity.Value, Is.EqualTo(float2.zero));
+            }
+        }
+
         [Test]
         public void ConvergingImpulsesCannotFoldTheGridUnderADivingBoss()
         {
@@ -610,6 +688,24 @@ namespace BachAta.Tests.Bosses
             Tick<BossPulseSystem>();
             Settle(grid);
             Assert.That(math.abs(manager.GetBuffer<GridDisplacement>(grid)[cell].Value.y), Is.LessThan(0.02f));
+        }
+
+        private Entity PrepareRam(int seed, float target)
+        {
+            var field = AddGrid(0f);
+            using var config = manager.CreateEntityQuery(typeof(BossSettings));
+            var settings = config.GetSingleton<BossSettings>();
+            settings.Routes.FirstMove = 0f;
+            settings.Specials.FirstMove = 30f;
+            settings.Arms.FirstMove = 30f;
+            settings.Weight.Armor = 0f;
+            settings.Weight.Modules = 0f;
+            config.SetSingleton(settings);
+            Start(BossGoal.Core, (uint)seed);
+            var ship = manager.CreateEntity(typeof(PlayerTag), typeof(LocalTransform));
+            manager.SetComponentData(ship, LocalTransform.FromPosition(new float3(target, -6f, 0f)));
+            Tick<BossMotionSystem>();
+            return field;
         }
 
         private Entity PreparePattern(int seed)

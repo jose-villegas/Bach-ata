@@ -47,6 +47,9 @@ namespace BachAta.Bosses
         public float Arms;
         public float MinSpacingFraction;
         public float Pulse;
+        public float RamKick;
+        public float RamHalfWidth;
+        public float RamBand;
     }
 
     [Serializable]

@@ -16,6 +16,7 @@ namespace BachAta.Effects
         public Grid Grid;
         public BossSettings Settings;
         public NativeArray<float3> Loads;
+        public NativeArray<float2> Velocity;
 
         private void Execute(in BossBody body, in BossArm arm, in BossSpecial special,
             in DynamicBuffer<BossJoint> joints, in DynamicBuffer<BossPlate> plates)
@@ -27,6 +28,7 @@ namespace BachAta.Effects
                 return;
             }
 
+            Ram(body, joints, settle);
             foreach (var plate in plates)
             {
                 var joint = joints[plate.To];
@@ -90,6 +92,38 @@ namespace BachAta.Effects
         {
             // Overlapping shells share one depression. Bound the depth even on a dense hull.
             return load.xy / (1f + load.z);
+        }
+
+        private void Ram(in BossBody body, in DynamicBuffer<BossJoint> joints, float settle)
+        {
+            var weight = Settings.Weight;
+            var width = weight.RamHalfWidth;
+            var band = weight.RamBand;
+            var kick = weight.RamKick * body.RamStep * settle;
+            if (width <= 0f || band <= 0f || kick <= 0f || joints[body.Route.Source].Part == Entity.Null)
+            {
+                return;
+            }
+
+            var centre = joints[0].Position;
+            var forward = math.normalizesafe(body.Route.Destination);
+            var across = new float2(-forward.y, forward.x);
+            var reach = math.abs(across) * width + math.abs(forward) * math.max(width, 2f * band);
+            var min = math.max(0, (int2)math.ceil(Grid.ToGrid(centre - reach)));
+            var max = math.min(new int2(Grid.Columns, Grid.Rows) - 1, (int2)math.floor(Grid.ToGrid(centre + reach)));
+            for (var y = min.y; y <= max.y; y++)
+            {
+                for (var x = min.x; x <= max.x; x++)
+                {
+                    var index = y * Grid.Columns + x;
+                    var delta = Grid.Rest(index) - new float2(0f, Grid.Scroll) - centre;
+                    // A parabolic bow pushes forward at the nose and fans out down both flanks.
+                    var side = math.dot(delta, across) / width;
+                    var along = (math.dot(delta, forward) + width * side * side) / band - 1f;
+                    var fade = math.saturate(1f - side * side) * math.saturate(1f - along * along);
+                    Velocity[index] += (forward + across * (2f * side)) * (kick * fade * fade);
+                }
+            }
         }
 
         private void PressSpecial(in BossSpecial special, float density)
