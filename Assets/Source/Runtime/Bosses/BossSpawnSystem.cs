@@ -44,6 +44,11 @@ namespace BachAta.Bosses
         [BurstCompile]
         public void OnUpdate(ref SystemState state)
         {
+            if (SystemAPI.HasSingleton<GamePause>())
+            {
+                return;
+            }
+
             var commands = new EntityCommandBuffer(Allocator.Temp);
             var root = SystemAPI.GetSingletonEntity<BossRequest>();
             var game = SystemAPI.GetSingleton<GameState>();
@@ -52,8 +57,8 @@ namespace BachAta.Bosses
             var field = SystemAPI.GetSingleton<Playfield>();
             var prefabs = SystemAPI.GetSingletonBuffer<EnemyPrefabElement>(true);
             var joints = commands.AddBuffer<BossJoint>(root);
-            var seed = settings.FirstSeed + (uint)game.Wins;
-            var body = BossGenerator.Build(seed, game.Practice, field.HalfExtents, settings, joints);
+            var seed = settings.FirstSeed + (uint)(game.Stage.Active ? game.Stage.Number - 1 : game.Wins);
+            var body = BossGenerator.Build(seed, game.Objective, field.HalfExtents, settings, joints, game.Stage.Major);
             var gun = 0;
             var pods = 0;
             var mounted = 0;
@@ -65,7 +70,7 @@ namespace BachAta.Bosses
                     continue;
                 }
 
-                joint.Part = Mount(commands, joint, settings, body.Scale);
+                joint.Part = Mount(commands, joint, settings, body.Scale, game.Stage);
                 pods += joint.Role == BossRole.Brood ? 1 : 0;
                 mounted++;
                 joints[i] = joint;
@@ -81,7 +86,18 @@ namespace BachAta.Bosses
                 }
             }
 
-            SystemAPI.GetSingletonRW<GameState>().ValueRW.BossRemaining = game.Practice == BossGoal.Core ? math.max(1, settings.Core.Health) : mounted;
+            if (game.Stage.Active)
+            {
+                Arrive(ref state, body.Origin);
+                if (game.Stage.Major)
+                {
+                    settings.Specials.Patterns.Opening = pods > 0 && game.Objective == BossGoal.Dismantle
+                        ? SpecialKind.Pincers : SpecialKind.ShockRing;
+                }
+            }
+
+            SystemAPI.GetSingletonRW<GameState>().ValueRW.BossRemaining = game.Objective == BossGoal.Core
+                ? game.Stage.Health(settings.Core.Health) : mounted;
             BossPlateLayout.Build(body, joints, settings, plating, commands.AddBuffer<BossPlate>(root));
             var link = new PlateSample(seed, PlateKind.Arm, plating.Profile(PlateKind.Arm));
             commands.RemoveComponent<BossRequest>(root);
@@ -98,11 +114,26 @@ namespace BachAta.Bosses
             commands.Dispose();
         }
 
-        private static Entity Mount(EntityCommandBuffer commands, in BossJoint joint, in BossSettings settings, float scale)
+        private void Arrive(ref SystemState state, float2 origin)
+        {
+            if (SystemAPI.TryGetSingletonRW<Shockwave>(out var wave))
+            {
+                wave.ValueRW = Shockwave.At(origin);
+                wave.ValueRW.Entrance = true;
+            }
+
+            // A ship near the top can already be inside a socket on the first frame.
+            foreach (var protection in SystemAPI.Query<RefRW<Invulnerability>>().WithAll<PlayerTag>())
+            {
+                protection.ValueRW.Remaining = math.max(protection.ValueRO.Remaining, protection.ValueRO.OnRespawn);
+            }
+        }
+
+        private static Entity Mount(EntityCommandBuffer commands, in BossJoint joint, in BossSettings settings, float scale, in BossStage stage)
         {
             var part = commands.CreateEntity();
             var module = settings.Module(joint.Role);
-            var health = math.max(1, module.Health);
+            var health = stage.Health(module.Health);
             commands.AddComponent(part, new BossPart { Role = joint.Role });
             commands.AddComponent<EnemyTag>(part);
             commands.AddComponent(part, LocalTransform.FromPosition(new float3(joint.Position, 0)));

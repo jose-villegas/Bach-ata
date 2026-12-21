@@ -20,7 +20,7 @@ namespace BachAta.Presentation.Hud
         private readonly StringBuilder builder = new();
         private readonly List<int> lastProgress = new();
         private WinMode lastMode;
-        private BossGoal lastPractice;
+        private string lastBossKey;
         private int lastRemaining;
         private int lastWins;
         private Language lastLanguage;
@@ -33,7 +33,8 @@ namespace BachAta.Presentation.Hud
 
         public string Format(WinMode mode, DynamicBuffer<WinConditionElement> conditions, in GameState state)
         {
-            if (text != null && !Changed(mode, conditions, state))
+            var bossKey = BossKey(state);
+            if (text != null && !Changed(mode, conditions, state, bossKey))
             {
                 return text;
             }
@@ -41,12 +42,11 @@ namespace BachAta.Presentation.Hud
             lastMode = mode;
             lastWins = state.Wins;
             lastLanguage = localizer.Language;
-            lastPractice = state.Practice;
+            lastBossKey = bossKey;
             lastRemaining = state.BossRemaining;
-            if (lastPractice != BossGoal.None)
+            if (bossKey != null)
             {
-                var key = lastPractice == BossGoal.Core ? LocalizationKeys.Objective.Core : LocalizationKeys.Objective.Parts;
-                text = localizer.Format(key, LocalizationArgs.Value, lastRemaining);
+                text = state.BossIncoming ? localizer.Get(bossKey) : localizer.Format(bossKey, LocalizationArgs.Value, lastRemaining);
                 return text;
             }
 
@@ -73,15 +73,35 @@ namespace BachAta.Presentation.Hud
             return text;
         }
 
-        // Exact comparison of the displayed (whole-number) progress; no hashing.
-        private bool Changed(WinMode mode, DynamicBuffer<WinConditionElement> conditions, in GameState state)
+        private static string BossKey(in GameState state)
         {
-            if (localizer.Language != lastLanguage || lastPractice != state.Practice)
+            if (state.BossIncoming)
+            {
+                return state.Stage.Major ? LocalizationKeys.Objective.MajorIncoming : LocalizationKeys.Objective.Incoming;
+            }
+
+            if (state.Stage.Active)
+            {
+                return state.Stage.Goal == BossGoal.Core ? LocalizationKeys.Objective.BossCore : LocalizationKeys.Objective.BossParts;
+            }
+
+            return state.Practice switch
+            {
+                BossGoal.Core => LocalizationKeys.Objective.Core,
+                BossGoal.Dismantle => LocalizationKeys.Objective.Parts,
+                _ => null,
+            };
+        }
+
+        // Exact comparison of the displayed (whole-number) progress; no hashing.
+        private bool Changed(WinMode mode, DynamicBuffer<WinConditionElement> conditions, in GameState state, string bossKey)
+        {
+            if (localizer.Language != lastLanguage || lastBossKey != bossKey)
             {
                 return true;
             }
 
-            if (lastPractice != BossGoal.None)
+            if (bossKey != null)
             {
                 return lastRemaining != state.BossRemaining;
             }

@@ -193,6 +193,7 @@ namespace BachAta.Effects
         public float2 Origin;
         public float Radius;
         public bool Active;
+        internal bool Entrance;
 
         public static Shockwave At(float2 origin)
         {

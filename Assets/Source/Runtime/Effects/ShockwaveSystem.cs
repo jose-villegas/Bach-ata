@@ -113,7 +113,7 @@ namespace BachAta.Effects
         /// <summary>Whether the ring has reached a position: inside it, while a wave runs.</summary>
         internal static bool Reached(in Shockwave wave, float2 position)
         {
-            return wave.Active && math.distancesq(position, wave.Origin) <= wave.Radius * wave.Radius;
+            return wave.Active && !wave.Entrance && math.distancesq(position, wave.Origin) <= wave.Radius * wave.Radius;
         }
 
         /// <summary>Whether the ring's edge crossed a position this step, having grown by <paramref name="step"/>.</summary>

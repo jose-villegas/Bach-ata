@@ -5,7 +5,7 @@ namespace BachAta.Bosses
 {
     internal partial struct BossGenerator
     {
-        private bool Grow(uint seed, in BossSettings settings)
+        private bool Grow(uint seed, in BossSettings settings, bool major)
         {
             var random = new Random(math.hash(new uint2(seed, 81)) | 1u);
             var accent = BossPlan.Accent(settings.Bias, ref random);
@@ -13,7 +13,7 @@ namespace BachAta.Bosses
             {
                 joints.ResizeUninitialized(1);
                 joints.ElementAt(0).Position = float2.zero;
-                var plan = BossPlan.Resolve(settings.Bias, accent, ref random);
+                var plan = BossPlan.Resolve(settings.Bias, accent, ref random, major);
                 var single = plan.Axis == BossTrait.Comet || (plan.Pairs == 3 && random.NextBool());
                 Backbone(plan, single, ref random);
                 var start = joints.Length;

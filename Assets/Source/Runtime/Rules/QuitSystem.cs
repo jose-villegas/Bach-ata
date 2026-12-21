@@ -34,7 +34,7 @@ namespace BachAta.Rules
         public void OnCreate(ref SystemState state)
         {
             clearedQuery = SystemAPI.QueryBuilder().WithAny<PlayerBulletTag, EnemyBulletTag, Pickup, WormHole, LoomDissolve>()
-                .WithAny<BossBody, BossPart, Minion>().Build();
+                .WithAny<BossBody, BossPart, Minion, BossRequest>().Build();
             requestQuery = SystemAPI.QueryBuilder().WithAll<QuitRequest>().Build();
             state.RequireForUpdate(requestQuery);
         }
@@ -57,6 +57,7 @@ namespace BachAta.Rules
             {
                 gameState.ValueRW.Phase = GamePhase.Ready;
                 gameState.ValueRW.Practice = BossGoal.None;
+                gameState.ValueRW.Stage = default;
                 gameState.ValueRW.BossRemaining = 0;
             }
 

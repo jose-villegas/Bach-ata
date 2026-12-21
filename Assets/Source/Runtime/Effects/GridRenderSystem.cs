@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using BachAta.Bosses;
+using BachAta.Simulation;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Entities;
@@ -88,6 +89,7 @@ namespace BachAta.Effects
             {
                 Grid = grid,
                 Web = web,
+                Warning = Incoming(),
                 Burst = burst,
                 Displacement = displacement,
                 Vertices = vertices,
@@ -108,6 +110,17 @@ namespace BachAta.Effects
             {
                 Graphics.RenderMesh(new RenderParams(scars.Surface.Value) { shadowCastingMode = ShadowCastingMode.Off, layer = Layer }, mesh, 1, Matrix4x4.identity);
             }
+        }
+
+        private WarningTint Incoming()
+        {
+            if (SystemAPI.TryGetSingleton<GameState>(out var game) && game.BossIncoming &&
+                SystemAPI.TryGetSingleton<BossStages>(out var stages) && SystemAPI.TryGetSingleton<Playfield>(out var field))
+            {
+                return new WarningTint(game.Stage, stages, field.HalfExtents);
+            }
+
+            return default;
         }
 
         private static void DestroyAsset(Object asset)
@@ -199,6 +212,45 @@ namespace BachAta.Effects
             return indices.ToArray();
         }
 
+        internal readonly struct WarningTint
+        {
+            private readonly float2 scale;
+            private readonly float3 tint;
+            private readonly float phase;
+            private readonly float mix;
+            private readonly bool major;
+
+            internal WarningTint(in BossStage stage, in BossStages settings, float2 halfExtents)
+            {
+                scale = 1f / math.max(0.01f, halfExtents);
+                major = stage.Major;
+                tint = major ? settings.MajorTint : settings.WarningTint;
+                phase = stage.Warning * math.max(1f, settings.Sweeps);
+                mix = math.smoothstep(0f, 0.1f, stage.Warning) * (1f - math.smoothstep(0.9f, 1f, stage.Warning));
+            }
+
+            internal float4 Color(float2 point, float4 original)
+            {
+                if (mix <= 0f)
+                {
+                    return original;
+                }
+
+                // The crest reaches the centre first. A second, narrower chevron marks a major.
+                var p = point * scale;
+                var along = phase - (1f - p.y) * 0.5f - (major ? math.abs(p.x) * 0.22f : p.x * p.x * 0.1f);
+                var glow = Band(along, 0.32f);
+                var edge = major ? Band(along - 0.18f, 0.055f) : 0f;
+                var shade = tint * (0.075f + glow * glow) + edge * new float3(1.6f, 1.1f, 0.32f);
+                return math.lerp(original, new float4(shade, original.w * (major ? 0.08f : 0.35f)), mix);
+            }
+
+            private static float Band(float centre, float width)
+            {
+                return 1f - math.smoothstep(0f, width, math.abs(math.frac(centre + 0.5f) - 0.5f));
+            }
+        }
+
         internal readonly struct WebTint
         {
             private readonly float2 centre;
@@ -240,6 +292,7 @@ namespace BachAta.Effects
         {
             public Grid Grid;
             public WebTint Web;
+            public WarningTint Warning;
             public MineBurst Burst;
             [ReadOnly] public NativeArray<float2> Displacement;
             [WriteOnly] public NativeArray<Vertex> Vertices;
@@ -253,7 +306,7 @@ namespace BachAta.Effects
                 Vertices[index] = new Vertex
                 {
                     Position = new float3(position, Depth),
-                    Color = Web.Color(position, brightness) * Visibility(position),
+                    Color = Warning.Color(position, Web.Color(position, brightness)) * Visibility(position),
                     Uv = new float2((float)(index % Grid.Columns) / Grid.Columns, (float)(index / Grid.Columns + Grid.Wraps) / Grid.Rows),
                 };
                 Warp[index] = new half2(offset);

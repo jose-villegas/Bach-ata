@@ -7,6 +7,36 @@ namespace BachAta.Tests.Bosses
 {
     internal partial class BossGeneratorTests
     {
+        [TestCase(BossGoal.Core)]
+        [TestCase(BossGoal.Dismantle)]
+        public void MajorsGrowFourPairsIncludingTwoBroodPodsAcrossSeeds(BossGoal goal)
+        {
+            var fallback = 0;
+            for (uint seed = 1; seed <= 512; seed++)
+            {
+                var body = BossGenerator.Build(seed, goal, Field, Settings, joints, true);
+                if (body.Fallback)
+                {
+                    fallback++;
+                    continue;
+                }
+
+                var pods = 0;
+                var modules = 0;
+                foreach (var joint in joints)
+                {
+                    pods += joint.Role == BossRole.Brood ? 1 : 0;
+                    modules += joint.Role != BossRole.Frame ? 1 : 0;
+                }
+
+                Assert.That(pods, Is.EqualTo(2), $"seed {seed}");
+                Assert.That(modules, Is.EqualTo(goal == BossGoal.Core ? 9 : 8), $"seed {seed}");
+            }
+
+            TestContext.WriteLine($"{fallback} fallbacks in 512 major bosses");
+            Assert.That(fallback, Is.LessThan(6));
+        }
+
         [Test]
         public void RejectedTreesLeaveOnlyThreePlainPairs()
         {

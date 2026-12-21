@@ -1,23 +1,31 @@
 using BachAta.Combat;
+using BachAta.Effects;
+using BachAta.Player;
 using BachAta.Rules;
 using BachAta.Simulation;
 using Unity.Burst;
 using Unity.Collections;
+using Unity.Collections.LowLevel.Unsafe;
 using Unity.Entities;
 
 namespace BachAta.Bosses
 {
     [BurstCompile]
     [UpdateInGroup(typeof(GameplaySystemGroup))]
-    [UpdateAfter(typeof(GameRulesSystem))]
+    [UpdateAfter(typeof(PlayerLifeSystem))]
+    [UpdateBefore(typeof(GameRulesSystem))]
     [UpdateBefore(typeof(DeathSystem))]
     internal partial struct BossVictorySystem : ISystem
     {
+        private EntityQuery bullets;
+
         [BurstCompile]
         public void OnCreate(ref SystemState state)
         {
+            bullets = SystemAPI.QueryBuilder().WithAll<EnemyBulletTag>().Build();
             state.RequireForUpdate<BossBody>();
             state.RequireForUpdate<GameState>();
+            state.RequireForUpdate<EndFixedStepSimulationEntityCommandBufferSystem.Singleton>();
         }
 
         [BurstCompile]
@@ -29,6 +37,11 @@ namespace BachAta.Bosses
                 Health = SystemAPI.GetComponentLookup<Health>(true),
                 Games = SystemAPI.GetComponentLookup<GameState>(),
                 Game = SystemAPI.GetSingletonEntity<GameState>(),
+                Waves = SystemAPI.GetComponentLookup<Shockwave>(),
+                Wave = SystemAPI.TryGetSingletonEntity<Shockwave>(out var wave) ? wave : Entity.Null,
+                Bullets = bullets,
+                Commands = SystemAPI.GetSingleton<EndFixedStepSimulationEntityCommandBufferSystem.Singleton>()
+                    .CreateCommandBuffer(state.WorldUnmanaged),
             }.Schedule();
         }
 
@@ -39,6 +52,11 @@ namespace BachAta.Bosses
             [ReadOnly] public ComponentLookup<Health> Health;
             public ComponentLookup<GameState> Games;
             public Entity Game;
+            public ComponentLookup<Shockwave> Waves;
+            public Entity Wave;
+            // Only record this system-owned handle. The ECB evaluates the query on the main thread.
+            [NativeDisableUnsafePtrRestriction] public EntityQuery Bullets;
+            public EntityCommandBuffer Commands;
 
             private void Execute(Entity root, ref DynamicBuffer<BossJoint> joints)
             {
@@ -63,15 +81,14 @@ namespace BachAta.Bosses
                 }
 
                 var core = joints[0].Part;
-                game.ValueRW.BossRemaining = game.ValueRO.Practice == BossGoal.Core
+                game.ValueRW.BossRemaining = game.ValueRO.Objective == BossGoal.Core
                     ? (core == Entity.Null ? 0 : Health[core].Value) : alive;
                 if (game.ValueRO.BossRemaining != 0 || !game.ValueRO.IsPlaying)
                 {
                     return;
                 }
 
-                game.ValueRW.Phase = GamePhase.Victory;
-                game.ValueRW.RoundsCleared++;
+                Finish(ref game.ValueRW, joints[0]);
                 Dead.SetComponentEnabled(root, true);
                 foreach (var joint in joints)
                 {
@@ -79,6 +96,24 @@ namespace BachAta.Bosses
                     {
                         Dead.SetComponentEnabled(joint.Part, true);
                     }
+                }
+            }
+
+            private void Finish(ref GameState game, in BossJoint centre)
+            {
+                game.RoundsCleared++;
+                if (game.Practice != BossGoal.None)
+                {
+                    game.Phase = GamePhase.Victory;
+                    return;
+                }
+
+                // GameRules sees both this round and its score before deciding if the level ended.
+                game.Stage = default;
+                Commands.DestroyEntity(Bullets, EntityQueryCaptureMode.AtPlayback);
+                if (Waves.HasComponent(Wave))
+                {
+                    Waves[Wave] = Shockwave.At(centre.Position);
                 }
             }
         }

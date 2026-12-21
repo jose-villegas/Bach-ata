@@ -14,7 +14,8 @@ namespace BachAta.Bosses
         private bool paired;
         private int stern;
 
-        internal static BossBody Build(uint seed, BossGoal goal, float2 halfExtents, in BossSettings settings, DynamicBuffer<BossJoint> joints)
+        internal static BossBody Build(uint seed, BossGoal goal, float2 halfExtents, in BossSettings settings,
+            DynamicBuffer<BossJoint> joints, bool major = false)
         {
             var random = new Random(math.hash(new uint2(seed, 1)) | 1u);
             var gun = random.NextBool() ? BossRole.Spiral : BossRole.Fan;
@@ -24,7 +25,7 @@ namespace BachAta.Bosses
                 guard = goal == BossGoal.Core ? BossRole.Projector : BossRole.Aimed,
                 gun = gun,
                 payload = settings.Swarm.Enabled ? BossRole.Brood : gun,
-                paired = random.NextFloat() < settings.Swarm.PairChance,
+                paired = major || random.NextFloat() < settings.Swarm.PairChance,
             };
             joints.Clear();
             joints.Add(new BossJoint
@@ -34,7 +35,7 @@ namespace BachAta.Bosses
             var body = new BossBody
             {
                 Seed = seed,
-                Fallback = !builder.Grow(seed, settings),
+                Fallback = !builder.Grow(seed, settings, major),
                 Origin = new float2(0f, halfExtents.y * 0.44f),
                 Scale = math.min(halfExtents.x / 320f, halfExtents.y / 600f),
                 Period = math.max(1f, settings.Period),
