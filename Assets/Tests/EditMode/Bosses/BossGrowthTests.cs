@@ -1,0 +1,200 @@
+using System.Collections.Generic;
+using BachAta.Bosses;
+using NUnit.Framework;
+using Unity.Mathematics;
+
+namespace BachAta.Tests.Bosses
+{
+    internal partial class BossGeneratorTests
+    {
+        [Test]
+        public void DefaultTourContinuesIntoGrowthAndARejectedTreeLeavesNoStrayJoints()
+        {
+            var tour = Settings;
+            Assert.That(tour.Sequence, Is.EqualTo(BossSequence.TourThenCreatures));
+            Assert.That(BossGenerator.Build(26, BossGoal.Core, Field, tour, joints).Family, Is.EqualTo(BossFamily.Spider));
+            Assert.That(BossGenerator.Build(27, BossGoal.Core, Field, tour, joints).Family, Is.EqualTo(BossFamily.Creature));
+
+            var baseline = BossGenerator.Build(24, BossGoal.Core, Field, tour, joints);
+            var carrier = joints.AsNativeArray().ToArray();
+            tour.Sequence = BossSequence.Creatures;
+            tour.Core.Radius = 500f;
+            var fallback = BossGenerator.Build(24, BossGoal.Core, Field, tour, joints);
+            Assert.That(fallback.Family, Is.EqualTo(baseline.Family));
+            Assert.That(joints.Length, Is.EqualTo(carrier.Length));
+            for (var i = 0; i < carrier.Length; i++)
+            {
+                Assert.That(joints[i], Is.EqualTo(carrier[i]));
+            }
+        }
+
+        [Test]
+        public void CreatureModeVariesTheBranchingGraphWithoutCountingColorsOrDimensions()
+        {
+            var settings = Settings;
+            settings.Sequence = BossSequence.Creatures;
+            var trees = new HashSet<string>();
+            var mounts = new HashSet<string>();
+            var counts = new HashSet<int>();
+            var broods = new int[3];
+            var grown = 0;
+            for (uint seed = 1; seed <= 256; seed++)
+            {
+                var body = BossGenerator.Build(seed, BossGoal.Core, Field, settings, joints);
+                if (body.Family != BossFamily.Creature)
+                {
+                    continue;
+                }
+
+                grown++;
+                var pods = 0;
+                var modules = 0;
+                foreach (var joint in joints)
+                {
+                    pods += joint.Role == BossRole.Brood ? 1 : 0;
+                    modules += joint.Role == BossRole.Frame ? 0 : 1;
+                }
+
+                Assert.That(pods, Is.InRange(0, 2));
+                broods[pods]++;
+                counts.Add(modules);
+                trees.Add(Tree(0, false));
+                mounts.Add(Tree(0, true));
+                Assert.That(joints.Length, Is.LessThan(96));
+            }
+
+            TestContext.WriteLine($"{grown} generated; {trees.Count} distinct branching graphs across 256 seeds");
+            TestContext.WriteLine($"{mounts.Count} distinct branching graphs after pruning limbs without modules");
+            Assert.That(grown, Is.GreaterThanOrEqualTo(250));
+            Assert.That(trees.Count, Is.GreaterThan(80));
+            Assert.That(mounts.Count, Is.GreaterThan(24));
+            Assert.That(broods, Has.All.GreaterThanOrEqualTo(25), "The clearance filter must preserve all three layouts");
+            CollectionAssert.AreEquivalent(new[] { 7, 8, 9 }, counts);
+        }
+
+        [Test]
+        public void SwitchingObjectivesAndRestoringGunsKeepsEveryGrownLink()
+        {
+            var settings = Settings;
+            settings.Sequence = BossSequence.Creatures;
+            var guns = settings;
+            guns.Swarm.Limit = 0;
+            for (uint seed = 1; seed <= 96; seed++)
+            {
+                var body = BossGenerator.Build(seed, BossGoal.Core, Field, settings, joints);
+                var core = joints.AsNativeArray().ToArray();
+                var other = BossGenerator.Build(seed, BossGoal.Dismantle, Field, guns, joints);
+                Assert.That(other.Family, Is.EqualTo(body.Family));
+                Assert.That(joints.Length, Is.EqualTo(core.Length));
+                var guards = 0;
+                var drives = 0;
+                for (var i = 0; i < core.Length; i++)
+                {
+                    var expected = core[i];
+                    guards += expected.Role == BossRole.Projector ? 1 : 0;
+                    drives += expected.Role == BossRole.Drive ? 1 : 0;
+                    if (expected.Role == BossRole.Brood)
+                    {
+                        Assert.That(joints[i].Role, Is.EqualTo(BossRole.Fan).Or.EqualTo(BossRole.Spiral));
+                        expected.Role = joints[i].Role;
+                    }
+
+                    expected.Role = expected.Role switch
+                    {
+                        BossRole.Core => BossRole.Frame,
+                        BossRole.Projector => BossRole.Aimed,
+                        _ => expected.Role,
+                    };
+                    Assert.That(joints[i], Is.EqualTo(expected), $"seed {seed}, joint {i}");
+                }
+
+                Assert.That(guards, Is.EqualTo(2));
+                Assert.That(drives, Is.EqualTo(2));
+            }
+        }
+
+        [Test]
+        public void GeneratedCreaturesMirrorSideBranchesAndExposeEverySocket()
+        {
+            var settings = Settings;
+            settings.Sequence = BossSequence.Creatures;
+            for (uint seed = 1; seed <= 512; seed++)
+            {
+                var body = BossGenerator.Build(seed, BossGoal.Core, Field, settings, joints);
+                if (body.Family != BossFamily.Creature)
+                {
+                    continue;
+                }
+
+                var first = 1;
+                while (joints[first].Offset.x == 0f)
+                {
+                    first++;
+                }
+
+                var half = (joints.Length - first) / 2;
+                var visible = new int[joints.Length];
+                for (var frame = 0; frame < 60; frame++)
+                {
+                    body.Phase = (frame + 0.5f) / 60f;
+                    body.Pose(joints);
+                    for (var i = 0; i < joints.Length; i++)
+                    {
+                        if (joints[i].Role != BossRole.Frame && HasFiringLane(i, body.Scale))
+                        {
+                            visible[i]++;
+                        }
+                    }
+                }
+
+                for (var i = 0; i < joints.Length; i++)
+                {
+                    if (joints[i].Role != BossRole.Frame)
+                    {
+                        var rear = i > 0 && i < first;
+                        Assert.That(visible[i], Is.GreaterThanOrEqualTo(rear ? 12 : 2), $"seed {seed}, joint {i}");
+                    }
+
+                    if (i >= first + half)
+                    {
+                        var a = joints[i - half];
+                        var b = joints[i];
+                        Assert.That(a.Role, Is.EqualTo(b.Role));
+                        var reflected = 2f * joints[0].Position.x - a.Position.x;
+                        Assert.That(math.distance(b.Position, new float2(reflected, a.Position.y)), Is.LessThan(1e-5f));
+                    }
+                }
+            }
+        }
+
+        // Ignore child order and collapse unbranched chains. Adding a segment alone is not a new body plan.
+        private string Tree(int parent, bool mountsOnly)
+        {
+            var children = new List<string>();
+            for (var i = parent + 1; i < joints.Length; i++)
+            {
+                if (joints[i].Parent == parent)
+                {
+                    var branch = Tree(i, mountsOnly);
+                    if (branch.Length > 0)
+                    {
+                        children.Add(branch);
+                    }
+                }
+            }
+
+            if (mountsOnly && children.Count == 0 && joints[parent].Role == BossRole.Frame)
+            {
+                return "";
+            }
+
+            if (children.Count == 1)
+            {
+                return children[0];
+            }
+
+            children.Sort(System.StringComparer.Ordinal);
+            return "(" + string.Concat(children) + ")";
+        }
+    }
+}

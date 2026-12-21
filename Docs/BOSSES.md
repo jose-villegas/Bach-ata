@@ -11,7 +11,21 @@ Move with **WASD** or the arrow keys, fire with **Space** or **Z**, and hold **L
 
 **Start** launches a regular run. In practice, **Continue** advances the seed, **Play again** restores the first seed and **Quit** returns to the menu. Practice results stay off the scoreboard.
 
-Seeds **19–26**: Halo, Spine, Pincer, Comet, Wing, Carrier, Octopus, Spider. The cycle repeats every eight seeds with new proportions, attachments and gun choices. Set **Boss → First Seed** on `EnemySpawnerAuthoring` in the Gameplay subscene to **25** to try the new pair first.
+Seeds **19–26**: Halo, Spine, Pincer, Comet, Wing, Carrier, Octopus, Spider. **Continue** after Spider to grow a new creature for each seed.
+
+## Grow a creature
+
+![Four creatures moving in Unity: seeds 31, 35, 37 and 45](BossCreatures.gif)
+
+[Compare 24 consecutive seeds](BossCreatures.png). Follow the blue branches from the pink core. Some limbs start at the core, some sprout along a spine and others share a shoulder before they fork. The two sides grow together. A single rear socket can swing out from behind the core.
+
+On `EnemySpawnerAuthoring` in the Gameplay subscene, set **Boss → Sequence**:
+
+- **Tour Then Creatures** (default): start at Halo 19 and grow creatures from seed 27 onward.
+- **Creatures**: grow a creature from the first seed.
+- **Templates**: repeat the eight named families from seed 19. Try **First Seed** 25 for Octopus or 26 for Spider.
+
+The generator checks 32 poses before the fight. It rejects crowded targets, joints outside the arena and sockets without a clear shot from below in two consecutive poses. After 24 rejected attempts it uses Carrier. The same seed keeps its joints when you switch objectives or turn off brood.
 
 ## Eight moving limbs
 
@@ -20,7 +34,7 @@ Seeds **19–26**: Halo, Spine, Pincer, Comet, Wing, Carrier, Octopus, Spider. T
 - **Octopus · 25** — follow the bend from the mantle to the tips. The outer arms curl back on themselves. The other three pairs carry violet projectors, green pods and cyan guns, from outside in.
 - **Spider · 26** — watch the grid release under the lifting feet. The cyan fangs fire in turns. A single green pod rides on the abdomen.
 
-[Four seeds of each family](BossLimbs.png) · [Both in combat](BossLimbsCombat.gif). The first clip delays attacks so you can follow the joints.
+[Four seeds of each family in Templates mode](BossLimbs.png) · [Both in combat](BossLimbsCombat.gif). The motion clips delay attacks so you can follow the joints.
 
 ## Read the grid
 
@@ -48,6 +62,7 @@ One arm acts at a time. Each surviving mount contributes its **Boss → Arms** w
 - **Carrier** pairs its outer bays. When the inner guns are present, the outer bays always carry pods.
 - **Comet** carries a single pod at the end of its tail and keeps its nose gun.
 - **Octopus** carries two pods and keeps its inner guns. **Spider** keeps both fangs and carries one pod on its abdomen.
+- **Generated creatures** keep a pair of guns. Look for a single swinging pod on 35 or a pair of green pods on 37.
 
 **Boss → Swarm → Pair Chance** is 0.5 for frames with one gun pair. The comparison and clip use 1 to show every pod placement. Set **Count** or **Limit** to zero to keep all guns. All variants use the original joints, spars, drives and projector mounts.
 

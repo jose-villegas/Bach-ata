@@ -91,6 +91,8 @@ namespace BachAta.Tests.Bosses
         [TestCase(19)]
         [TestCase(25)]
         [TestCase(26)]
+        [TestCase(27)]
+        [TestCase(28)]
         public void DismantleStopsIndividualGunsAndDrivesAndNeedsTheLastTarget(int seed)
         {
             Start(BossGoal.Dismantle, (uint)seed);
@@ -126,6 +128,8 @@ namespace BachAta.Tests.Bosses
         [TestCase(19)]
         [TestCase(25)]
         [TestCase(26)]
+        [TestCase(27)]
+        [TestCase(28)]
         public void CoreCanBeRushedAndPracticeIgnoresRegularWinConditions(int seed)
         {
             Start(BossGoal.Core, (uint)seed);
@@ -141,11 +145,30 @@ namespace BachAta.Tests.Bosses
         }
 
         [Test]
+        public void ContinuingAfterSpiderGrowsTheNextCreatureAndRetryReturnsToSpider()
+        {
+            Start(BossGoal.Core, 26);
+            Assert.That(bodies.GetSingleton<BossBody>().Family, Is.EqualTo(BossFamily.Spider));
+            SetPhase(0.85f);
+            Shoot(Part(BossRole.Core), 1000);
+            manager.CreateEntity(typeof(ContinueRequest));
+            Tick<ContinueSystem>();
+            Tick<BossSpawnSystem>();
+            var next = bodies.GetSingleton<BossBody>();
+            Assert.That(next.Seed, Is.EqualTo(27));
+            Assert.That(next.Family, Is.EqualTo(BossFamily.Creature));
+
+            Start(BossGoal.Core);
+            Assert.That(bodies.GetSingleton<BossBody>().Family, Is.EqualTo(BossFamily.Spider));
+        }
+
+        [Test]
         public void ConfiguredSeedSelectsTheFamilyAndRetryReturnsThereAfterContinuing()
         {
             using var config = manager.CreateEntityQuery(typeof(BossSettings));
             var settings = config.GetSingleton<BossSettings>();
             settings.FirstSeed = uint.MaxValue - 1;
+            settings.Sequence = BossSequence.Templates;
             settings.Core.Health = 0;
             config.SetSingleton(settings);
             Start(BossGoal.Core);
@@ -336,6 +359,8 @@ namespace BachAta.Tests.Bosses
         [TestCase(24)]
         [TestCase(25)]
         [TestCase(26)]
+        [TestCase(27)]
+        [TestCase(28)]
         public void PassiveFrameAloneDentsTheScrollingGridWithoutFoldingRows(int seed)
         {
             using var config = manager.CreateEntityQuery(typeof(BossSettings));

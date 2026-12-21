@@ -49,6 +49,7 @@ namespace BachAta.Enemies
         internal static BossSettings DefaultBoss => new()
         {
             FirstSeed = 19,
+            Sequence = BossSequence.TourThenCreatures,
             Period = 6f,
             Travel = 25f,
             DriveShare = 0.3f,

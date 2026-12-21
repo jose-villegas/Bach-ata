@@ -20,6 +20,8 @@ namespace BachAta.Tests.Bosses
         [TestCase(22, 1)]
         [TestCase(25, 2)]
         [TestCase(26, 1)]
+        [TestCase(35, 1)]
+        [TestCase(37, 2)]
         public void DisablingTheSwarmRestoresGunsWithoutChangingTheDismantlingGoal(int seed, int count)
         {
             using var config = manager.CreateEntityQuery(typeof(BossSettings));
