@@ -15,7 +15,7 @@ using Unity.Transforms;
 
 namespace BachAta.Tests.Bosses
 {
-    internal class BossEncounterTests
+    internal partial class BossEncounterTests
     {
         private World world;
         private EntityManager manager;
@@ -377,9 +377,15 @@ namespace BachAta.Tests.Bosses
             var first = Part(BossRole.Projector);
             var released = Nearest(grid, manager.GetComponentData<LocalTransform>(first).Position.xy);
             Settle(grid);
-            Assert.That(manager.GetBuffer<GridDisplacement>(grid)[released].Value.y, Is.LessThan(-0.1f));
+            var combined = manager.GetBuffer<GridDisplacement>(grid)[released].Value.y;
+            Assert.That(combined, Is.LessThan(-0.1f));
             Shoot(first, 1000);
             var other = Nearest(grid, manager.GetComponentData<LocalTransform>(Part(BossRole.Projector)).Position.xy);
+            Settle(grid);
+            // Halo's right projector shares springs with the brood pod on this seed.
+            var residual = manager.GetBuffer<GridDisplacement>(grid)[released].Value.y;
+            Assert.That(residual, Is.GreaterThan(combined + 0.06f).And.LessThan(-0.025f));
+            Shoot(Part(BossRole.Brood), 1000);
             Settle(grid);
             var offsets = manager.GetBuffer<GridDisplacement>(grid);
             Assert.That(math.abs(offsets[released].Value.y), Is.LessThan(0.025f));
@@ -548,6 +554,7 @@ namespace BachAta.Tests.Bosses
             Tick<CollisionSystem>();
             Assert.That(manager.IsComponentEnabled<Dead>(bullet), Is.True);
             Tick<BossVictorySystem>();
+            Tick<BossSwarmSystem>();
             Tick<DeathSystem>();
             commands.Update();
         }

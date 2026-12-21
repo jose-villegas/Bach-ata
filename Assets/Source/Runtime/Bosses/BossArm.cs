@@ -213,7 +213,7 @@ namespace BachAta.Bosses
             for (var i = 1; i < joints.Length; i++)
             {
                 var joint = joints[i];
-                if (joint.Part == Entity.Null)
+                if (joint.Part == Entity.Null || joint.Role == BossRole.Brood)
                 {
                     continue;
                 }

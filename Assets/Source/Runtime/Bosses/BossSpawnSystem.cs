@@ -65,6 +65,11 @@ namespace BachAta.Bosses
                 }
 
                 joint.Part = Mount(commands, joint, settings, body.Scale);
+                if (joint.Role == BossRole.Brood)
+                {
+                    commands.AddComponent(joint.Part, new BossBrood { Seed = seed, Timer = settings.Swarm.FirstBeat });
+                }
+
                 mounted++;
                 joints[i] = joint;
                 Equip(ref state, commands, joint, settings, prefabs, ref gun);

@@ -33,7 +33,8 @@ namespace BachAta.Rules
         [BurstCompile]
         public void OnCreate(ref SystemState state)
         {
-            clearedQuery = SystemAPI.QueryBuilder().WithAny<PlayerBulletTag, EnemyBulletTag, Pickup, WormHole, LoomDissolve, BossBody, BossPart>().Build();
+            clearedQuery = SystemAPI.QueryBuilder().WithAny<PlayerBulletTag, EnemyBulletTag, Pickup, WormHole, LoomDissolve>()
+                .WithAny<BossBody, BossPart, Minion>().Build();
             requestQuery = SystemAPI.QueryBuilder().WithAll<QuitRequest>().Build();
             state.RequireForUpdate(requestQuery);
         }

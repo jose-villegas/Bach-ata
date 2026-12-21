@@ -16,6 +16,7 @@ namespace BachAta.Rendering
         private readonly float flare;
         private readonly float curl;
         private readonly float bend;
+        private readonly bool small;
         internal int Order { get; }
 
         internal BossOutline(uint seed, in BossModule module)
@@ -41,6 +42,18 @@ namespace BachAta.Rendering
             peak = math.max(1f, math.pow(2f, (0.5f * curvature - 1f) / radial));
         }
 
+        private BossOutline(in BossOutline pod)
+        {
+            this = pod;
+            neck = 0f;
+            small = true;
+        }
+
+        internal BossOutline Offspring()
+        {
+            return new BossOutline(this);
+        }
+
         // Local +X grows away from the parent. Curl the lobes around the hitbox, then join
         // the two trailing edges to the spar with a smooth union instead of closing a badge.
         internal float Distance(float2 point)
@@ -62,9 +75,10 @@ namespace BachAta.Rendering
         internal Color32 Paint(float2 point)
         {
             var d = math.abs(Distance(point));
-            var line = 1f - math.smoothstep(0.036f, 0.092f, d);
+            // A detached lobe is only a few pixels across, with no trailing attachment to fade.
+            var line = 1f - math.smoothstep(0.036f, 0.092f, small ? d * 0.58f : d);
             var glow = 0.36f * math.exp(-10f * d);
-            var fade = 1f - math.smoothstep(1f, 1.62f, -point.x);
+            var fade = small ? 1f : 1f - math.smoothstep(1f, 1.62f, -point.x);
             var opacity = math.saturate(line + glow) * fade;
             return new Color32(255, 255, 255, (byte)(255f * opacity));
         }

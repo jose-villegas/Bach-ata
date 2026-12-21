@@ -138,6 +138,8 @@ namespace BachAta.Tests.PlayMode
                 using var bodies = manager.CreateEntityQuery(typeof(BossBody));
                 using var enemies = manager.CreateEntityQuery(typeof(EnemyTag));
                 using var parts = manager.CreateEntityQuery(typeof(BossPart));
+                using var swarm = manager.CreateEntityQuery(typeof(Minion));
+                using var pods = manager.CreateEntityQuery(typeof(BossBrood));
                 using var bullets = manager.CreateEntityQuery(typeof(EnemyBulletTag));
                 using var stress = manager.CreateEntityQuery(typeof(Stress));
                 Assert.That(stress.TryGetSingleton<Stress>(out var load) && load.IsActive, Is.False);
@@ -160,7 +162,14 @@ namespace BachAta.Tests.PlayMode
 
                 Assert.That(bullets.IsEmptyIgnoreFilter, Is.False);
                 Assert.That(manager.HasComponent<BossArm>(root), Is.True);
-                Assert.That(enemies.CalculateEntityCount(), Is.EqualTo(parts.CalculateEntityCount()));
+                Assert.That(pods.CalculateEntityCount(), Is.EqualTo(1));
+                while (swarm.IsEmptyIgnoreFilter && Time.realtimeSinceStartup < deadline)
+                {
+                    yield return null;
+                }
+
+                Assert.That(swarm.CalculateEntityCount(), Is.InRange(1, settings.GetSingleton<BossSettings>().Swarm.Limit));
+                Assert.That(enemies.CalculateEntityCount(), Is.EqualTo(parts.CalculateEntityCount() + swarm.CalculateEntityCount()));
                 Assert.That(manager.GetComponentData<LocalTransform>(core).Position, Is.Not.EqualTo(centre));
                 while (bodies.GetSingleton<BossBody>().Shielded && Time.realtimeSinceStartup < deadline)
                 {
@@ -169,6 +178,7 @@ namespace BachAta.Tests.PlayMode
 
                 Shoot(manager, core, manager.GetComponentData<Health>(core).Max);
                 yield return ExpectPracticeVictory(saved, 1);
+                Assert.That(swarm.IsEmptyIgnoreFilter && pods.IsEmptyIgnoreFilter, Is.True);
                 Assert.That(parts.IsEmptyIgnoreFilter && bodies.IsEmptyIgnoreFilter, Is.True);
                 GameScene.MenuButton("PlayAgainButton").onClick.Invoke();
                 deadline = Time.realtimeSinceStartup + GameScene.TimeoutSeconds;

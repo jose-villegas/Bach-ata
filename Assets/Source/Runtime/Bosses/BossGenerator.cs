@@ -86,6 +86,12 @@ namespace BachAta.Bosses
             return joints.Length - 1;
         }
 
+        private void Brood(float x, float y)
+        {
+            var side = fork ? 1f : -1f;
+            Add(0, side * x, y, side * 0.12f, 1f + curl, BossRole.Brood);
+        }
+
         private void Halo()
         {
             var radius = 72f + span * 16f;
@@ -104,6 +110,12 @@ namespace BachAta.Bosses
                 var role = k % 3 == 0 ? guard : k < 3 ? BossRole.Drive : gun;
                 var reach = 154f - radius;
                 Add(hub, reach * math.cos(a + twist), reach * math.sin(a + twist), 0.19f, 1.1f, role);
+                if (k == (fork ? 0 : 3))
+                {
+                    // Follow the turning rim halfway between the projector and the lower gun.
+                    var angle = a + 0.5f * twist + (fork ? -1f : 1f) * math.PI / 6f;
+                    Add(hub, 155f * math.cos(angle) - radius * math.cos(a), 155f * math.sin(angle), 0.1f, 1.1f, BossRole.Brood);
+                }
             }
 
             joints.ElementAt(1).Brace = previous;
@@ -136,6 +148,8 @@ namespace BachAta.Bosses
                 var jaw = Add(0, s * (64 + curl * 25), 7, s * 0.12f, 0, fin: s * 31);
                 Add(jaw, s * 50, -34, s * 0.2f, 1, gun);
             }
+
+            Brood(56f, -77f);
         }
 
         private void Pincer()
@@ -158,6 +172,8 @@ namespace BachAta.Bosses
                 Add(claw, -s * 18, 30, s * 0.36f, 1.3f, gun);
                 Add(shoulder, s * 66, 47, s * 0.12f, 0, BossRole.Drive);
             }
+
+            Brood(105f, 66f);
         }
 
         private float2 Comet()
@@ -186,6 +202,7 @@ namespace BachAta.Bosses
                 Add(mount, s * 41, 64, s * 0.21f, 3, mount == 0 ? guard : gun);
             }
 
+            Brood(84f, -94f);
             return new float2(-direction * length / 2, 0);
         }
 
@@ -205,6 +222,8 @@ namespace BachAta.Bosses
                 Add(wing, s * 68, 34, s * 0.18f, 3, BossRole.Drive);
                 Add(0, s * 68, -84, s * 0.13f, 0, guard);
             }
+
+            Brood(55f, -155f);
         }
 
         private void Carrier()
@@ -229,6 +248,8 @@ namespace BachAta.Bosses
                     Add(flank, s * 10, -76, s * 0.18f, 1, gun == BossRole.Fan ? BossRole.Spiral : BossRole.Fan);
                 }
             }
+
+            Brood(56f, -95f);
         }
     }
 }

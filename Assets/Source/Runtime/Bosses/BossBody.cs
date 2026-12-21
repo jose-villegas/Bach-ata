@@ -16,6 +16,7 @@ namespace BachAta.Bosses
         Core,
         Projector,
         Drive,
+        Brood,
         Fan,
         Spiral,
         Aimed,

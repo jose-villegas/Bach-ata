@@ -66,9 +66,11 @@ namespace BachAta.Bosses
         public float SpinDegrees;
         public BossWeight Weight;
         public ArmSettings Arms;
+        public SwarmSettings Swarm;
         public BossModule Core;
         public BossModule Projector;
         public BossModule Drive;
+        public BossModule Brood;
         public BossModule Fan;
         public BossModule Spiral;
         public BossModule Aimed;
@@ -80,6 +82,7 @@ namespace BachAta.Bosses
                 BossRole.Core => Core,
                 BossRole.Projector => Projector,
                 BossRole.Drive => Drive,
+                BossRole.Brood => Brood,
                 BossRole.Fan => Fan,
                 BossRole.Spiral => Spiral,
                 BossRole.Aimed => Aimed,
