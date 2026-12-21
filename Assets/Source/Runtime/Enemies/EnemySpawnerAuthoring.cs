@@ -177,27 +177,27 @@ namespace BachAta.Enemies
             {
                 Curl = 0.95f,
             },
-            Projector = new BossModule(32, 21, 4, new float2(2.6f, 3f), new float2(5.3f, 6f), new float2(1.15f, 1.06f), new float3(0.86f, 0.36f, 2f))
+            Projector = new BossModule(40, 21, 4, new float2(2.6f, 3f), new float2(5.3f, 6f), new float2(1.15f, 1.06f), new float3(0.86f, 0.36f, 2f))
             {
                 Neck = 0.25f, Flare = 0.36f, Curl = -0.76f, Bend = 0.18f,
             },
-            Drive = new BossModule(28, 20, 2, new float2(2.2f, 2.7f), new float2(1.1f, 1.4f), new float2(1.26f, 1f), new float3(2f, 0.76f, 0.16f))
+            Drive = new BossModule(35, 20, 2, new float2(2.2f, 2.7f), new float2(1.1f, 1.4f), new float2(1.26f, 1f), new float3(2f, 0.76f, 0.16f))
             {
                 Neck = 0.21f, Flare = -0.42f, Bend = 0.59f,
             },
-            Brood = new BossModule(38, 23, new int2(3, 5), new float2(2.3f, 2.8f), new float2(4.3f, 5.3f), new float2(1.13f, 1.08f), new float3(0.47f, 2f, 0.2f))
+            Brood = new BossModule(48, 23, new int2(3, 5), new float2(2.3f, 2.8f), new float2(4.3f, 5.3f), new float2(1.13f, 1.08f), new float3(0.47f, 2f, 0.2f))
             {
                 Neck = 0.26f, Flare = 0.12f, Curl = 0.54f,
             },
-            Fan = new BossModule(36, 22, 3, new float2(2.2f, 2.5f), new float2(5.5f, 6.2f), new float2(1.06f, 1.1f), new float3(0.12f, 1.5f, 2f))
+            Fan = new BossModule(45, 22, 3, new float2(2.2f, 2.5f), new float2(5.5f, 6.2f), new float2(1.06f, 1.1f), new float3(0.12f, 1.5f, 2f))
             {
                 Neck = 0.22f, Flare = 0.4f, Bend = 0.18f,
             },
-            Spiral = new BossModule(42, 23, new int2(5, 7), new float2(2.9f, 3.3f), new float2(5.2f, 5.8f), 1.1f, new float3(0.12f, 1.5f, 2f))
+            Spiral = new BossModule(53, 23, new int2(5, 7), new float2(2.9f, 3.3f), new float2(5.2f, 5.8f), 1.1f, new float3(0.12f, 1.5f, 2f))
             {
                 Neck = 0.21f, Flare = 0.16f, Curl = 1.3f,
             },
-            Aimed = new BossModule(30, 21, 2, new float2(1.4f, 1.8f), new float2(0.8f, 1f), new float2(1.28f, 0.91f), new float3(0.12f, 1.5f, 2f))
+            Aimed = new BossModule(38, 21, 2, new float2(1.4f, 1.8f), new float2(0.8f, 1f), new float2(1.28f, 0.91f), new float3(0.12f, 1.5f, 2f))
             {
                 Neck = 0.18f, Flare = -0.3f, Bend = -0.18f,
             },
