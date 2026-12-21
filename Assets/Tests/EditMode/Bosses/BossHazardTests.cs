@@ -1,4 +1,5 @@
 using BachAta.Bosses;
+using BachAta.Bots;
 using BachAta.Combat;
 using BachAta.Effects;
 using BachAta.Player;
@@ -11,6 +12,95 @@ namespace BachAta.Tests.Bosses
 {
     internal partial class BossEncounterTests
     {
+        [TestCase(SpecialKind.ShockRing, 0)]
+        [TestCase(SpecialKind.Pincers, 1)]
+        [TestCase(SpecialKind.Mines, 0)]
+        [TestCase(SpecialKind.Rotor, 0)]
+        public void BotReadsTheWarnedShapeAndStopsAvoidingItWhenSpent(SpecialKind kind, int index)
+        {
+            StartPattern(kind);
+            var view = new BotGlimpse { Special = manager.GetComponentData<BossSpecial>(root), Age = .15f };
+            var live = view.Special.Hazard(index, -view.Special.Clock + .1f);
+            var point = (live.A + live.B) * .5f;
+            Assert.That(view.Special.Touches(point, .12f), Is.False);
+            Assert.That(BotRisk(view, point), Is.GreaterThan(1f));
+            view.Special.Spent = true;
+            Assert.That(BotRisk(view, point), Is.Zero);
+        }
+
+        [Test]
+        public void BotCannotAnticipateAnUnrevealedMine()
+        {
+            StartPattern(SpecialKind.Mines);
+            var view = new BotGlimpse { Special = manager.GetComponentData<BossSpecial>(root), Age = .15f };
+            var next = view.Special.MineCentre(1);
+            Assert.That(view.Special.Hazard(1).Radius, Is.Zero);
+            Assert.That(BotRisk(view, next), Is.Zero);
+            view.Special.Clock = -.3f;
+            Assert.That(view.Special.Hazard(1).Radius, Is.Positive);
+            Assert.That(BotRisk(view, next), Is.GreaterThan(1f));
+        }
+
+        [Test]
+        public void BotHeadsThroughTheRingOpeningBeforeTheBandStartsExpanding()
+        {
+            StartPattern(SpecialKind.ShockRing);
+            var view = new BotGlimpse { Special = manager.GetComponentData<BossSpecial>(root), Age = .3f };
+            var ship = new BotShip(view.Special.Target, 9f, view.Special.Bounds, .12f);
+            var goal = BotForecast.SafeGoal(view, ship, ship.Position, BotSkill.Average);
+            Assert.That(math.distance(goal, ship.Position), Is.GreaterThan(1f));
+            Assert.That(BotRisk(view, goal), Is.Zero);
+            view.Special.Mounts[0] = default;
+            Assert.That(BotForecast.SafeGoal(view, ship, ship.Position, BotSkill.Average), Is.EqualTo(ship.Position));
+        }
+
+        [Test]
+        public void BotLinesUpWithTheFirstVisibleGateAndCanUseABrokenSide()
+        {
+            PreparePattern(937);
+            var view = new BotGlimpse { Special = manager.GetComponentData<BossSpecial>(root), Age = .3f };
+            var ship = new BotShip(new float2(-3.5f, -6f), 9f, view.Special.Bounds, .12f);
+            var skill = BotSkill.Average;
+            var first = BotForecast.SafeGoal(view, ship, ship.Position, skill);
+            Assert.That(first.x, Is.EqualTo(view.Special.Gap(0)).Within(.0001f));
+            view.Special.Mounts[0] = default;
+            Assert.That(BotForecast.SafeGoal(view, ship, ship.Position, skill), Is.EqualTo(ship.Position));
+            view.Special.Mounts[1] = default;
+            Assert.That(BotForecast.SafeGoal(view, ship, ship.Position, skill), Is.EqualTo(ship.Position));
+            view.Special.Clock = -.1f;
+            var second = BotForecast.SafeGoal(view, ship, ship.Position, skill);
+            Assert.That(second.x, Is.EqualTo(view.Special.Gap(1)).Within(.0001f));
+        }
+
+        [TestCase(41)]
+        [TestCase(937)]
+        public void BotAvoidsOnlyVisibleSweepsFromSurvivingMounts(int seed)
+        {
+            PreparePattern(seed);
+            var view = new BotGlimpse { Special = manager.GetComponentData<BossSpecial>(root), Age = .15f };
+            Assert.That(view.Special.Segment(0, -view.Special.Clock, out var a, out var b), Is.True);
+            var point = (a + b) * .5f;
+            Assert.That(BotRisk(view, point), Is.GreaterThan(1f));
+            view.Special.Mounts[0] = default;
+            Assert.That(BotRisk(view, point), Is.Zero);
+        }
+
+        [TestCase(171)]
+        [TestCase(21)]
+        public void BotAnticipatesTheMarkedDiveOfLiveModules(int seed)
+        {
+            PreparePattern(seed);
+            var route = manager.GetComponentData<BossBody>(root).Route;
+            var part = manager.GetBuffer<BossJoint>(root)[route.Source].Part;
+            Assert.That(BotDirector.TrySeeEnemy(manager, part, out var threat), Is.True);
+            var view = new BotGlimpse { Route = route, Age = .15f };
+            view.Threats.Add(threat);
+            var point = threat.Position + route.Destination * .5f;
+            Assert.That(BotRisk(view, point), Is.GreaterThan(1f));
+            view.Route = default;
+            Assert.That(BotRisk(view, point), Is.Zero);
+        }
+
         [TestCase(SpecialKind.ShockRing, BossRole.Projector, 0)]
         [TestCase(SpecialKind.Pincers, BossRole.Drive, 1)]
         [TestCase(SpecialKind.Mines, BossRole.Brood, 0)]
@@ -238,6 +328,15 @@ namespace BachAta.Tests.Bosses
                     }
                 }
             }
+        }
+
+        private static float BotRisk(BotGlimpse view, float2 point)
+        {
+            var forecast = new BotForecast();
+            var skill = BotSkill.Expert;
+            forecast.Read(view, skill.WarningHorizon, .05f);
+            var ship = new BotShip(point, 9f, new float2(4.5f, 8f), .12f);
+            return forecast.Cost(ship, float2.zero, 0f, skill.Horizon, skill.Berth, 40f);
         }
 
         private Entity StartPattern(SpecialKind kind, bool chain = true, BossGoal goal = BossGoal.Core,

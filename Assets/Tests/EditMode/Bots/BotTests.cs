@@ -1,8 +1,12 @@
 using System.Collections.Generic;
 using System.IO;
+using BachAta.Bosses;
 using BachAta.Bots;
 using BachAta.Combat;
+using BachAta.Enemies;
+using BachAta.Looms;
 using BachAta.Pickups;
+using BachAta.Player;
 using BachAta.Simulation;
 using BachAta.Worms;
 using NUnit.Framework;
@@ -61,7 +65,7 @@ namespace BachAta.Tests.Bots
         {
             var sight = new BotSight();
             var recalled = new List<BotThreat>();
-            sight.Look(0f).Add(new BotThreat(new float2(0f, 3f), float2.zero, BulletRadius, true));
+            sight.Look(0f).Threats.Add(new BotThreat(new float2(0f, 3f), float2.zero, BulletRadius, true));
             sight.Recall(0.1f, 0.25f, recalled);
             Assert.That(recalled, Is.Empty);
 
@@ -75,7 +79,7 @@ namespace BachAta.Tests.Bots
         {
             var sight = new BotSight();
             var recalled = new List<BotThreat>();
-            sight.Look(0f).Add(new BotThreat(new float2(0f, 3f), new float2(0f, -4f), BulletRadius, true));
+            sight.Look(0f).Threats.Add(new BotThreat(new float2(0f, 3f), new float2(0f, -4f), BulletRadius, true));
             sight.Recall(0.5f, 0.3f, recalled);
             Assert.That(recalled[0].Position.y, Is.EqualTo(1f).Within(1e-5f), "3 - 4 * 0.5");
         }
@@ -86,11 +90,148 @@ namespace BachAta.Tests.Bots
             var sight = new BotSight();
             var recalled = new List<BotThreat>();
             sight.Look(0f);
-            sight.Look(0.2f).Add(new BotThreat(new float2(0f, 1f), float2.zero, BulletRadius, true));
+            sight.Look(0.2f).Threats.Add(new BotThreat(new float2(0f, 1f), float2.zero, BulletRadius, true));
             sight.Recall(0.3f, 0.3f, recalled);
             Assert.That(recalled, Is.Empty, "the bullet fired at 0.2 s is not seen until 0.5 s");
             sight.Recall(0.55f, 0.3f, recalled);
             Assert.That(recalled, Has.Count.EqualTo(1));
+        }
+
+        [TestCase(true, ArmIntent.Pin)]
+        [TestCase(false, ArmIntent.Pin)]
+        [TestCase(true, ArmIntent.Strike)]
+        [TestCase(false, ArmIntent.Strike)]
+        public void WarnedArmMovesTheBotBeforeItsOrdinaryDodgeWindow(bool expert, ArmIntent intent)
+        {
+            var skill = expert ? BotSkill.Expert : BotSkill.Average;
+            var arms = EnemySpawnerAuthoring.DefaultBoss.Arms;
+            var pin = intent == ArmIntent.Pin;
+            var arm = new BossArm
+            {
+                Intent = intent, Action = pin ? arms.Pin : arms.Strike, Target = Home,
+                HalfLength = pin ? arms.PinLength * .5f : 0f,
+            };
+            var pilot = new BotPilot(skill, 1);
+            var control = new BotPilot(skill, 1);
+            var unmarked = Home;
+            var sight = new BotSight();
+            var recalled = new List<BotThreat>();
+            var pickup = new[] { new BotPickup(Home, true) };
+            var ship = Home;
+            var firstDodge = float.MaxValue;
+            const float step = .01f;
+            for (var i = 0; i * step < arm.Action.Warning + arm.Action.Hold; i++)
+            {
+                arm.Age = i * step;
+                sight.Look(arm.Age).Arm = arm;
+                var view = sight.Recall(arm.Age, skill.ReactionTime, recalled);
+                var target = pilot.Steer(Ship(ship), Field, recalled, pickup, step, view);
+                ship = Advance(ship, target, step);
+                var baseline = control.Steer(Ship(unmarked), Field, recalled, pickup, step);
+                unmarked = Advance(unmarked, baseline, step);
+                if (math.distance(ship, unmarked) > .3f)
+                {
+                    firstDodge = math.min(firstDodge, arm.Age);
+                }
+
+                Assert.That(arm.Touches(ship, ShipRadius), Is.False, $"Contact at {arm.Age}: {ship}");
+            }
+
+            Assert.That(firstDodge, Is.InRange(skill.ReactionTime, arm.Action.Warning - skill.Horizon));
+        }
+
+        [Test]
+        public void Recall_DelaysCuesAndForgetsThemWhenTheRunRestarts()
+        {
+            var sight = new BotSight();
+            var threats = new List<BotThreat>();
+            sight.Look(0f).Arm = new BossArm { Intent = ArmIntent.Strike, Target = Home };
+            sight.Look(.1f);
+            Assert.That(sight.Recall(.14f, .15f, threats), Is.Null);
+            var seen = sight.Recall(.2f, .15f, threats);
+            Assert.That(seen.Arm.Intent, Is.EqualTo(ArmIntent.Strike));
+            Assert.That(seen.Age, Is.EqualTo(.2f));
+            Assert.That(sight.Recall(.26f, .15f, threats).Arm.Intent, Is.EqualTo(ArmIntent.None));
+            Assert.That(sight.Look(.3f).Arm.Intent, Is.EqualTo(ArmIntent.None));
+            sight.Clear();
+            Assert.That(sight.Recall(2f, .15f, threats), Is.Null);
+        }
+
+        [Test]
+        public void NearbyBulletCanOverrideThePreferredSideOfAWarnedPin()
+        {
+            var view = new BotGlimpse
+            {
+                Age = .15f,
+                Arm = new BossArm
+                {
+                    Intent = ArmIntent.Pin, Action = EnemySpawnerAuthoring.DefaultBoss.Arms.Pin,
+                    Target = Home, HalfLength = 1.75f,
+                },
+            };
+            var pickups = new[] { new BotPickup(Home, true) };
+            var clear = new BotPilot(BotSkill.Expert, 1).Steer(Ship(Home), Field, view.Threats, pickups, .1f, view);
+            Assert.That(clear.x, Is.Positive);
+            view.Threats.Add(new BotThreat(Home + new float2(.45f, .3f), new float2(0f, -6f), BulletRadius, true));
+            var dodge = new BotPilot(BotSkill.Expert, 1).Steer(Ship(Home), Field, view.Threats, pickups, .1f, view);
+            Assert.That(dodge.x, Is.Negative);
+        }
+
+        [TestCase(ArmIntent.Guard, false, 0f)]
+        [TestCase(ArmIntent.Pin, true, 0f)]
+        [TestCase(ArmIntent.Strike, false, 1.4f)]
+        public void HarmlessArmsDoNotDriveThePilotAway(ArmIntent intent, bool spent, float age)
+        {
+            var view = new BotGlimpse
+            {
+                Age = .15f,
+                Arm = new BossArm
+                {
+                    Intent = intent, Action = EnemySpawnerAuthoring.DefaultBoss.Arms.Strike, Target = Home,
+                    Spent = spent, Age = age,
+                },
+            };
+            var pilot = new BotPilot(BotSkill.Expert, 1);
+            var target = pilot.Steer(Ship(Home), Field, view.Threats, new[] { new BotPickup(Home, true) }, .1f, view);
+            Assert.That(target, Is.EqualTo(Home));
+        }
+
+        [TestCase(-1f)]
+        [TestCase(1f)]
+        public void VisibleLoomThreadsGuideTheShipBeforeTheSweepAndReleaseTheBrokenSide(float side)
+        {
+            var fold = new LoomFold
+            {
+                Centre = new float2(-side, 4.5f), Side = side, Age = .8f, Speed = 3.3f, Width = 5f,
+                Settings = new LoomSettings
+                {
+                    Warning = 1.35f, Sweep = 3.9f, WarpSeconds = .3f, GrowSeconds = .25f,
+                    WeaveSeconds = .65f, CoreRadius = .4f, HalfThickness = .075f,
+                },
+            };
+            var sight = new BotSight();
+            sight.Look(0f).SeeFold(fold);
+            var recalled = new List<BotThreat>();
+            var view = sight.Recall(.3f, .3f, recalled);
+            Assert.That(recalled, Is.Empty);
+            var pilot = new BotPilot(BotSkill.Average, 1);
+            var target = pilot.Steer(Ship(Home), Field, recalled, NoPickups, .1f, view);
+            Assert.That(target.x * side, Is.LessThan(-.5f));
+            sight.Recall(.65f, .3f, recalled);
+            Assert.That(recalled, Has.Count.EqualTo(2));
+            Assert.That(recalled[1].ThreadSide, Is.EqualTo(side));
+            Assert.That(recalled[1].Position.y, Is.EqualTo(4.5f - .1f * fold.Speed).Within(.0001f));
+            sight.Recall(5f, .3f, recalled);
+            Assert.That(recalled, Is.Empty);
+            Assert.That(view.ThroughGap(Ship(Home), Home, .3f), Is.EqualTo(Home));
+            view.Reset(1f);
+            fold.Spent = true;
+            view.SeeFold(fold);
+            Assert.That(view.ThroughGap(Ship(Home), Home, .3f), Is.EqualTo(Home));
+            fold.Spent = false;
+            fold.Age = .4f;
+            view.SeeFold(fold);
+            Assert.That(view.ThroughGap(Ship(Home), Home, .3f), Is.EqualTo(Home));
         }
 
         [Test]
@@ -177,7 +318,7 @@ namespace BachAta.Tests.Bots
         public void Recall_LoomOnlyBlocksItsOwnSideAsItTravels(float side)
         {
             var sight = new BotSight();
-            sight.Look(0f).Add(new BotThreat(new float2(side, 2f), new float2(0f, -4f), 0.1f, false, side));
+            sight.Look(0f).Threats.Add(new BotThreat(new float2(side, 2f), new float2(0f, -4f), 0.1f, false, side));
             var recalled = new List<BotThreat>();
             sight.Recall(0.25f, 0.2f, recalled);
             Assert.That(recalled[0].DistanceSq(float2.zero, 0.25f), Is.EqualTo(1f));
@@ -195,6 +336,19 @@ namespace BachAta.Tests.Bots
             manager.SetComponentData(link, new CircleCollider { Radius = 0.2f });
             Assert.That(BotDirector.TrySeeEnemy(manager, link, out var threat), Is.True);
             Assert.That(threat.Radius, Is.EqualTo(0.2f));
+        }
+
+        [Test]
+        public void Sight_IgnoresHarmlessBossPartsUntilTheyFinishForming()
+        {
+            using var world = new World("BotSight");
+            var manager = world.EntityManager;
+            var part = manager.CreateEntity(typeof(BossPart), typeof(BossForming), typeof(LocalTransform), typeof(CircleCollider));
+            manager.SetComponentData(part, new CircleCollider { Radius = .4f });
+            Assert.That(BotDirector.TrySeeEnemy(manager, part, out _), Is.False);
+            manager.SetComponentEnabled<BossForming>(part, false);
+            Assert.That(BotDirector.TrySeeEnemy(manager, part, out var threat), Is.True);
+            Assert.That(threat.IsBossPart, Is.True);
         }
 
         [Test]
@@ -276,6 +430,11 @@ namespace BachAta.Tests.Bots
             return new BotShip(position, ShipSpeed, Limit, ShipRadius);
         }
 
+        private static float2 Advance(float2 ship, float2 target, float step)
+        {
+            return PlayerMovementSystem.StepToward(ship, math.clamp(target, -Limit, Limit), ShipSpeed * step);
+        }
+
         // Flies the ship as the game does (to the bot's target at full speed) while the threats move
         // on; the least room there ever was between hitboxes, below zero for a hit.
         private static float Fly(BotSkill skill, float2 start, IReadOnlyList<BotThreat> threats, float seconds)
@@ -295,9 +454,7 @@ namespace BachAta.Tests.Bots
                     least = math.min(least, math.distance(ship, position) - ShipRadius - threat.Radius);
                 }
 
-                var target = math.clamp(pilot.Steer(Ship(ship), Field, seen, NoPickups, Step), -Limit, Limit);
-                var offset = target - ship;
-                ship += math.length(offset) <= ShipSpeed * Step ? offset : math.normalize(offset) * ShipSpeed * Step;
+                ship = Advance(ship, pilot.Steer(Ship(ship), Field, seen, NoPickups, Step), Step);
             }
 
             return least;

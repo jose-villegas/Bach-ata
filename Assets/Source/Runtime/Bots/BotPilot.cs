@@ -30,6 +30,7 @@ namespace BachAta.Bots
 
         private readonly BotSkill skill;
         private readonly List<BotThreat> near = new();
+        private readonly BotForecast forecast = new();
         private Random random;
         private float2 heading;
         private float clock;
@@ -44,7 +45,8 @@ namespace BachAta.Bots
         }
 
         /// <summary>Where the bot drags the ship to this frame, given what it has seen.</summary>
-        internal float2 Steer(in BotShip ship, float2 halfExtents, IReadOnlyList<BotThreat> threats, IReadOnlyList<BotPickup> pickups, float deltaTime)
+        internal float2 Steer(in BotShip ship, float2 halfExtents, IReadOnlyList<BotThreat> threats, IReadOnlyList<BotPickup> pickups,
+            float deltaTime, BotGlimpse view = null)
         {
             clock += deltaTime;
             if (Lapsing())
@@ -53,7 +55,13 @@ namespace BachAta.Bots
             }
 
             var goal = TryBestPickup(ship.Position, halfExtents, pickups, out var pickup) ? pickup : Hunt(ship.Position, halfExtents, threats);
-            Gather(ship.Position, threats);
+            if (view != null)
+            {
+                goal = BotForecast.SafeGoal(view, ship, goal, skill);
+            }
+
+            forecast.Read(view, skill.WarningHorizon, PlanStep);
+            Gather(ship.Position, threats, view != null && view.Route.Diving);
             var wanted = Plan(ship, goal) - ship.Position + Wobble() * skill.Wobble;
             heading = math.lerp(wanted, heading, math.exp(-skill.Sharpness * deltaTime));
             return ship.Position + heading;
@@ -73,7 +81,7 @@ namespace BachAta.Bots
             for (var step = 1; step <= steps; step++)
             {
                 var time = step * PlanStep;
-                position = math.clamp(ship.Position + direction * (ship.Speed * math.min(time, dash)), -ship.Limit, ship.Limit);
+                position = ship.At(direction, dash, time);
                 var sooner = 1f - 0.5f * time / (steps * PlanStep);
                 foreach (var threat in threats)
                 {
@@ -100,7 +108,7 @@ namespace BachAta.Bots
         private float2 Plan(in BotShip ship, float2 goal)
         {
             var best = ship.Position;
-            var bestCost = Cost(ship, float2.zero, 0f, goal, near, skill.Horizon, skill.Berth);
+            var bestCost = Score(ship, float2.zero, 0f, goal);
             for (var i = 0; i < Directions; i++)
             {
                 math.sincos(2f * math.PI * i / Directions, out var sin, out var cos);
@@ -108,11 +116,11 @@ namespace BachAta.Bots
                 foreach (var fraction in Dashes)
                 {
                     var dash = fraction * skill.Horizon;
-                    var cost = Cost(ship, direction, dash, goal, near, skill.Horizon, skill.Berth);
+                    var cost = Score(ship, direction, dash, goal);
                     if (cost < bestCost)
                     {
                         bestCost = cost;
-                        best = math.clamp(ship.Position + direction * (ship.Speed * dash), -ship.Limit, ship.Limit);
+                        best = ship.At(direction, dash, dash);
                     }
                 }
             }
@@ -120,14 +128,20 @@ namespace BachAta.Bots
             return best;
         }
 
-        // The threats within sight: the rest the bot doesn't plan around.
-        private void Gather(float2 ship, IReadOnlyList<BotThreat> threats)
+        private float Score(in BotShip ship, float2 direction, float dash, float2 goal)
+        {
+            return Cost(ship, direction, dash, goal, near, skill.Horizon, skill.Berth)
+                + forecast.Cost(ship, direction, dash, skill.Horizon, skill.Berth, HitCost);
+        }
+
+        private void Gather(float2 ship, IReadOnlyList<BotThreat> threats, bool diving)
         {
             near.Clear();
             var sightSq = skill.SightRadius * skill.SightRadius;
             foreach (var threat in threats)
             {
-                if (threat.DistanceSq(ship, 0f) <= sightSq)
+                // The forecast already moves the diving modules along their marked paths.
+                if (!(diving && threat.IsBossPart) && threat.DistanceSq(ship, 0f) <= sightSq)
                 {
                     near.Add(threat);
                 }
@@ -218,6 +232,11 @@ namespace BachAta.Bots
             Speed = speed;
             Limit = limit;
             Radius = radius;
+        }
+
+        internal float2 At(float2 direction, float dash, float time)
+        {
+            return math.clamp(Position + direction * (Speed * math.min(time, dash)), -Limit, Limit);
         }
     }
 

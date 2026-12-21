@@ -1,11 +1,10 @@
 # Bots
 
 Two bots play the game unattended, so balance changes can be judged by how far runs get rather than
-by feel. The **expert** reacts in 0.15 s, sees threats 6 units away, plans 0.8 s ahead and steers
-cleanly. The **average** bot reacts in 0.3 s, sees 3.5 units, plans 0.4 s ahead, gives threats a
-narrower berth, steers loosely with some drift, and has a half-second lapse of attention about
-every 10 seconds. Neither is a real
-person: compare runs of the same bot across tunings, not a bot against a player.
+by feel. The **expert** reacts in 0.15 s, sees nearby threats 6 units away, plans ordinary dodges
+0.8 s ahead and steers cleanly. The **average** bot reacts in 0.3 s, sees 3.5 units, plans ordinary
+dodges 0.4 s ahead, gives threats a narrower berth, steers loosely with some drift, and has a
+half-second lapse of attention about every 10 seconds. Compare runs of the same bot across tunings.
 
 The code is in `Assets/Source/Runtime/Bots/`; the device tools are in `Tools/bots/`.
 
@@ -13,16 +12,24 @@ The code is in `Assets/Source/Runtime/Bots/`; the device tools are in `Tools/bot
 
 ```mermaid
 flowchart LR
-    World["Bullets and enemies, this frame"] --> Sight["BotSight: the field as it was one reaction time ago, carried on along each one's velocity"]
-    Sight --> Pilot["BotPilot: goal, a planned move, wobble, lapses"]
+    World["Bullets, enemies and visible warnings"] --> Sight["BotSight: one reaction time ago"]
+    Sight --> Pilot["BotPilot: dodge nearby threats and steer toward a goal"]
+    Sight --> Forecast["BotForecast: where marked attacks will hit"]
+    Forecast --> Pilot
     Pickups["Pickups in reach"] --> Pilot
     Pilot --> Input["PlayerInput: fire, drag target"]
 ```
 
 - **It always fires** and drives the ship by a drag target, as a finger would.
-- **It sees late.** Every frame it takes a glimpse of the bullets and enemies; it acts on the
-  glimpse from one reaction time ago, each threat moved on along its velocity, as people carry
-  straight motion forward. A bullet fired, or a turn, reaches it only after its reaction time.
+- **It sees late.** Each skill has a fixed reaction delay. The bot uses the newest frame at least
+  that old, so frame timing can add a fraction of a frame. It carries bullets and enemies forward
+  and counts down the warnings it saw.
+- **It reads warnings.** The bot lines up with gaps in Loom threads, tentacle gates and shock
+  rings. A broken diamond or tentacle opens its side. It checks marked boss attacks up to
+  **1.35 s** ahead for average and **2 s** for expert, including dives, arm strikes and pins,
+  lasers, pincers, mines and rotors. Later waves enter the plan as their own warnings appear.
+- **It can change course.** A marked pickup gets a safer approach point until the danger
+  passes. The bot can still dodge an incoming bullet on the way.
 - **It goes for a pickup** in reach (power counting as closer), else holds near the bottom of the
   field under the lowest enemy ahead.
 - **It plans a move** every frame. It tries holding still and a dash in each of sixteen directions
