@@ -8,6 +8,9 @@ namespace BachAta.Rendering
 {
     internal partial class BossRenderSystem
     {
+        private const int BurstSectors = 24;
+        private const int BurstLines = 2 * BurstSectors;
+
         private void DrawRoute(in BossRoute route, DynamicBuffer<BossJoint> joints, float scale)
         {
             if (!route.Warning || route.Kind is not (RouteKind.Swoop or RouteKind.Lunge))
@@ -77,7 +80,7 @@ namespace BachAta.Rendering
 
                 if (special.Kind == SpecialKind.Mines)
                 {
-                    Mine(piece, special, scale);
+                    Mine(piece, special, i, scale);
                 }
                 else if (piece.Elapsed < 0f)
                 {
@@ -163,7 +166,7 @@ namespace BachAta.Rendering
             }
         }
 
-        private void Mine(in BossHazard piece, in BossSpecial special, float scale)
+        private void Mine(in BossHazard piece, in BossSpecial special, int index, float scale)
         {
             var solid = piece.Elapsed >= 0f;
             var batch = batches[solid ? Danger : Warning];
@@ -172,7 +175,11 @@ namespace BachAta.Rendering
             {
                 var charge = BossPulse.WindUp(-piece.Elapsed, special.Tuning.Warning);
                 Circle(batch, piece.A, piece.Radius * (1f - charge), scale * 2f, false);
-                Dashes(batch, special.Mounts[0].Shoulder, piece.A, scale);
+                if (!special.Simultaneous || index == 0)
+                {
+                    Dashes(batch, special.Mounts[0].Shoulder, piece.A, scale);
+                }
+
                 return;
             }
 
@@ -182,6 +189,40 @@ namespace BachAta.Rendering
                 math.sincos(i * math.PI / 6f, out var s, out var c);
                 var ray = new float2(c, s) * piece.Radius;
                 batch.Stroke(piece.A - ray, piece.A + ray, scale * 1.5f);
+            }
+        }
+
+        private void DrawBurst(in MineBurst burst, float scale)
+        {
+            var age = burst.Progress;
+            for (var i = 0; i < burst.Centres.Length; i++)
+            {
+                var random = new Random((uint)(i + 1) * 7919u);
+                var phase = random.NextFloat(0f, 2f * math.PI);
+                for (var line = 0; line < BurstLines; line++)
+                {
+                    // Offset the two broken rings by half a sector. Each fragment keeps its
+                    // angle as the colour channels jump apart along the expanding radius.
+                    var angle = phase + line * (math.PI / BurstSectors);
+                    var offset = (line % 2 == 0 ? 0.16f : -0.22f) + random.NextFloat(-0.09f, 0.09f);
+                    var length = random.NextFloat(0.45f, 1f);
+                    var life = random.NextFloat(0.45f, 1f);
+                    if (age >= life)
+                    {
+                        continue;
+                    }
+
+                    math.sincos(angle, out var s, out var c);
+                    var direction = new float2(c, s);
+                    var fade = 1f - math.smoothstep(life * 0.3f, life, age);
+                    var tear = math.sin(line * 71f + math.floor(age * 12f) * 43f);
+                    var radius = burst.Front + burst.Radius * (offset + tear * 0.13f);
+                    var point = burst.Centres[i] + direction * radius;
+                    var edge = new float2(-s, c) * (radius * math.PI / BurstSectors * length * fade);
+                    var split = direction * (scale * 3f + burst.Radius * 0.09f * tear);
+                    batches[Glitch].Stroke(point - edge - split, point + edge - split, scale * 3.5f * fade);
+                    batches[Flash].Stroke(point - edge + split, point + edge + split, scale * 2.4f * fade);
+                }
             }
         }
 

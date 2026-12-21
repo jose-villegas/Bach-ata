@@ -146,7 +146,7 @@ namespace BachAta.Effects
                 if (hasArm && SystemAPI.TryGetSingleton<BossSettings>(out var bossSettings))
                 {
                     minSpacing = math.saturate(bossSettings.Weight.MinSpacingFraction);
-                    // Rams add momentum to the same springs as the bullets and the ship.
+                    // Rams and mines add momentum to the same springs as the bullets and the ship.
                     weighed = new BossWeightJob { Grid = settings, Settings = bossSettings, Loads = loads, Velocity = velocity }.Schedule(shot);
                 }
 
@@ -174,6 +174,8 @@ namespace BachAta.Effects
                 DeltaTime = deltaTime,
                 Decay = math.exp(-settings.Damping * deltaTime),
                 MinSpacing = minSpacing,
+                Boss = boss,
+                Specials = SystemAPI.GetComponentLookup<BossSpecial>(true),
             }.Schedule(settings.Count, BatchSize, shot);
 
             state.Dependency = new MoveJob { Displacement = displacement, Velocity = velocity, DeltaTime = deltaTime }
@@ -524,6 +526,8 @@ namespace BachAta.Effects
             public float DeltaTime;
             public float Decay;
             public float MinSpacing;
+            public Entity Boss;
+            [ReadOnly] public ComponentLookup<BossSpecial> Specials;
 
             public void Execute(int index)
             {
@@ -549,7 +553,62 @@ namespace BachAta.Effects
                 var upper = new float2(
                     column + 1 < Grid.Columns ? Displacement[index + 1].x - centre.x + room : float.MaxValue,
                     row + 1 < Grid.Rows ? Displacement[index + Grid.Columns].y - centre.y + room : float.MaxValue);
-                return math.clamp(speed * DeltaTime, lower * 0.5f, upper * 0.5f) / DeltaTime;
+                var step = math.clamp(speed * DeltaTime, lower * 0.5f, upper * 0.5f);
+                if (Specials.GetRefRO(Boss).ValueRO.Pieces > 0)
+                {
+                    step = LimitShear(index, column, row, step);
+                }
+
+                return step / DeltaTime;
+            }
+
+            private float2 LimitShear(int index, int column, int row, float2 step)
+            {
+                // A blast can turn a triangle inside out even when both axes keep their spacing.
+                // Walk the same six triangles around this vertex as GridRenderSystem.Triangles.
+                var right = column + 1 < Grid.Columns;
+                var up = row + 1 < Grid.Rows;
+                var x = new float2(Grid.Spacing, 0f);
+                var y = new float2(0f, Grid.Spacing);
+                var centre = Displacement[index];
+                var east = right ? x + Displacement[index + 1] - centre : default;
+                var north = up ? y + Displacement[index + Grid.Columns] - centre : default;
+                var west = column > 0 ? Displacement[index - 1] - centre - x : default;
+                var south = row > 0 ? Displacement[index - Grid.Columns] - centre - y : default;
+                var scale = math.max(Approach(step, east, north), Approach(step, west, south));
+                if (column > 0 && up)
+                {
+                    var diagonal = y - x + Displacement[index + Grid.Columns - 1] - centre;
+                    scale = math.max(scale, math.max(Approach(step, north, diagonal), Approach(step, diagonal, west)));
+                }
+
+                if (row > 0 && right)
+                {
+                    var diagonal = x - y + Displacement[index - Grid.Columns + 1] - centre;
+                    scale = math.max(scale, math.max(Approach(step, south, diagonal), Approach(step, diagonal, east)));
+                }
+
+                var room = 0.5f * (1f - MinSpacing);
+                return scale > room ? step * (room / scale) : step;
+            }
+
+            private float Approach(float2 step, float2 a, float2 b)
+            {
+                // In the triangle's own basis, each vertex can spend just under half the
+                // distance toward its neighbours. Motion away from them stays unrestricted.
+                var area = a.x * b.y - a.y * b.x;
+                if (area <= 0f)
+                {
+                    return 0f;
+                }
+
+                var alongA = step.x * b.y - step.y * b.x;
+                var alongB = a.x * step.y - a.y * step.x;
+                // Reserve the area of a fully compressed cell. Without it, a sustained
+                // squeeze can shrink the triangle below floating-point precision.
+                var min = MinSpacing * Grid.Spacing;
+                var room = math.max(1e-6f, area - min * min);
+                return (math.max(0f, alongA) + math.max(0f, alongB)) / room;
             }
 
             private float2 Deviation(int column, int row)

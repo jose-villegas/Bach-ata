@@ -83,10 +83,12 @@ namespace BachAta.Effects
                 web = new WebTint(special, settings, centre, grid.Spacing);
             }
 
+            SystemAPI.TryGetSingleton<MineBurst>(out var burst);
             new FillJob
             {
                 Grid = grid,
                 Web = web,
+                Burst = burst,
                 Displacement = displacement,
                 Vertices = vertices,
                 Warp = warpPixels,
@@ -238,6 +240,7 @@ namespace BachAta.Effects
         {
             public Grid Grid;
             public WebTint Web;
+            public MineBurst Burst;
             [ReadOnly] public NativeArray<float2> Displacement;
             [WriteOnly] public NativeArray<Vertex> Vertices;
             [WriteOnly] public NativeArray<half2> Warp;
@@ -250,10 +253,25 @@ namespace BachAta.Effects
                 Vertices[index] = new Vertex
                 {
                     Position = new float3(position, Depth),
-                    Color = Web.Color(position, brightness),
+                    Color = Web.Color(position, brightness) * Visibility(position),
                     Uv = new float2((float)(index % Grid.Columns) / Grid.Columns, (float)(index / Grid.Columns + Grid.Wraps) / Grid.Rows),
                 };
                 Warp[index] = new half2(offset);
+            }
+
+            private readonly float Visibility(float2 point)
+            {
+                var visibility = 1f;
+                for (var i = 0; i < Burst.Centres.Length; i++)
+                {
+                    var age = Burst.Progress;
+                    var distance = math.distance(point, Burst.Centres[i]);
+                    var band = math.abs(distance - Burst.Front) / Burst.Radius;
+                    var fade = math.smoothstep(0f, 1f, band);
+                    visibility = math.min(visibility, math.lerp(fade, 1f, age));
+                }
+
+                return visibility;
             }
         }
     }

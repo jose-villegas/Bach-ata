@@ -4,6 +4,12 @@ using Unity.Mathematics;
 
 namespace BachAta.Bosses
 {
+    internal enum MineMode : byte
+    {
+        Sequential,
+        Simultaneous,
+    }
+
     [Serializable]
     internal struct PatternSettings
     {
@@ -13,9 +19,14 @@ namespace BachAta.Bosses
         public float RingReach;
         public float GapDegrees;
         public float JawHeight;
+        public MineMode MineMode;
         public float MineRadius;
         public float MineDelay;
         public float MineHold;
+        public float MineKick;
+        public float GlitchSeconds;
+        public float WarpStrength;
+        public float WarpSpread;
         public float RotorRadius;
         public float RotorHub;
         public float RotorDegrees;
@@ -28,7 +39,16 @@ namespace BachAta.Bosses
             JawHeight = math.clamp(JawHeight, 0.5f, bounds.y);
             MineRadius = math.clamp(MineRadius, 0.2f, bounds.x / 3f);
             MineDelay = math.max(0.2f, MineDelay);
-            MineHold = math.clamp(MineHold, 0.1f, MineDelay);
+            MineHold = math.max(0.1f, MineHold);
+            GlitchSeconds = math.max(0f, GlitchSeconds);
+            if (MineMode == MineMode.Sequential)
+            {
+                MineHold = math.min(MineHold, MineDelay);
+                GlitchSeconds = math.min(GlitchSeconds, MineDelay);
+            }
+
+            WarpStrength = math.clamp(WarpStrength, 0f, 1.5f);
+            WarpSpread = math.clamp(WarpSpread, 0.5f, bounds.x);
             RotorRadius = math.clamp(RotorRadius, beam * 4f, bounds.x);
             RotorHub = math.clamp(RotorHub, beam * 2f, RotorRadius - beam);
             RotorDegrees = math.clamp(RotorDegrees, -360f, 360f);
@@ -71,19 +91,44 @@ namespace BachAta.Bosses
         private const int JawSegments = 3;
         private const int PatternCount = SpecialKind.Rotor - SpecialKind.ShockRing + 1;
         internal const int MineCount = 3;
+        internal const int ClusterCount = 5;
 
         internal readonly int Pieces => Kind switch
         {
             SpecialKind.ShockRing => RingSegments,
             SpecialKind.Pincers => 2 * JawSegments,
-            SpecialKind.Mines => MineCount,
+            SpecialKind.Mines => Simultaneous ? ClusterCount : MineCount,
             SpecialKind.Rotor => 4,
             _ => 0,
         };
 
         internal readonly bool Damaging => Kind is SpecialKind.Laser or SpecialKind.Tentacles || Pieces > 0;
+        internal readonly bool Simultaneous => Tuning.Patterns.MineMode == MineMode.Simultaneous;
+        internal readonly float2 Pivot => Target + new float2(0f, PivotSide * Tuning.Patterns.PivotDistance);
+        internal readonly float RotorTurn => side * math.radians(Tuning.Patterns.RotorDegrees);
         private readonly float PivotSide => Target.y <= 0f ? 1f : -1f;
-        private readonly float2 Pivot => Target + new float2(0f, PivotSide * Tuning.Patterns.PivotDistance);
+
+        internal readonly float MineDelay(int index)
+        {
+            return Simultaneous ? 0f : index * Tuning.Patterns.MineDelay;
+        }
+
+        internal readonly float2 MineCentre(int index)
+        {
+            var radius = Tuning.Patterns.MineRadius;
+            var stride = radius * 2f;
+            var limit = math.max(0f, Bounds - new float2(stride + radius, radius));
+            var centre = math.clamp(Target, -limit, limit);
+            var sign = index % 2 == 1 ? side : -side;
+            if (index >= MineCount)
+            {
+                // Offset the second row towards mid-field, leaving the far side open.
+                return centre + new float2(sign * radius * 1.5f, PivotSide * stride);
+            }
+
+            centre.x += index == 0 ? 0f : sign * stride;
+            return centre;
+        }
 
         internal readonly BossHazard Hazard(int index, float ahead = 0f)
         {
@@ -176,24 +221,20 @@ namespace BachAta.Bosses
         private readonly BossHazard Mine(int index, float clock)
         {
             var pattern = Tuning.Patterns;
-            var elapsed = clock - index * pattern.MineDelay;
+            var elapsed = clock - MineDelay(index);
             if (elapsed < -Tuning.Warning || elapsed >= pattern.MineHold)
             {
                 return default;
             }
 
-            var radius = pattern.MineRadius;
-            var stride = math.min(radius * 2f, Bounds.x - radius);
-            var limit = math.max(0f, Bounds - new float2(stride + radius, radius));
-            var centre = math.clamp(Target, -limit, limit);
-            centre.x += index == 0 ? 0f : (index == 1 ? side : -side) * stride;
-            return new BossHazard(centre, centre, radius, elapsed);
+            var centre = MineCentre(index);
+            return new BossHazard(centre, centre, pattern.MineRadius, elapsed);
         }
 
         private readonly BossHazard Blade(int index, float clock, float t)
         {
             var pattern = Tuning.Patterns;
-            var axis = Unit((index + 0.5f) * math.PI * 0.5f + side * math.radians(pattern.RotorDegrees) * t);
+            var axis = Unit((index + 0.5f) * math.PI * 0.5f + RotorTurn * t);
             return new BossHazard(Pivot + axis * pattern.RotorHub, Pivot + axis * pattern.RotorRadius, Tuning.BeamRadius, clock);
         }
 
