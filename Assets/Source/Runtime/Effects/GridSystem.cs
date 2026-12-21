@@ -146,7 +146,8 @@ namespace BachAta.Effects
                 if (hasArm && SystemAPI.TryGetSingleton<BossSettings>(out var bossSettings))
                 {
                     minSpacing = math.saturate(bossSettings.Weight.MinSpacingFraction);
-                    weighed = new BossWeightJob { Grid = settings, Settings = bossSettings, Loads = loads }.Schedule(state.Dependency);
+                    // Rams add momentum to the same springs as the bullets and the ship.
+                    weighed = new BossWeightJob { Grid = settings, Settings = bossSettings, Loads = loads, Velocity = velocity }.Schedule(shot);
                 }
 
                 var holes = holeQuery.ToComponentDataListAsync<GridHole>(state.WorldUpdateAllocator, shot, out var gathered);

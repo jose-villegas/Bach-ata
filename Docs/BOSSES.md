@@ -51,6 +51,8 @@ Under **Boss → Specials**, tune **Warning** for the special attack, **Shot War
 
 Watch the short amber trails under the modules before a fast dive. **171** swoops on wings, **21** lunges on claws, **26** follows the ship in steps, **937** weaves and **23** strafes. A swinging tail also supports a swoop; ribs can weave. Hybrids alternate their available moves.
 
+[Watch both rams](BossRam.webp) with gunfire and specials delayed. The grid bunches in front of the boss and spreads along its flanks. As it pulls back, the wave keeps travelling in the attack direction. The wake is safe to cross. Under **Boss → Weight**, tune **Ram Kick** for strength, **Ram Half Width** for reach to each side and **Ram Band** for the depth of the moving front.
+
 Breaking the module leading a move sends the body back toward its orbit. Breaking drives reduces its travel. The lowest module leaves room along the bottom. Tune timing, depth and speed under **Boss → Routes** and the attacks under **Boss → Specials**.
 
 ## Read the grid

@@ -74,11 +74,20 @@ namespace BachAta.Bosses
                 var travel = Settings.Travel * power;
                 body.Travel = math.lerp(body.Travel, travel, math.saturate(DeltaTime * 4f));
                 body.Pose(joints);
+                body.RamStep = 0f;
                 if (Transforms.HasComponent(Player))
                 {
                     var player = Transforms[Player].Position.xy;
                     var thrust = Settings.Travel > 0f ? body.Travel / Settings.Travel : power;
+                    var previous = body.Route.Offset;
                     body.Route.Step(DeltaTime, joints, Settings, player, Bounds, thrust);
+                    if (body.Route.Diving && !body.Route.Warning)
+                    {
+                        // Transfer only forward travel, excluding orbit, wall corrections and retreat.
+                        var forward = math.normalizesafe(body.Route.Destination);
+                        body.RamStep = math.max(0f, math.dot(body.Route.Offset - previous, forward));
+                    }
+
                     special.Step(DeltaTime, joints, player, Bounds, arm.Intent != ArmIntent.None, ref Emitters, Settings);
                     if (special.Kind == SpecialKind.Web)
                     {

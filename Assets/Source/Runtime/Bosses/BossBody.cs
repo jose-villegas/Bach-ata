@@ -74,6 +74,7 @@ namespace BachAta.Bosses
         public float Load;
         public bool Shielded;
         public BossRoute Route;
+        public float RamStep;
 
         internal readonly void Pose(DynamicBuffer<BossJoint> joints)
         {

@@ -79,6 +79,9 @@ namespace BachAta.Enemies
                 Arms = 0.48f,
                 MinSpacingFraction = 0.1f,
                 Pulse = 1.65f,
+                RamKick = 4.8f,
+                RamHalfWidth = 4.2f,
+                RamBand = 1.65f,
             },
             Routes = new RouteSettings
             {
