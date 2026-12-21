@@ -32,6 +32,8 @@ namespace BachAta.Presentation.Localization
             internal const string Survive = "objective.survive";
             internal const string Score = "objective.score";
             internal const string Kills = "objective.kills";
+            internal const string Core = "objective.core";
+            internal const string Parts = "objective.parts";
             internal const string Rounds = "objective.rounds";
             internal const string Any = "objective.any";
             internal const string All = "objective.all";

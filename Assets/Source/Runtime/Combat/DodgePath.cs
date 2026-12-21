@@ -1,3 +1,4 @@
+using BachAta.Bosses;
 using BachAta.Looms;
 using Unity.Mathematics;
 
@@ -37,6 +38,33 @@ namespace BachAta.Combat
             return CrossesSegment(fold, radius, launch, math.min(wait, end) - launch, start, float2.zero)
                 || CrossesSegment(fold, radius, math.max(launch, wait), end - math.max(launch, wait),
                     start + velocity * math.max(0f, launch - wait), velocity);
+        }
+
+        internal bool Crosses(in BossArm arm, float radius)
+        {
+            var from = math.max(0f, arm.UntilContact);
+            var to = math.min(wait + travel, arm.UntilRelease);
+            if (from > to)
+            {
+                return false;
+            }
+
+            var a = start + velocity * math.max(0f, from - wait);
+            var b = start + velocity * math.max(0f, to - wait);
+            var reach = arm.Action.Radius + radius;
+            // Closest pair between the ship's path and the vertical capsule axis: either
+            // endpoint against the other segment, or an intersection at the pin's X.
+            var tip = new float2(0f, arm.HalfLength);
+            var distance = math.min(math.lengthsq(arm.Offset(a)), math.lengthsq(arm.Offset(b)));
+            distance = math.min(distance, ClosestSq(a - arm.Target - tip, b - a, 1f));
+            distance = math.min(distance, ClosestSq(a - arm.Target + tip, b - a, 1f));
+            if (math.abs(b.x - a.x) > 1e-5f)
+            {
+                var t = math.saturate((arm.Target.x - a.x) / (b.x - a.x));
+                distance = math.min(distance, math.lengthsq(arm.Offset(math.lerp(a, b, t))));
+            }
+
+            return distance <= reach * reach;
         }
 
         private static bool CrossesSegment(in LoomFold fold, float radius, float from, float duration, float2 ship, float2 heading)

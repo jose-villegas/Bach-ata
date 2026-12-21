@@ -1,3 +1,4 @@
+using BachAta.Bosses;
 using BachAta.Combat;
 using BachAta.Looms;
 using BachAta.Player;
@@ -25,6 +26,7 @@ namespace BachAta.Effects
     [UpdateInGroup(typeof(GameplaySystemGroup))]
     [UpdateAfter(typeof(CollisionSystem))]
     [UpdateAfter(typeof(PlayerLifeSystem))]
+    [UpdateAfter(typeof(BossVictorySystem))]
     public partial struct GridSystem : ISystem
     {
         // The hold's limits before lines cross: at -1 every point near the centre lands on it, and
@@ -131,10 +133,19 @@ namespace BachAta.Effects
             }
 
             // Where each point is held, worked out once: the springs read it five times per point.
-            var flat = holeQuery.IsEmptyIgnoreFilter && foldQuery.IsEmptyIgnoreFilter;
+            var hasArm = SystemAPI.TryGetSingletonEntity<BossArm>(out var boss);
+            var flat = !hasArm && holeQuery.IsEmptyIgnoreFilter && foldQuery.IsEmptyIgnoreFilter;
             var held = CollectionHelper.CreateNativeArray<float2>(flat ? 0 : settings.Count, state.WorldUpdateAllocator);
             if (held.Length > 0)
             {
+                var loads = CollectionHelper.CreateNativeArray<float3>(hasArm ? settings.Count : 0, state.WorldUpdateAllocator,
+                    NativeArrayOptions.ClearMemory);
+                var weighed = state.Dependency;
+                if (hasArm && SystemAPI.TryGetSingleton<BossSettings>(out var bossSettings))
+                {
+                    weighed = new BossWeightJob { Grid = settings, Settings = bossSettings, Loads = loads }.Schedule(state.Dependency);
+                }
+
                 var holes = holeQuery.ToComponentDataListAsync<GridHole>(state.WorldUpdateAllocator, shot, out var gathered);
                 var folds = foldQuery.ToComponentDataListAsync<LoomFold>(state.WorldUpdateAllocator, shot, out var pulled);
                 shot = new HoldJob
@@ -143,7 +154,11 @@ namespace BachAta.Effects
                     Holes = holes,
                     Held = held,
                     Folds = folds,
-                }.Schedule(settings.Count, BatchSize, JobHandle.CombineDependencies(gathered, pulled));
+                    Boss = boss,
+                    Arms = SystemAPI.GetComponentLookup<BossArm>(true),
+                    Loads = loads,
+                    Velocity = velocity,
+                }.Schedule(settings.Count, BatchSize, JobHandle.CombineDependencies(gathered, pulled, weighed));
             }
 
             var sprung = new SpringJob
@@ -215,6 +230,10 @@ namespace BachAta.Effects
         [BurstCompile]
         private struct HoldJob : IJobParallelFor
         {
+            public Entity Boss;
+            [ReadOnly] public ComponentLookup<BossArm> Arms;
+            [ReadOnly] public NativeArray<float3> Loads;
+            public NativeArray<float2> Velocity;
             [ReadOnly] public NativeList<LoomFold> Folds;
             public Grid Grid;
             [ReadOnly] public NativeList<GridHole> Holes;
@@ -234,8 +253,44 @@ namespace BachAta.Effects
                     held += Hold(point, hole.Position, hole.Radius, hole.Strength, hole.Twist);
                 }
 
+                if (Boss != Entity.Null)
+                {
+                    var velocity = Velocity[index];
+                    held += ArmPressure(Arms[Boss], point, ref velocity, BossWeightJob.Offset(Loads[index]));
+                    Velocity[index] = velocity;
+                }
+
                 Held[index] = held;
             }
+        }
+
+        internal static float2 ArmPressure(in BossArm arm, float2 point, ref float2 velocity, float2 body = default)
+        {
+            if (arm.Intent == ArmIntent.None || arm.Action.PullRadius <= 0f)
+            {
+                return body;
+            }
+
+            var offset = arm.Offset(point);
+            var radius = arm.Action.PullRadius;
+            var falloff = math.saturate(1f - math.lengthsq(offset) / (radius * radius));
+            if (arm.Landed)
+            {
+                // One impulse on contact. The normal springs carry the wave past the footprint.
+                velocity += offset / radius * (arm.Action.Impact * falloff * falloff);
+            }
+
+            var grip = math.clamp(arm.Action.PullStrength, 0f, -MinHoldStrength);
+            var load = math.smoothstep(0f, 1f, arm.Charge) * (1f - arm.Return);
+            if (arm.Intent == ArmIntent.Strike && arm.UntilContact <= 0f)
+            {
+                load = -load;
+            }
+
+            // At full contact the hand owns the centre of its footprint. Keep the
+            // silhouette outside it without doubling the pinch where they overlap.
+            var pressure = grip * load * falloff * falloff;
+            return body * (1f - math.abs(pressure)) - offset * pressure;
         }
 
         [BurstCompile]

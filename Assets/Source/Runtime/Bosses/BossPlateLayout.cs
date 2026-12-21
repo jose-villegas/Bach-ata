@@ -1,0 +1,158 @@
+using Unity.Entities;
+using Unity.Mathematics;
+
+namespace BachAta.Bosses
+{
+    internal readonly struct BossSpan
+    {
+        internal readonly float2 Centre;
+        internal readonly float2 Axis;
+        internal readonly float2 Size;
+        internal readonly float Bend;
+
+        internal BossSpan(float2 a, float2 b, float width, float overlap, float bend = 0f)
+        {
+            Centre = (a + b) * 0.5f;
+            Axis = b - a;
+            Size = new float2(math.length(Axis) + overlap, width);
+            Bend = bend;
+        }
+    }
+
+    // X is a fraction of the live link, Y a perpendicular offset in the generator's design space.
+    [InternalBufferCapacity(0)]
+    internal struct BossPlate : IBufferElementData
+    {
+        internal readonly PlateKind Kind;
+        internal readonly int From;
+        internal readonly int To;
+        private readonly float2 start;
+        private readonly float2 end;
+        private readonly float overlap;
+        private float width;
+        private float bend;
+
+        internal BossPlate(PlateKind kind, int from, int to, float2 start, float2 end, float overlap, float width)
+        {
+            Kind = kind;
+            From = from;
+            To = to;
+            this.start = start;
+            this.end = end;
+            this.overlap = overlap;
+            this.width = width;
+            bend = 0f;
+        }
+
+        internal void Fit(in PlateSample sample)
+        {
+            width *= sample.Width;
+            bend = sample.Bend;
+        }
+
+        internal readonly bool Visible(in BossJoint joint)
+        {
+            return joint.Role == BossRole.Frame || joint.Part != Entity.Null;
+        }
+
+        internal readonly BossSpan Pose(DynamicBuffer<BossJoint> joints, float scale)
+        {
+            var origin = joints[From].Position;
+            var axis = joints[To].Position - origin;
+            var normal = math.normalizesafe(new float2(-axis.y, axis.x)) * scale;
+            var a = origin + start.x * axis + start.y * normal;
+            var b = origin + end.x * axis + end.y * normal;
+            return new BossSpan(a, b, width * scale, overlap * scale, bend);
+        }
+    }
+
+    internal static class BossPlateLayout
+    {
+        internal static void Build(in BossBody body, DynamicBuffer<BossJoint> joints, in BossSettings settings,
+            in BossPlating plating, DynamicBuffer<BossPlate> plates)
+        {
+            plates.Clear();
+            var random = new Unity.Mathematics.Random(math.hash(new uint2(body.Seed, 44u)) | 1u);
+            var feathers = random.NextInt(2, 4);
+            var sweep = random.NextFloat(0.65f, 1.2f);
+            var length = body.Family == BossFamily.Carrier ? 150f : 116f;
+            plates.Add(new BossPlate(PlateKind.Mantle, 0, 0, 0f, 0f, length, 0.9f));
+            for (var i = 0; i < joints.Length; i++)
+            {
+                var joint = joints[i];
+                if (joint.Parent < 0)
+                {
+                    continue;
+                }
+
+                var clearance = joint.Parent == 0 ? settings.Module(joints[0].Role).Radius * 1.28f : 0f;
+                var span = math.length(joint.Offset);
+                var trim = math.min(0.7f, clearance / span);
+                if (joint.Role == BossRole.Frame)
+                {
+                    Cover(plates, body.Family, i, joint, feathers, sweep, trim);
+                }
+                else
+                {
+                    var end = math.max(trim, 1f - settings.Module(joint.Role).Radius / span);
+                    plates.Add(new BossPlate(PlateKind.Spar, joint.Parent, i, new float2(trim, 0), new float2(end, 0), 5f, 1f));
+                }
+            }
+
+            for (var i = 0; i < plates.Length; i++)
+            {
+                ref var plate = ref plates.ElementAt(i);
+                plate.Fit(new PlateSample(body.Seed, plate.Kind, plating.Profile(plate.Kind)));
+            }
+        }
+
+        private static void Cover(DynamicBuffer<BossPlate> plates, BossFamily family, int i, in BossJoint joint, int feathers, float sweep, float trim)
+        {
+            var side = joint.Fin < 0f ? -1f : 1f;
+            var span = new float2(1f, 0f);
+            var start = new float2(trim, 0f);
+            if (joint.Brace >= 0)
+            {
+                var breadth = family == BossFamily.Carrier ? 0.95f : 0.45f;
+                plates.Add(new BossPlate(PlateKind.Shell, joint.Brace, i, new float2(0.08f, 0), span, 8f, side * breadth));
+            }
+
+            switch (family)
+            {
+                case BossFamily.Wing:
+                    Feathers(plates, i, joint, feathers, sweep, trim);
+                    break;
+                case BossFamily.Spine:
+                    var kind = joint.Fin == 0 ? PlateKind.Ridge : PlateKind.Shell;
+                    plates.Add(new BossPlate(kind, joint.Parent, i, start, span, 16f, side * 0.89f));
+                    break;
+                case BossFamily.Carrier:
+                    var hull = joint.Fin == 0;
+                    plates.Add(new BossPlate(PlateKind.Ridge, joint.Parent, i, start, span, 16f, side * (hull ? 2.1f : 1f)));
+                    break;
+                default:
+                    plates.Add(new BossPlate(PlateKind.Shell, joint.Parent, i, start, span, 18f, side));
+                    break;
+            }
+
+            if (joint.Fin != 0 && (family == BossFamily.Pincer || family == BossFamily.Comet))
+            {
+                var tip = new float2(1.11f, joint.Fin * sweep * 1.27f);
+                plates.Add(new BossPlate(PlateKind.Blade, joint.Parent, i, new float2(math.max(0.28f, trim), 0f), tip, 12f, side));
+            }
+        }
+
+        private static void Feathers(DynamicBuffer<BossPlate> plates, int i, in BossJoint joint, int count, float sweep, float trim)
+        {
+            var side = math.sign(joint.Fin);
+            for (var k = 0; k < count; k++)
+            {
+                var t = (k + 0.5f) / count;
+                var end = new float2(t + sweep * (1.1f - 0.36f * t), joint.Fin * (3.1f - t));
+                plates.Add(new BossPlate(PlateKind.Blade, joint.Parent, i, new float2(math.max(t, trim), 0), end, 16f, side * 0.78f));
+            }
+
+            plates.Add(new BossPlate(PlateKind.Shell, joint.Parent, i, new float2(trim, 0f), new float2(1f, 0), 18f, side * 1.12f));
+        }
+    }
+}

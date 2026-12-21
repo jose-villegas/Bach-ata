@@ -1,3 +1,4 @@
+using BachAta.Bosses;
 using BachAta.Combat;
 using BachAta.Effects;
 using BachAta.Enemies;
@@ -70,6 +71,11 @@ namespace BachAta.Worms
         [BurstCompile]
         public void OnUpdate(ref SystemState state)
         {
+            if (SystemAPI.HasSingleton<BossBody>())
+            {
+                return;
+            }
+
             var settings = SystemAPI.GetSingleton<WormSettings>();
             var halfExtents = SystemAPI.GetSingleton<Playfield>().HalfExtents;
             var holes = holeQuery.ToEntityListAsync(state.WorldUpdateAllocator, state.Dependency, out var listed);

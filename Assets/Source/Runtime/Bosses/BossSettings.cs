@@ -1,0 +1,90 @@
+using System;
+using Unity.Entities;
+using Unity.Mathematics;
+
+namespace BachAta.Bosses
+{
+    [Serializable]
+    internal struct BossModule
+    {
+        public int Health;
+        public float Radius;
+        public int2 Symmetry;
+        public float2 Radial;
+        public float2 Curvature;
+        public float2 Aspect;
+        public float3 Tint;
+        public float Neck;
+        public float Flare;
+        public float Curl;
+        public float Bend;
+
+        internal BossModule(int health, float radius, int2 symmetry, float2 radial, float2 curvature, float2 aspect, float3 tint)
+        {
+            Health = health;
+            Radius = radius;
+            Symmetry = symmetry;
+            Radial = radial;
+            Curvature = curvature;
+            Aspect = aspect;
+            Tint = tint;
+            Neck = 0f;
+            Flare = 0f;
+            Curl = 0f;
+            Bend = 0f;
+        }
+    }
+
+    [Serializable]
+    internal struct BossWeight
+    {
+        public float SettleSeconds;
+        public float Spread;
+        public float Sag;
+        public float Pull;
+        public float Armor;
+        public float Modules;
+        public float Arms;
+    }
+
+    [Serializable]
+    internal struct BossSettings : IComponentData
+    {
+        public uint FirstSeed;
+        public float Period;
+        public float Travel;
+        public float DriveShare;
+        public float2 OpenFraction;
+        public int ScorePerHealth;
+        public int ContactDamage;
+        public float VolleyInterval;
+        public float FirstShot;
+        public float Stagger;
+        public int FanCount;
+        public int SpiralCount;
+        public float SpreadDegrees;
+        public float SpinDegrees;
+        public BossWeight Weight;
+        public ArmSettings Arms;
+        public BossModule Core;
+        public BossModule Projector;
+        public BossModule Drive;
+        public BossModule Fan;
+        public BossModule Spiral;
+        public BossModule Aimed;
+
+        internal readonly BossModule Module(BossRole role)
+        {
+            return role switch
+            {
+                BossRole.Core => Core,
+                BossRole.Projector => Projector,
+                BossRole.Drive => Drive,
+                BossRole.Fan => Fan,
+                BossRole.Spiral => Spiral,
+                BossRole.Aimed => Aimed,
+                _ => default,
+            };
+        }
+    }
+}

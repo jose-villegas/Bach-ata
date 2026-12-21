@@ -1,3 +1,4 @@
+using BachAta.Bosses;
 using BachAta.Combat;
 using BachAta.Effects;
 using BachAta.Enemies;
@@ -32,7 +33,7 @@ namespace BachAta.Rules
         [BurstCompile]
         public void OnCreate(ref SystemState state)
         {
-            clearedQuery = SystemAPI.QueryBuilder().WithAny<PlayerBulletTag, EnemyBulletTag, Pickup, WormHole, LoomDissolve>().Build();
+            clearedQuery = SystemAPI.QueryBuilder().WithAny<PlayerBulletTag, EnemyBulletTag, Pickup, WormHole, LoomDissolve, BossBody, BossPart>().Build();
             requestQuery = SystemAPI.QueryBuilder().WithAll<QuitRequest>().Build();
             state.RequireForUpdate(requestQuery);
         }
@@ -54,6 +55,8 @@ namespace BachAta.Rules
             foreach (var gameState in SystemAPI.Query<RefRW<GameState>>())
             {
                 gameState.ValueRW.Phase = GamePhase.Ready;
+                gameState.ValueRW.Practice = BossGoal.None;
+                gameState.ValueRW.BossRemaining = 0;
             }
 
             // A game over leaves the ship wrecked and the lives spent; the intro shows it whole.

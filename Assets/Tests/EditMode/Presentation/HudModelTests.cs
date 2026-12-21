@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using BachAta.Bosses;
 using BachAta.Presentation.Hud;
 using BachAta.Tests.Localization;
 using BachAta.Presentation.Scores;
@@ -152,6 +153,22 @@ namespace BachAta.Tests.Presentation
             model.Apply(Snapshot(score: 1500, lives: 3, health: 3));
 
             Assert.That(model.BestText, Is.EqualTo("HI 1,500"));
+        }
+
+        [Test]
+        public void PracticeShowsItsScoreWithoutClaimingARecordOrHighlightingThePreviousRun()
+        {
+            model.SetHighScores(new[] { new HighScoreEntry(1000, 2, false) }, 0);
+            var state = new GameState { Practice = BossGoal.Core, Score = 2400, Phase = GamePhase.Victory };
+            model.Apply(new HudSnapshot(state, 3, 3, ""));
+            Assert.That(model.ScoreText, Is.EqualTo("2,400"));
+            Assert.That(model.BestText, Is.EqualTo("HI 1,000"));
+            Assert.That(model.NewHighScoreRank, Is.EqualTo(HighScores.NotRanked));
+
+            state.Practice = BossGoal.None;
+            state.Phase = GamePhase.Ready;
+            model.Apply(new HudSnapshot(state, 3, 3, ""));
+            Assert.That(model.BestText, Is.EqualTo("HI 1,000"));
         }
 
         [TestCase(GamePhase.GameOver)]

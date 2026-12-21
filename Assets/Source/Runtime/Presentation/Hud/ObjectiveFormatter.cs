@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Text;
+using BachAta.Bosses;
 using BachAta.Presentation.Localization;
 using BachAta.Rules;
 using BachAta.Simulation;
@@ -19,6 +20,8 @@ namespace BachAta.Presentation.Hud
         private readonly StringBuilder builder = new();
         private readonly List<int> lastProgress = new();
         private WinMode lastMode;
+        private BossGoal lastPractice;
+        private int lastRemaining;
         private int lastWins;
         private Language lastLanguage;
         private string text;
@@ -38,6 +41,15 @@ namespace BachAta.Presentation.Hud
             lastMode = mode;
             lastWins = state.Wins;
             lastLanguage = localizer.Language;
+            lastPractice = state.Practice;
+            lastRemaining = state.BossRemaining;
+            if (lastPractice != BossGoal.None)
+            {
+                var key = lastPractice == BossGoal.Core ? LocalizationKeys.Objective.Core : LocalizationKeys.Objective.Parts;
+                text = localizer.Format(key, LocalizationArgs.Value, lastRemaining);
+                return text;
+            }
+
             lastProgress.Clear();
             for (var i = 0; i < conditions.Length; i++)
             {
@@ -64,7 +76,17 @@ namespace BachAta.Presentation.Hud
         // Exact comparison of the displayed (whole-number) progress; no hashing.
         private bool Changed(WinMode mode, DynamicBuffer<WinConditionElement> conditions, in GameState state)
         {
-            if (mode != lastMode || conditions.Length != lastProgress.Count || state.Wins != lastWins || localizer.Language != lastLanguage)
+            if (localizer.Language != lastLanguage || lastPractice != state.Practice)
+            {
+                return true;
+            }
+
+            if (lastPractice != BossGoal.None)
+            {
+                return lastRemaining != state.BossRemaining;
+            }
+
+            if (mode != lastMode || conditions.Length != lastProgress.Count || state.Wins != lastWins)
             {
                 return true;
             }

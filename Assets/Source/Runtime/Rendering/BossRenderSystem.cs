@@ -1,0 +1,280 @@
+using BachAta.Bosses;
+using BachAta.Player;
+using Unity.Entities;
+using Unity.Mathematics;
+using Unity.Transforms;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace BachAta.Rendering
+{
+    [UpdateInGroup(typeof(PresentationSystemGroup))]
+    internal partial class BossRenderSystem : SystemBase
+    {
+        private const int Ring = (int)BossRole.Aimed + 1;
+        private const int Guard = Ring + 1;
+        private const int Warning = Guard + 1;
+        private const int Danger = Warning + 1;
+        private const int Plates = Danger + 1;
+        private readonly Batch[] batches = new Batch[Plates + (int)PlateKind.Arm + 1];
+        private Mesh quad;
+        private Entity prepared;
+
+        protected override void OnCreate()
+        {
+            RequireForUpdate<BossBody>();
+            RequireForUpdate<BossSettings>();
+            RequireForUpdate<BossPlating>();
+            RequireForUpdate<LoomLook>();
+        }
+
+        protected override void OnUpdate()
+        {
+            var template = SystemAPI.GetSingleton<LoomLook>().Material;
+            if (!template.IsValid())
+            {
+                return;
+            }
+
+            var settings = SystemAPI.GetSingleton<BossSettings>();
+            var target = SystemAPI.TryGetSingletonEntity<PlayerTag>(out var ship)
+                ? SystemAPI.GetComponent<LocalTransform>(ship).Position.xy : float2.zero;
+            foreach (var (body, joints, plates, arm, root) in SystemAPI.Query<RefRO<BossBody>, DynamicBuffer<BossJoint>,
+                DynamicBuffer<BossPlate>, RefRO<BossArm>>().WithEntityAccess())
+            {
+                if (prepared != root)
+                {
+                    Prepare(template.Value, body.ValueRO, settings, joints, plates);
+                    prepared = root;
+                }
+
+                Draw(body.ValueRO, settings, joints, plates, target, arm.ValueRO);
+            }
+        }
+
+        protected override void OnStopRunning()
+        {
+            Release();
+            prepared = Entity.Null;
+        }
+
+        private void Prepare(Material template, in BossBody body, in BossSettings settings, DynamicBuffer<BossJoint> joints, DynamicBuffer<BossPlate> plates)
+        {
+            Release();
+            quad ??= Resources.GetBuiltinResource<Mesh>("Quad.fbx");
+            var plating = SystemAPI.GetSingleton<BossPlating>();
+            foreach (var plate in plates)
+            {
+                var index = Plates + (int)plate.Kind;
+                if (batches[index] == null)
+                {
+                    var shape = new BossPlateShape(body.Seed, plate.Kind, plating.Profile(plate.Kind));
+                    batches[index] = new Batch(template, plating.Tint, plates.Length, shape.Texture());
+                }
+            }
+
+            var links = new BossPlateShape(body.Seed, PlateKind.Arm, plating.Profile(PlateKind.Arm));
+            batches[Plates + (int)PlateKind.Arm] = new Batch(template, plating.Tint, BossArm.MaxPlates, links.Texture());
+            batches[Ring] = new Batch(template, settings.Projector.Tint, 40);
+            batches[Guard] = new Batch(template, settings.Projector.Tint * new float3(0.35f, 0.8f, 1f), 32);
+            batches[Warning] = new Batch(template, settings.Drive.Tint, 64);
+            batches[Danger] = new Batch(template, settings.Core.Tint, 64);
+            foreach (var joint in joints)
+            {
+                var index = (int)joint.Role;
+                if (joint.Role != BossRole.Frame && batches[index] == null)
+                {
+                    var module = settings.Module(joint.Role);
+                    batches[index] = new Batch(template, module.Tint, joints.Length, new BossOutline(body.Seed, module).Texture());
+                }
+            }
+        }
+
+        private void Release()
+        {
+            for (var i = 0; i < batches.Length; i++)
+            {
+                batches[i]?.Release();
+                batches[i] = null;
+            }
+        }
+
+        private void Draw(in BossBody body, in BossSettings settings, DynamicBuffer<BossJoint> joints,
+            DynamicBuffer<BossPlate> plates, float2 target, in BossArm arm)
+        {
+            foreach (var plate in plates)
+            {
+                if (!plate.Visible(joints[plate.To]))
+                {
+                    continue;
+                }
+
+                batches[Plates + (int)plate.Kind].Plate(plate.Pose(joints, body.Scale));
+            }
+
+            if (arm.Intent != ArmIntent.None)
+            {
+                DrawArm(arm, body.Scale);
+            }
+
+            foreach (var joint in joints)
+            {
+                if (joint.Part != Entity.Null)
+                {
+                    Module(joint, body, settings.Module(joint.Role).Radius * body.Scale, target);
+                }
+            }
+
+            foreach (var batch in batches)
+            {
+                batch?.Flush(quad);
+            }
+        }
+
+        private void DrawArm(in BossArm arm, float scale)
+        {
+            var batch = batches[Plates + (int)PlateKind.Arm];
+            System.Span<BossSpan> spans = stackalloc BossSpan[BossArm.MaxPlates];
+            var count = arm.Pose(spans);
+            for (var i = 0; i < count; i++)
+            {
+                batch.Plate(spans[i]);
+            }
+
+            if (!arm.Spent && arm.UntilRelease > 0f)
+            {
+                var tint = arm.Intent == ArmIntent.Guard ? Guard : arm.Active ? Danger : Warning;
+                Footprint(batches[tint], arm, scale);
+            }
+        }
+
+        private static void Footprint(Batch batch, in BossArm arm, float scale)
+        {
+            // Both the dashed warning and the solid contact rim trace the exact damage boundary.
+            var width = scale * (arm.Active ? 3.8f : 1.6f + arm.Charge);
+            for (var side = -1; side <= 1; side += 2)
+            {
+                var tip = arm.Target + new float2(0f, side * arm.HalfLength);
+                var previous = tip + new float2(side * arm.Action.Radius, 0f);
+                for (var i = 1; i <= 16; i++)
+                {
+                    math.sincos(i * math.PI / 16f, out var s, out var c);
+                    var next = tip + new float2(c, s) * (side * arm.Action.Radius);
+                    if (arm.Active || i % 2 == 0)
+                    {
+                        batch.Stroke(previous, next, width);
+                    }
+
+                    previous = next;
+                }
+
+                if (arm.HalfLength > 0f)
+                {
+                    var step = new float2(0f, -side * arm.HalfLength / 8f);
+                    for (var i = 0; i < 16; i += arm.Active ? 1 : 2)
+                    {
+                        batch.Stroke(previous + i * step, previous + (i + 1) * step, width);
+                    }
+                }
+            }
+        }
+
+        private void Module(in BossJoint joint, in BossBody body, float radius, float2 target)
+        {
+            var rotation = joint.Turn + math.atan2(joint.Offset.y, joint.Offset.x);
+            var mirror = joint.Offset.x < 0f ? -1f : 1f;
+            switch (joint.Role)
+            {
+                case BossRole.Aimed:
+                    var aim = target - joint.Position;
+                    rotation += 0.1f * math.sin(math.atan2(aim.y, aim.x) - rotation);
+                    break;
+                case BossRole.Spiral:
+                    rotation += mirror * 0.095f * math.sin(body.Phase * math.PI * 6f);
+                    break;
+                case BossRole.Core:
+                    if (body.Shielded)
+                    {
+                        Shield(joint.Position, radius * 1.35f, body.Phase);
+                    }
+
+                    rotation = body.Phase * math.PI * 2f;
+                    radius *= 1f + 0.06f * math.sin(10f * math.PI * body.Phase);
+                    break;
+            }
+
+            var size = new float2(1f, mirror) * (radius * 2f * BossOutline.Padding);
+            batches[(int)joint.Role].Add(joint.Position, math.degrees(rotation), size);
+        }
+
+        private void Shield(float2 centre, float radius, float phase)
+        {
+            var previous = centre + radius * math.mul(float2x2.Rotate(phase * math.PI * 2f), new float2(1f, 0f));
+            for (var k = 1; k <= 40; k++)
+            {
+                math.sincos((phase + k / 40f) * math.PI * 2f, out var s, out var c);
+                var next = centre + radius * new float2(c, s);
+                batches[Ring].Stroke(previous, next, radius * 0.06f);
+                previous = next;
+            }
+        }
+
+        private sealed class Batch
+        {
+            private readonly Matrix4x4[] matrices;
+            private readonly Material material;
+            private readonly Texture2D texture;
+            private int count;
+
+            internal Batch(Material template, float3 tint, int capacity, Texture2D outline = null)
+            {
+                matrices = new Matrix4x4[capacity];
+                material = new Material(template) { hideFlags = HideFlags.HideAndDontSave };
+                // Mirrored plates have a negative Y scale.
+                material.SetFloat("_Cull", (float)CullMode.Off);
+                material.SetColor("_BaseColor", new Color(tint.x, tint.y, tint.z, 1f));
+                texture = outline;
+                if (outline != null)
+                {
+                    material.SetTexture("_BaseMap", outline);
+                }
+            }
+
+            internal void Add(float2 centre, float degrees, float2 size)
+            {
+                matrices[count++] = Matrix4x4.TRS(new Vector3(centre.x, centre.y), Quaternion.Euler(0, 0, degrees), new Vector3(size.x, size.y, 1f));
+            }
+
+            internal void Stroke(float2 start, float2 end, float width)
+            {
+                // WormBar's bright stroke covers 52 by 4 pixels of its 64-pixel quad.
+                var d = end - start;
+                Add((start + end) * 0.5f, math.degrees(math.atan2(d.y, d.x)), new float2(math.length(d) * (64f / 52f), width * 16f));
+            }
+
+            internal void Plate(in BossSpan span)
+            {
+                Add(span.Centre, math.degrees(math.atan2(span.Axis.y, span.Axis.x)), span.Size * BossPlateShape.Padding);
+            }
+
+            internal void Flush(Mesh mesh)
+            {
+                if (count > 0)
+                {
+                    var draw = new RenderParams(material) { shadowCastingMode = ShadowCastingMode.Off, receiveShadows = false };
+                    Graphics.RenderMeshInstanced(draw, mesh, 0, matrices, count);
+                    count = 0;
+                }
+            }
+
+            internal void Release()
+            {
+                Object.Destroy(material);
+                if (texture != null)
+                {
+                    Object.Destroy(texture);
+                }
+            }
+        }
+    }
+}

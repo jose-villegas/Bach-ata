@@ -1,3 +1,4 @@
+using BachAta.Bosses;
 using BachAta.Combat;
 using BachAta.Looms;
 using BachAta.Player;
@@ -36,7 +37,8 @@ namespace BachAta.Enemies
         [BurstCompile]
         public void OnUpdate(ref SystemState state)
         {
-            if (SystemAPI.TryGetSingleton<Stress>(out var stress) && stress.Arena)
+            SystemAPI.TryGetSingleton<Stress>(out var stress);
+            if (stress.Arena || SystemAPI.HasSingleton<BossBody>())
             {
                 return;
             }

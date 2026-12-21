@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
+using BachAta.Bosses;
 using BachAta.Presentation.Localization;
 using BachAta.Presentation.Scores;
 using BachAta.Simulation;
@@ -122,13 +123,7 @@ namespace BachAta.Presentation.Hud
             var state = snapshot.State;
             var previous = current.State;
 
-            if (first || state.Score != previous.Score)
-            {
-                ScoreText = state.Score.ToString("N0", Culture);
-                Notify(nameof(ScoreText));
-                RefreshBest(state.Score);
-            }
-
+            ApplyScore(state, first);
             ApplyLives(snapshot, first);
 
             if (first || state.RoundsCleared != previous.RoundsCleared)
@@ -166,7 +161,7 @@ namespace BachAta.Presentation.Hud
             NewHighScoreRank = newRank;
             storedBest = entries.Count > 0 ? entries[0].Score : 0;
             WriteHighScores();
-            RefreshBest(current.State.Score);
+            RefreshBest(current.State);
         }
 
         /// <summary>A time of play as minutes and seconds (<c>2:05</c>), the same in every language.</summary>
@@ -222,6 +217,23 @@ namespace BachAta.Presentation.Hud
             }
 
             return string.Join("  ", parts);
+        }
+
+        private void ApplyScore(in GameState state, bool first)
+        {
+            if (first || state.Score != current.State.Score)
+            {
+                ScoreText = state.Score.ToString("N0", Culture);
+                Notify(nameof(ScoreText));
+            }
+
+            if (state.Practice != BossGoal.None && NewHighScoreRank != HighScores.NotRanked)
+            {
+                NewHighScoreRank = HighScores.NotRanked;
+                Notify(nameof(HighScoreRows));
+            }
+
+            RefreshBest(state);
         }
 
         private void ApplyLives(in HudSnapshot snapshot, bool first)
@@ -285,9 +297,10 @@ namespace BachAta.Presentation.Hud
             Notify(nameof(RoundText));
         }
 
-        private void RefreshBest(int score)
+        private void RefreshBest(in GameState state)
         {
-            var best = Math.Max(storedBest, score);
+            var best = state.Practice == BossGoal.None && state.Phase != GamePhase.Ready
+                ? Math.Max(storedBest, state.Score) : storedBest;
             if (best == shownBest)
             {
                 return;

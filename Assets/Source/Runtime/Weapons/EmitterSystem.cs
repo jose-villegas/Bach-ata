@@ -1,3 +1,4 @@
+using BachAta.Bosses;
 using BachAta.Combat;
 using BachAta.Looms;
 using BachAta.Player;
@@ -83,8 +84,11 @@ namespace BachAta.Weapons
                 Options = options,
                 Folds = SystemAPI.GetComponentLookup<LoomFold>(true),
             }.Schedule(filtered);
+            SystemAPI.TryGetSingletonEntity<BossArm>(out var boss);
             state.Dependency = new DecideJob
             {
+                Boss = boss,
+                Arms = SystemAPI.GetComponentLookup<BossArm>(true),
                 Volleys = held,
                 Options = options,
                 Emitters = SystemAPI.GetComponentLookup<Emitter>(true),
@@ -199,6 +203,8 @@ namespace BachAta.Weapons
         [BurstCompile]
         private struct DecideJob : IJob
         {
+            public Entity Boss;
+            [ReadOnly] public ComponentLookup<BossArm> Arms;
             [ReadOnly] public NativeReference<DodgeOptions> Options;
             [ReadOnly] public ComponentLookup<Emitter> Emitters;
             [ReadOnly] public ComponentLookup<LocalTransform> Transforms;
@@ -209,6 +215,11 @@ namespace BachAta.Weapons
             public void Execute()
             {
                 var remaining = Options.Value;
+                if (Boss != Entity.Null && remaining.Mask != 0)
+                {
+                    remaining.Exclude(Arms[Boss]);
+                }
+
                 if (remaining.Mask == 0)
                 {
                     Volleys.Clear();

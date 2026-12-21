@@ -1,3 +1,4 @@
+using BachAta.Bosses;
 using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
@@ -41,6 +42,86 @@ namespace BachAta.Enemies
         [Tooltip("Entry angle range below horizontal, degrees: low skims across, high dives. Clamped to 0..80.")]
         [SerializeField] private Vector2 sideAngleDegrees = new(15f, 40f);
 
+        [Header("Boss practice")]
+        [SerializeField] private BossSettings boss = DefaultBoss;
+        [SerializeField] private BossPlating plating = BossPlating.Default;
+
+        internal static BossSettings DefaultBoss => new()
+        {
+            FirstSeed = 19,
+            Period = 6f,
+            Travel = 25f,
+            DriveShare = 0.3f,
+            OpenFraction = new float2(0.25f, 0.6f),
+            ScorePerHealth = 20,
+            ContactDamage = 1,
+            VolleyInterval = 2.1f,
+            FirstShot = 1.6f,
+            Stagger = 0.43f,
+            FanCount = 5,
+            SpiralCount = 12,
+            SpreadDegrees = 62f,
+            SpinDegrees = 13f,
+            Weight = new BossWeight
+            {
+                SettleSeconds = 0.65f,
+                Spread = 1.4f,
+                Sag = 0.38f,
+                Pull = 0.4f,
+                Armor = 1.6f,
+                Modules = 3.2f,
+                Arms = 0.48f,
+            },
+            Arms = new ArmSettings
+            {
+                FirstMove = 1.2f,
+                Recovery = 0.85f,
+                Retract = 0.55f,
+                RepeatWeight = 0.18f,
+                LaneOffset = 1.85f,
+                PinLength = 3.5f,
+                Guard = new ArmAction
+                {
+                    Weight = 1f, Warning = 0.6f, Hold = 1.5f, Radius = 0.62f,
+                    PullRadius = 2.2f, PullStrength = 0.78f, Impact = 1.5f,
+                },
+                Pin = new ArmAction
+                {
+                    Weight = 1.1f, Warning = 1.15f, Hold = 1.65f, Radius = 0.28f,
+                    PullRadius = 1.65f, PullStrength = 0.85f, Impact = 2.5f,
+                },
+                Strike = new ArmAction
+                {
+                    Weight = 1.4f, Warning = 1.15f, Hold = 0.28f, Radius = 0.72f,
+                    PullRadius = 2.5f, PullStrength = 0.56f, Impact = 8f,
+                },
+            },
+            Core = new BossModule(120, 32, new int2(5, 6), new float2(3.2f, 3.8f), new float2(4.5f, 5.2f), 1.08f, new float3(2f, 0.16f, 0.65f))
+            {
+                Curl = 0.95f,
+            },
+            Projector = new BossModule(32, 21, 4, new float2(2.6f, 3f), new float2(5.3f, 6f), new float2(1.15f, 1.06f), new float3(0.86f, 0.36f, 2f))
+            {
+                Neck = 0.25f, Flare = 0.36f, Curl = -0.76f, Bend = 0.18f,
+            },
+            Drive = new BossModule(28, 20, 2, new float2(2.2f, 2.7f), new float2(1.1f, 1.4f), new float2(1.26f, 1f), new float3(2f, 0.76f, 0.16f))
+            {
+                Neck = 0.21f, Flare = -0.42f, Bend = 0.59f,
+            },
+            Fan = new BossModule(36, 22, 3, new float2(2.2f, 2.5f), new float2(5.5f, 6.2f), new float2(1.06f, 1.1f), new float3(0.12f, 1.5f, 2f))
+            {
+                Neck = 0.22f, Flare = 0.4f, Bend = 0.18f,
+            },
+            Spiral = new BossModule(42, 23, new int2(5, 7), new float2(2.9f, 3.3f), new float2(5.2f, 5.8f), 1.1f, new float3(0.12f, 1.5f, 2f))
+            {
+                Neck = 0.21f, Flare = 0.16f, Curl = 1.3f,
+            },
+            Aimed = new BossModule(30, 21, 2, new float2(1.4f, 1.8f), new float2(0.8f, 1f), new float2(1.28f, 0.91f), new float3(0.12f, 1.5f, 2f))
+            {
+                Neck = 0.18f, Flare = -0.3f, Bend = -0.18f,
+            },
+        };
+
         private class Baker : Baker<EnemySpawnerAuthoring>
         {
             public override void Bake(EnemySpawnerAuthoring authoring)
@@ -65,6 +146,8 @@ namespace BachAta.Enemies
                 // The first round starts at the starting gun: 1x, nothing to roll.
                 SpawnerRounds.BeginRound(ref spawner, 1f);
                 AddComponent(entity, spawner);
+                AddComponent(entity, authoring.boss);
+                AddComponent(entity, authoring.plating);
                 AddComponent(entity, new InitialEnemySpawner { Value = spawner });
                 AddComponent(entity, new EnemyEntry
                 {
