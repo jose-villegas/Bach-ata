@@ -85,7 +85,10 @@ namespace BachAta.Bosses
             BossPlateLayout.Build(body, joints, settings, plating, commands.AddBuffer<BossPlate>(root));
             var link = new PlateSample(seed, PlateKind.Arm, plating.Profile(PlateKind.Arm));
             commands.RemoveComponent<BossRequest>(root);
+            body.Route.Clock = -settings.Routes.FirstMove;
             commands.AddComponent(root, body);
+            commands.AddComponent(root, new BossSpecial { Clock = -settings.Specials.FirstMove });
+            commands.AddComponent<WebOutline>(root);
             commands.AddComponent(root, new BossArm { Age = -settings.Arms.FirstMove, Width = link.Width * body.Scale });
             commands.AddComponent<Dead>(root);
             commands.SetComponentEnabled<Dead>(root, false);
@@ -139,6 +142,7 @@ namespace BachAta.Bosses
                     emitter.Count = joint.Role == BossRole.Aimed ? 1 :
                         math.max(1, joint.Role == BossRole.Spiral ? settings.SpiralCount : settings.FanCount);
                     emitter.Timer = settings.FirstShot + gun++ * settings.Stagger;
+                    emitter.SinceFired = float.MaxValue;
                     emitter.Interval = math.max(0.1f, settings.VolleyInterval);
                     emitter.SpreadRadians = math.radians(settings.SpreadDegrees);
                     emitter.SpinRadians = math.radians(settings.SpinDegrees);

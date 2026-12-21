@@ -169,6 +169,9 @@ namespace BachAta.Tests.PlayMode
                 Assert.That(guns + podCount, Is.Positive);
                 Assert.That(pods.CalculateEntityCount(), Is.EqualTo(podCount));
                 Assert.That(manager.HasComponent<BossArm>(root), Is.True);
+                Assert.That(manager.HasComponent<BossSpecial>(root), Is.True);
+                Assert.That(config.Routes.Dive, Is.Positive);
+                Assert.That(config.Specials.GateWidth, Is.GreaterThan(config.Specials.TentacleRadius * 2f));
                 if (guns > 0)
                 {
                     while (bullets.IsEmptyIgnoreFilter && Time.realtimeSinceStartup < deadline)

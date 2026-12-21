@@ -67,6 +67,23 @@ namespace BachAta.Combat
             return distance <= reach * reach;
         }
 
+        internal bool Crosses(in BossSpecial special, float radius)
+        {
+            // Sample the moving edge at simulation cadence while holding the current shoulder.
+            var steps = math.max(1, (int)math.ceil((wait + travel) * 60f));
+            for (var i = 0; i <= steps; i++)
+            {
+                var ahead = i * (wait + travel) / steps;
+                var position = start + velocity * math.max(0f, ahead - wait);
+                if (special.Touches(position, radius, ahead))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         private static bool CrossesSegment(in LoomFold fold, float radius, float from, float duration, float2 ship, float2 heading)
         {
             if (duration < 0f)

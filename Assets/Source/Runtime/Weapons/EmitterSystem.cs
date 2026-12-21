@@ -60,6 +60,7 @@ namespace BachAta.Weapons
         private void ScheduleGuard(ref SystemState state, Entity player, VolleyGuard guard, float2 halfExtents, NativeList<Entity> held)
         {
             var options = new NativeReference<DodgeOptions>(state.WorldUpdateAllocator);
+            SystemAPI.TryGetSingletonEntity<BossArm>(out var boss);
             var due = new DueJob
             {
                 DeltaTime = SystemAPI.Time.DeltaTime,
@@ -71,6 +72,8 @@ namespace BachAta.Weapons
                 Volleys = held,
                 Options = options,
                 Guard = guard,
+                Boss = boss,
+                Webs = SystemAPI.GetComponentLookup<WebOutline>(true),
                 HalfExtents = halfExtents,
             }.Schedule(due);
             // Each chunk narrows the same set. A step without a due volley skips every chunk.
@@ -84,11 +87,11 @@ namespace BachAta.Weapons
                 Options = options,
                 Folds = SystemAPI.GetComponentLookup<LoomFold>(true),
             }.Schedule(filtered);
-            SystemAPI.TryGetSingletonEntity<BossArm>(out var boss);
             state.Dependency = new DecideJob
             {
                 Boss = boss,
                 Arms = SystemAPI.GetComponentLookup<BossArm>(true),
+                Specials = SystemAPI.GetComponentLookup<BossSpecial>(true),
                 Volleys = held,
                 Options = options,
                 Emitters = SystemAPI.GetComponentLookup<Emitter>(true),
@@ -118,6 +121,8 @@ namespace BachAta.Weapons
         [WithAll(typeof(PlayerTag))]
         private partial struct PrepareJob : IJobEntity
         {
+            public Entity Boss;
+            [ReadOnly] public ComponentLookup<WebOutline> Webs;
             [ReadOnly] public NativeList<Entity> Volleys;
             public NativeReference<DodgeOptions> Options;
             public VolleyGuard Guard;
@@ -127,8 +132,10 @@ namespace BachAta.Weapons
             {
                 if (!Volleys.IsEmpty)
                 {
-                    Options.Value = DodgeOptions.Create(transform.Position.xy, HalfExtents - movement.BoundsMargin,
-                        movement.Speed, movement.FocusSpeed, collider.Radius + Guard.Clearance, Guard.Reaction, Guard.Horizon);
+                    var position = transform.Position.xy;
+                    var speed = Webs.HasComponent(Boss) ? Webs.GetRefRO(Boss).ValueRO.SpeedAt(position) : 1f;
+                    Options.Value = DodgeOptions.Create(position, HalfExtents - movement.BoundsMargin,
+                        movement.Speed * speed, movement.FocusSpeed * speed, collider.Radius + Guard.Clearance, Guard.Reaction, Guard.Horizon);
                 }
             }
         }
@@ -205,6 +212,7 @@ namespace BachAta.Weapons
         {
             public Entity Boss;
             [ReadOnly] public ComponentLookup<BossArm> Arms;
+            [ReadOnly] public ComponentLookup<BossSpecial> Specials;
             [ReadOnly] public NativeReference<DodgeOptions> Options;
             [ReadOnly] public ComponentLookup<Emitter> Emitters;
             [ReadOnly] public ComponentLookup<LocalTransform> Transforms;
@@ -218,6 +226,10 @@ namespace BachAta.Weapons
                 if (Boss != Entity.Null && remaining.Mask != 0)
                 {
                     remaining.Exclude(Arms[Boss]);
+                    if (Specials.HasComponent(Boss))
+                    {
+                        remaining.Exclude(Specials[Boss]);
+                    }
                 }
 
                 if (remaining.Mask == 0)

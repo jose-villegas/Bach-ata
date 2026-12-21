@@ -67,6 +67,8 @@ namespace BachAta.Bosses
                 // Fold projecting fins toward the body before they reach the HUD or an edge.
                 var centre = joints[0].Position;
                 b = math.clamp(b, centre - new float2(276, 228) * scale, centre + new float2(276, 162) * scale);
+                var edge = (320f - overlap * 0.5f) * scale;
+                b.x = math.clamp(b.x, -edge, edge);
             }
 
             return new BossSpan(a, b, width * scale, overlap * scale, bend);

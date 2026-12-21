@@ -1,3 +1,4 @@
+using BachAta.Effects;
 using BachAta.Player;
 using BachAta.Simulation;
 using BachAta.Weapons;
@@ -26,13 +27,16 @@ namespace BachAta.Bosses
         public void OnUpdate(ref SystemState state)
         {
             SystemAPI.TryGetSingletonEntity<PlayerTag>(out var player);
+            SystemAPI.TryGetSingleton<Grid>(out var grid);
             new PoseJob
             {
+                Grid = grid,
                 Player = player,
                 Bounds = SystemAPI.GetSingleton<Playfield>().HalfExtents,
                 Settings = SystemAPI.GetSingleton<BossSettings>(),
                 Transforms = SystemAPI.GetComponentLookup<LocalTransform>(),
                 Protection = SystemAPI.GetComponentLookup<Invulnerability>(),
+                Emitters = SystemAPI.GetComponentLookup<Emitter>(),
                 DeltaTime = SystemAPI.Time.DeltaTime,
             }.Schedule();
         }
@@ -42,13 +46,15 @@ namespace BachAta.Bosses
         private partial struct PoseJob : IJobEntity
         {
             public BossSettings Settings;
+            public Grid Grid;
             public Entity Player;
             public float2 Bounds;
             public ComponentLookup<LocalTransform> Transforms;
             public ComponentLookup<Invulnerability> Protection;
+            public ComponentLookup<Emitter> Emitters;
             public float DeltaTime;
 
-            private void Execute(ref BossBody body, ref BossArm arm, ref DynamicBuffer<BossJoint> joints)
+            private void Execute(ref BossBody body, ref BossArm arm, ref BossSpecial special, ref DynamicBuffer<BossJoint> joints)
             {
                 var projectors = 0;
                 var lostDrives = 0;
@@ -64,12 +70,25 @@ namespace BachAta.Bosses
                 body.Load = math.saturate(body.Load + DeltaTime / math.max(0.01f, Settings.Weight.SettleSeconds));
                 body.Shielded = body.Phase < 1f - math.saturate(open);
                 // Ease into a shorter orbit so destroying a drive never teleports another target.
-                var travel = Settings.Travel * math.saturate(1f - lostDrives * Settings.DriveShare);
+                var power = math.saturate(1f - lostDrives * Settings.DriveShare);
+                var travel = Settings.Travel * power;
                 body.Travel = math.lerp(body.Travel, travel, math.saturate(DeltaTime * 4f));
                 body.Pose(joints);
                 if (Transforms.HasComponent(Player))
                 {
-                    arm.Step(DeltaTime, body, joints, Settings, Transforms[Player].Position.xy, Bounds);
+                    var player = Transforms[Player].Position.xy;
+                    var thrust = Settings.Travel > 0f ? body.Travel / Settings.Travel : power;
+                    body.Route.Step(DeltaTime, joints, Settings, player, Bounds, thrust);
+                    special.Step(DeltaTime, joints, player, Bounds, arm.Intent != ArmIntent.None, ref Emitters, Settings);
+                    if (special.Kind == SpecialKind.Web)
+                    {
+                        special.Web.Attach(Grid, special.Target, special.Tuning);
+                    }
+
+                    if (special.Kind == SpecialKind.None)
+                    {
+                        arm.Step(DeltaTime, body, joints, Settings, player, Bounds);
+                    }
                 }
 
                 Place(body, joints);

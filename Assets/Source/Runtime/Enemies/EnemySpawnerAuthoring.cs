@@ -77,6 +77,21 @@ namespace BachAta.Enemies
                 Armor = 1.6f,
                 Modules = 3.2f,
                 Arms = 0.48f,
+                MinSpacingFraction = 0.1f,
+                Pulse = 1.65f,
+            },
+            Routes = new RouteSettings
+            {
+                FirstMove = 1.6f, Warning = 0.95f, Rest = 1f, Retreat = 1.45f,
+                Dive = 5.6f, DashSeconds = 0.58f, HuntSeconds = 3.1f, TrackingSpeed = 3.2f, SafeStrip = 2.4f,
+            },
+            Specials = new SpecialSettings
+            {
+                FirstMove = 1f, Recovery = 2.6f, Warning = 1.15f, SweepTime = 2.7f,
+                BeamRadius = 0.15f, TentacleRadius = 0.19f, GateWidth = 1.95f, WaveDelay = 0.94f,
+                WebRadius = 2.15f, WebSpeed = 0.42f, WebSeconds = 3.6f,
+                BurstInterval = 0.21f, BurstCount = 9, Shots = 16, SpinDegrees = 9f,
+                ShotWarning = 0.48f, Release = 0.32f,
             },
             Arms = new ArmSettings
             {

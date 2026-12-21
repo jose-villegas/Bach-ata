@@ -100,6 +100,23 @@ namespace BachAta.Combat
             }
         }
 
+        internal void Exclude(in BossSpecial special)
+        {
+            if (special.Kind is not (SpecialKind.Laser or SpecialKind.Tentacles) || special.Spent || special.Clock < -horizon)
+            {
+                return;
+            }
+
+            for (var bits = Mask; bits != 0; bits &= bits - 1)
+            {
+                var index = math.tzcnt(bits);
+                if (paths[index].Crosses(special, radius))
+                {
+                    Mask &= ~(1u << index);
+                }
+            }
+        }
+
         private void Add(float2 velocity, float2 limit, float delay)
         {
             var path = new DodgePath(start, velocity, delay, horizon);
