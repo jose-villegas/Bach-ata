@@ -18,6 +18,7 @@ namespace BachAta.Bosses
         public float Lifespan;
         public float PopTrauma;
         public int Score;
+        public float HealthChance;
         public float Speed;
         public float Acceleration;
         public float Sight;

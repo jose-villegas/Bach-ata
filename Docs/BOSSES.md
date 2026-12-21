@@ -162,7 +162,9 @@ One pod swells and releases five minions at **2.4 s**. Its partner answers **0.6
 
 The young turn toward the ship, match nearby headings and spread apart when crowded. They nudge the grid as they fly and hurt on contact. One hit earns **50 base points** (100 on round 5), with a pop, a small ripple and a green outline.
 
-Destroying a pod clears its own minions and silences its beat. Its partner keeps going. Expired minions and those lost with a pod give no points. Only the pods count toward dismantling.
+Each minion kill has a **3%** base chance to drop a heart during the fight (**Boss → Swarm → Health Chance**). Missing health raises the chance. The usual three-pickup cap applies.
+
+Destroying a pod clears its own minions and silences its beat. Its partner keeps going. Expired minions and those lost with a pod give no points or hearts. Only the pods count toward dismantling.
 
 **Boss → Brood** sets the shared Gielis shape and color. The young inherit the pod's lobes, with a closed outline where the neck attaches. **Boss → Swarm** controls timing, numbers, size, lifespan and steering.
 

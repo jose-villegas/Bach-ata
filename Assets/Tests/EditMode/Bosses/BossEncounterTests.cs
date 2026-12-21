@@ -2,6 +2,7 @@ using BachAta.Bosses;
 using BachAta.Combat;
 using BachAta.Effects;
 using BachAta.Enemies;
+using BachAta.Pickups;
 using BachAta.Player;
 using BachAta.Rules;
 using BachAta.Simulation;
@@ -644,6 +645,7 @@ namespace BachAta.Tests.Bosses
             Assert.That(manager.IsComponentEnabled<Dead>(bullet), Is.True);
             Tick<BossVictorySystem>();
             Tick<BossSwarmSystem>();
+            Tick<DropSystem>();
             Tick<DeathSystem>();
             commands.Update();
         }

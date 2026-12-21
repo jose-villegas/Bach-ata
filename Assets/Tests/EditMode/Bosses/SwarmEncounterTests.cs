@@ -2,6 +2,7 @@ using BachAta.Bosses;
 using BachAta.Combat;
 using BachAta.Effects;
 using BachAta.Enemies;
+using BachAta.Pickups;
 using BachAta.Player;
 using BachAta.Presentation.Audio;
 using BachAta.Rendering;
@@ -173,6 +174,52 @@ namespace BachAta.Tests.Bosses
         }
 
         [Test]
+        public void MinionKillsDropHeartsDuringCombatAndShareTheBoardCap()
+        {
+            HatchWithHearts();
+            manager.SetComponentData(game, new WinRules { MaxPickups = 1, PowerDropCooldown = 20f });
+            using var swarm = manager.CreateEntityQuery(typeof(Minion));
+            using var children = swarm.ToEntityArray(Allocator.Temp);
+            var position = new float3(3f, -1f, 0f);
+            manager.SetComponentData(children[0], LocalTransform.FromPosition(position));
+            Shoot(children[0], 1);
+            using var pickups = manager.CreateEntityQuery(typeof(Pickup));
+            var heart = pickups.GetSingletonEntity();
+            Assert.That(manager.GetComponentData<Pickup>(heart).Kind, Is.EqualTo(PickupKind.Health));
+            Assert.That(manager.GetComponentData<LocalTransform>(heart).Position, Is.EqualTo(position));
+            Assert.That(manager.HasComponent<BossReward>(heart), Is.False);
+            Assert.That(ReadRun().BossRemaining, Is.Positive);
+
+            manager.SetComponentData(children[1], LocalTransform.FromPosition(-position));
+            Shoot(children[1], 1);
+            Assert.That(manager.Exists(children[1]), Is.False);
+            Assert.That(pickups.GetSingletonEntity(), Is.EqualTo(heart));
+            Assert.That(ReadRun().NextPowerDropAt, Is.Zero);
+        }
+
+        [Test]
+        public void ExpiringMinionsAndThoseClearedWithTheirPodLeaveNoHearts()
+        {
+            HatchWithHearts();
+            using var swarm = manager.CreateEntityQuery(typeof(Minion));
+            using var children = swarm.ToEntityArray(Allocator.Temp);
+            var minion = manager.GetComponentData<Minion>(children[0]);
+            minion.Remaining = 0f;
+            manager.SetComponentData(children[0], minion);
+            Tick<BossSwarmSystem>();
+            Tick<DropSystem>();
+            Tick<DeathSystem>();
+            commands.Update();
+            Assert.That(manager.Exists(children[0]), Is.False);
+            Assert.That(swarm.CalculateEntityCount(), Is.Positive);
+            Fly(100);
+            Shoot(minion.Pod, HealthOf(minion.Pod));
+            Assert.That(swarm.IsEmptyIgnoreFilter, Is.True);
+            using var pickups = manager.CreateEntityQuery(typeof(Pickup));
+            Assert.That(pickups.IsEmptyIgnoreFilter, Is.True);
+        }
+
+        [Test]
         public void MinionsScoreOnceOnShotOrRamAndNeverAdvanceDismantling()
         {
             var ship = Hatch(BossGoal.Dismantle);
@@ -301,6 +348,16 @@ namespace BachAta.Tests.Bosses
             var brood = manager.GetComponentData<BossBrood>(pod);
             brood.Timer = 0f;
             manager.SetComponentData(pod, brood);
+        }
+
+        private void HatchWithHearts()
+        {
+            PrepareRewards();
+            using var query = manager.CreateEntityQuery(typeof(BossSettings));
+            var settings = query.GetSingleton<BossSettings>();
+            settings.Swarm.HealthChance = 1f;
+            query.SetSingleton(settings);
+            Hatch(BossGoal.Core);
         }
 
         private Entity Hatch(BossGoal goal, uint seed = 20)

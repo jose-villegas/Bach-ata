@@ -46,12 +46,14 @@ The Loom gets Scouts and Gunships at 2:1. Turrets stop spawning 4 seconds before
 | Recovery · 0.15 s | The grid springs back. The opening shifts to the opposite side for the next pass. |
 
 Five passes over 27 seconds. Each diamond takes 25 damage and scores 500 before round bonuses.
+Each diamond you destroy has a **25%** base chance to drop a heart. Missing health raises the chance.
+Diamonds that finish their sweep or vanish in a shockwave drop nothing.
 Breaking one releases its side immediately, even on the crossing tick. The harmless thread
 dissolves outward in 0.4 seconds and sends two tall waves up and down the grid. The other side keeps sweeping.
 Each sweep can cost at most one shield point or one hit. A lost life's shockwave clears the
 fold and skips any pass due while the ring is active. The next pass gets its full warning.
 
-Tuning: `Worms` → `Loom` in `Gameplay.unity`. Set `Passes` to zero for worm-only waves.
+Tuning: `Worms` → `Loom` in `Gameplay.unity`. Set `Passes` to zero for worm-only waves. Set `Health Chance` on `Loom.prefab` to adjust the drop rate.
 
 ## Lifecycle
 

@@ -1,5 +1,6 @@
 using BachAta.Combat;
 using BachAta.Effects;
+using BachAta.Pickups;
 using BachAta.Player;
 using BachAta.Simulation;
 using Unity.Burst;
@@ -90,7 +91,7 @@ namespace BachAta.Bosses
             public bool HasTarget;
             public float DeltaTime;
 
-            private void Execute(in BossBody body, in DynamicBuffer<BossJoint> joints)
+            private void Execute(in BossBody body, in BossLoot loot, in DynamicBuffer<BossJoint> joints)
             {
                 RemoveOrphans();
                 if (!HasTarget || body.Entrance.Active)
@@ -111,7 +112,7 @@ namespace BachAta.Bosses
                     var count = brood.Advance(Settings, DeltaTime, alive);
                     if (count > 0)
                     {
-                        Release(joint, brood, count, body.Seed);
+                        Release(joint, brood, count, body.Seed, loot.Heart);
                         alive += count;
                     }
                 }
@@ -130,18 +131,18 @@ namespace BachAta.Bosses
                 }
             }
 
-            private void Release(in BossJoint joint, in BossBrood brood, int count, uint seed)
+            private void Release(in BossJoint joint, in BossBrood brood, int count, uint seed, Entity heart)
             {
                 var random = new Unity.Mathematics.Random(math.hash(new uint2(brood.Seed, brood.Beat)) | 1u);
                 var angle = random.NextFloat(0f, 2f * math.PI);
                 for (var i = 0; i < count; i++)
                 {
                     math.sincos(angle + i * (2f * math.PI / count), out var s, out var c);
-                    Hatch(joint, new float2(c, s), seed);
+                    Hatch(joint, new float2(c, s), seed, heart);
                 }
             }
 
-            private void Hatch(in BossJoint joint, float2 direction, uint seed)
+            private void Hatch(in BossJoint joint, float2 direction, uint seed, Entity heart)
             {
                 var child = Commands.CreateEntity();
                 var start = joint.Position + direction * Settings.Radius;
@@ -153,6 +154,11 @@ namespace BachAta.Bosses
                 Commands.AddComponent(child, new ContactDamage { Value = Damage });
                 Commands.AddComponent(child, new Health { Value = 1, Max = 1 });
                 Commands.AddComponent(child, new ScoreValue { Value = Settings.Score, Popup = PopupKind.MinionScore });
+                if (heart != Entity.Null && Settings.HealthChance > 0f)
+                {
+                    Commands.AddComponent(child, new Drop { HealthPrefab = heart, HealthChance = Settings.HealthChance });
+                }
+
                 Commands.AddComponent<Dead>(child);
                 Commands.SetComponentEnabled<Dead>(child, false);
             }

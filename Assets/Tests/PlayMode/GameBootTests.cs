@@ -3,11 +3,13 @@ using BachAta.Bosses;
 using BachAta.Combat;
 using BachAta.Enemies;
 using BachAta.Looms;
+using BachAta.Pickups;
 using BachAta.Presentation.Audio;
 using BachAta.Presentation.Hud;
 using BachAta.Presentation.Loading;
 using BachAta.Presentation.Scores;
 using BachAta.Rendering;
+using BachAta.Rules;
 using BachAta.Simulation;
 using BachAta.Worms;
 using NUnit.Framework;
@@ -64,6 +66,8 @@ namespace BachAta.Tests.PlayMode
             using var holes = manager.CreateEntityQuery(typeof(WormHole));
             using var turrets = manager.CreateEntityQuery(typeof(TurretTag));
             var settings = manager.GetComponentData<WormSettings>(waves.GetSingletonEntity());
+            var rules = manager.GetComponentData<WinRules>(game.GetSingletonEntity());
+            Assert.That(rules.HealthPity, Is.EqualTo(.3f));
             Assert.That(settings.Loom.Passes, Is.EqualTo(5));
             Assert.That(settings.Loom.DissolveSeconds, Is.Positive);
             Assert.That(settings.Loom.ReleaseKick, Is.Positive);
@@ -94,6 +98,7 @@ namespace BachAta.Tests.PlayMode
                     Assert.That(manager.GetComponentData<LoomFold>(core).Moving, Is.False);
                     Assert.That(manager.GetComponentData<CircleCollider>(core).Radius, Is.Zero);
                     Assert.That(manager.GetComponentData<Health>(core).Max, Is.EqualTo(25));
+                    AssertHeartDrop(manager, core, .25f);
                     var sprite = manager.GetSharedComponent<RenderSprite>(core);
                     Assert.That(sprite.Material.Value.name, Is.EqualTo("Loom"));
                 }
@@ -112,6 +117,14 @@ namespace BachAta.Tests.PlayMode
             Assert.That(manager.GetComponentData<LocalTransform>(left).Position.xy, Is.EqualTo(fold.Centre));
             Assert.That(manager.GetComponentData<LocalTransform>(right).Position.y, Is.EqualTo(fold.Centre.y));
             Assert.That(turrets.IsEmptyIgnoreFilter, Is.True);
+
+            // Force a heart even if the ship has held full health since boot.
+            rules.FullPity = 0f;
+            manager.SetComponentData(game.GetSingletonEntity(), rules);
+            var drop = manager.GetComponentData<Drop>(right);
+            drop.HealthChance = 1f;
+            manager.SetComponentData(right, drop);
+            var rightX = manager.GetComponentData<LoomFold>(right).Centre.x;
             Shoot(manager, right, settings.Loom.Health);
             while (manager.Exists(right) && Time.realtimeSinceStartup < deadline)
             {
@@ -120,6 +133,11 @@ namespace BachAta.Tests.PlayMode
 
             Assert.That(folds.GetSingletonEntity(), Is.EqualTo(left));
             Assert.That(folds.GetSingleton<LoomFold>().Spent, Is.False);
+            using var pickups = manager.CreateEntityQuery(typeof(Pickup), typeof(LocalTransform));
+            using var items = pickups.ToEntityArray(Allocator.Temp);
+            Assert.That(items, Has.Some.Matches<Entity>(item =>
+                manager.GetComponentData<Pickup>(item).Kind == PickupKind.Health &&
+                manager.GetComponentData<LocalTransform>(item).Position.x == rightX));
         }
 
         [UnityTest]
@@ -302,6 +320,20 @@ namespace BachAta.Tests.PlayMode
             }
 
             Assert.That(swarm.CalculateEntityCount(), Is.InRange(1, limit));
+            using var children = swarm.ToEntityArray(Allocator.Temp);
+            foreach (var child in children)
+            {
+                AssertHeartDrop(World.DefaultGameObjectInjectionWorld.EntityManager, child, .03f);
+            }
+        }
+
+        private static void AssertHeartDrop(EntityManager manager, Entity enemy, float chance)
+        {
+            var drop = manager.GetComponentData<Drop>(enemy);
+            Assert.That(drop.HealthChance, Is.EqualTo(chance));
+            Assert.That(manager.GetComponentData<Pickup>(drop.HealthPrefab).Kind, Is.EqualTo(PickupKind.Health));
+            Assert.That(drop.PowerPrefab, Is.EqualTo(Entity.Null));
+            Assert.That(drop.ShieldPrefab, Is.EqualTo(Entity.Null));
         }
 
         private static IEnumerator LaunchPractice(KeyboardState keys, BossGoal expected)
