@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using BachAta.Bosses;
 using BachAta.Combat;
 using BachAta.Input;
 using BachAta.Looms;
@@ -42,6 +43,7 @@ namespace BachAta.Bots
         private EntityQuery playerQuery;
         private EntityQuery inputQuery;
         private EntityQuery enemyQuery;
+        private EntityQuery bossQuery;
         private EntityQuery bulletQuery;
         private EntityQuery pickupQuery;
         private EntityQuery restartQuery;
@@ -103,6 +105,7 @@ namespace BachAta.Bots
             playerQuery.Dispose();
             inputQuery.Dispose();
             enemyQuery.Dispose();
+            bossQuery.Dispose();
             bulletQuery.Dispose();
             pickupQuery.Dispose();
             restartQuery.Dispose();
@@ -126,7 +129,7 @@ namespace BachAta.Bots
         internal static bool TrySeeEnemy(EntityManager manager, Entity enemy, out BotThreat threat)
         {
             var radius = manager.HasComponent<CircleCollider>(enemy) ? manager.GetComponentData<CircleCollider>(enemy).Radius : UnknownRadius;
-            if (radius <= 0f)
+            if (radius <= 0f || (manager.HasComponent<BossForming>(enemy) && manager.IsComponentEnabled<BossForming>(enemy)))
             {
                 threat = default;
                 return false;
@@ -139,7 +142,8 @@ namespace BachAta.Bots
                 velocity.y = fold.Moving ? -fold.Speed : 0f;
             }
 
-            threat = new BotThreat(manager.GetComponentData<LocalTransform>(enemy).Position.xy, velocity, radius, false);
+            threat = new BotThreat(manager.GetComponentData<LocalTransform>(enemy).Position.xy, velocity, radius, false,
+                isBossPart: manager.HasComponent<BossPart>(enemy));
             return true;
         }
 
@@ -170,6 +174,7 @@ namespace BachAta.Bots
             playerQuery = entityManager.CreateEntityQuery(typeof(PlayerTag), typeof(LocalTransform), typeof(Health));
             inputQuery = entityManager.CreateEntityQuery(typeof(PlayerInput));
             enemyQuery = entityManager.CreateEntityQuery(typeof(EnemyTag), typeof(LocalTransform));
+            bossQuery = entityManager.CreateEntityQuery(typeof(BossBody), typeof(BossArm), typeof(BossSpecial));
             bulletQuery = entityManager.CreateEntityQuery(typeof(EnemyBulletTag), typeof(LocalTransform), typeof(Velocity), typeof(CircleCollider));
             pickupQuery = entityManager.CreateEntityQuery(typeof(Pickup), typeof(LocalTransform));
             restartQuery = entityManager.CreateEntityQuery(typeof(RestartRequest));
@@ -280,7 +285,7 @@ namespace BachAta.Bots
                 halfExtents - movement.BoundsMargin,
                 entityManager.GetComponentData<CircleCollider>(player).Radius);
             Look();
-            sight.Recall(clock, launch.Skill.ReactionTime, recalled);
+            var view = sight.Recall(clock, launch.Skill.ReactionTime, recalled);
             pickups.Clear();
             using var found = pickupQuery.ToComponentDataArray<Pickup>(Allocator.Temp);
             using var transforms = pickupQuery.ToComponentDataArray<LocalTransform>(Allocator.Temp);
@@ -289,41 +294,39 @@ namespace BachAta.Bots
                 pickups.Add(new BotPickup(transforms[i].Position.xy, found[i].Kind != PickupKind.Health));
             }
 
-            var target = pilot.Steer(ship, halfExtents, recalled, pickups, Time.deltaTime);
+            var target = pilot.Steer(ship, halfExtents, recalled, pickups, Time.deltaTime, view);
             inputQuery.SetSingleton(new PlayerInput { Fire = true, HasTarget = true, Target = target });
         }
 
-        // This frame's glimpse: every bullet and enemy, as they move.
         private void Look()
         {
-            var threats = sight.Look(clock);
+            var view = sight.Look(clock);
+            if (!bossQuery.IsEmptyIgnoreFilter)
+            {
+                view.Arm = bossQuery.GetSingleton<BossArm>();
+                view.Special = bossQuery.GetSingleton<BossSpecial>();
+                view.Route = bossQuery.GetSingleton<BossBody>().Route;
+            }
+
             using var bullets = bulletQuery.ToComponentDataArray<LocalTransform>(Allocator.Temp);
             using var velocities = bulletQuery.ToComponentDataArray<Velocity>(Allocator.Temp);
             using var hitboxes = bulletQuery.ToComponentDataArray<CircleCollider>(Allocator.Temp);
             for (var i = 0; i < bullets.Length; i++)
             {
-                threats.Add(new BotThreat(bullets[i].Position.xy, velocities[i].Value, hitboxes[i].Radius, true));
+                view.Threats.Add(new BotThreat(bullets[i].Position.xy, velocities[i].Value, hitboxes[i].Radius, true));
             }
 
             using var enemies = enemyQuery.ToEntityArray(Allocator.Temp);
             foreach (var enemy in enemies)
             {
-                if (TrySeeEnemy(entityManager, enemy, out var threat))
+                if (entityManager.HasComponent<LoomFold>(enemy))
                 {
-                    threats.Add(threat);
-                    if (entityManager.HasComponent<LoomFold>(enemy))
-                    {
-                        SeeFold(threats, entityManager.GetComponentData<LoomFold>(enemy));
-                    }
+                    view.SeeFold(entityManager.GetComponentData<LoomFold>(enemy));
                 }
-            }
-        }
-
-        private static void SeeFold(List<BotThreat> threats, in LoomFold fold)
-        {
-            if (fold.Moving && !fold.Spent)
-            {
-                threats.Add(new BotThreat(fold.Centre, new float2(0f, -fold.Speed), fold.Settings.HalfThickness, false, fold.Side));
+                else if (TrySeeEnemy(entityManager, enemy, out var threat))
+                {
+                    view.Threats.Add(threat);
+                }
             }
         }
 

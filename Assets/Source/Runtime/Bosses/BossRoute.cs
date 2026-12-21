@@ -84,6 +84,11 @@ namespace BachAta.Bosses
             }
         }
 
+        internal readonly float2 DiveOffset(float ahead)
+        {
+            return Destination * math.smoothstep(0f, 1f, math.saturate((Clock + ahead) / duration));
+        }
+
         private void Begin(DynamicBuffer<BossJoint> joints, float2 player, in RouteSettings tuning)
         {
             // Visit the surviving types in turn so a large cluster of legs cannot crowd out a wing.
@@ -156,7 +161,7 @@ namespace BachAta.Bosses
                     Destination = math.clamp(new float2(side, Kind == RouteKind.Lunge ? -0.75f : -1f) * reach, limit.xy, limit.zw);
                 }
 
-                Offset = Destination * math.smoothstep(0f, 1f, t);
+                Offset = DiveOffset(0f);
                 return;
             }
 

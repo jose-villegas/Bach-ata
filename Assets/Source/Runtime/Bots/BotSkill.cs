@@ -8,11 +8,11 @@ namespace BachAta.Bots
     public readonly struct BotSkill
     {
         public static readonly BotSkill Expert = new(
-            "expert", reactionTime: 0.15f, sightRadius: 6f, horizon: 0.8f, berth: 0.3f,
+            "expert", reactionTime: 0.15f, sightRadius: 6f, horizon: 0.8f, warningHorizon: 2f, berth: 0.3f,
             sharpness: 30f, wobble: 0f, lapseInterval: 0f, lapseSeconds: 0f, pickupReach: 8f);
 
         public static readonly BotSkill Average = new(
-            "average", reactionTime: 0.3f, sightRadius: 3.5f, horizon: 0.4f, berth: 0.15f,
+            "average", reactionTime: 0.3f, sightRadius: 3.5f, horizon: 0.4f, warningHorizon: 1.35f, berth: 0.15f,
             sharpness: 8f, wobble: 0.25f, lapseInterval: 10f, lapseSeconds: 0.5f, pickupReach: 3f);
 
         public readonly string Name;
@@ -20,11 +20,14 @@ namespace BachAta.Bots
         /// <summary>Seconds between something happening and the bot acting on it: it sees the field as it was this long ago.</summary>
         public readonly float ReactionTime;
 
-        /// <summary>Threats further than this from the ship, in units, go unseen.</summary>
+        /// <summary>How far the bot looks for ordinary bullets and bodies, in units.</summary>
         public readonly float SightRadius;
 
         /// <summary>How far ahead, in seconds, the bot plays threats forward when it plans a move.</summary>
         public readonly float Horizon;
+
+        /// <summary>How far ahead the bot follows a visible boss warning, in seconds.</summary>
+        public readonly float WarningHorizon;
 
         /// <summary>The room, in units beyond touching, the bot likes to keep between its hitbox and a threat's.</summary>
         public readonly float Berth;
@@ -43,13 +46,14 @@ namespace BachAta.Bots
         public readonly float PickupReach;
 
         private BotSkill(
-            string name, float reactionTime, float sightRadius, float horizon, float berth,
+            string name, float reactionTime, float sightRadius, float horizon, float warningHorizon, float berth,
             float sharpness, float wobble, float lapseInterval, float lapseSeconds, float pickupReach)
         {
             Name = name;
             ReactionTime = reactionTime;
             SightRadius = sightRadius;
             Horizon = horizon;
+            WarningHorizon = warningHorizon;
             Berth = berth;
             Sharpness = sharpness;
             Wobble = wobble;
