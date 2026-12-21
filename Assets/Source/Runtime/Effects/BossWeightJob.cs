@@ -29,6 +29,11 @@ namespace BachAta.Effects
             }
 
             Ram(body, joints, settle);
+            if (body.Entrance.Growing)
+            {
+                Emerge(body.Entrance, joints);
+            }
+
             foreach (var plate in plates)
             {
                 var joint = joints[plate.To];
@@ -42,7 +47,7 @@ namespace BachAta.Effects
             {
                 if (joint.Part != Entity.Null)
                 {
-                    var radius = Settings.Module(joint.Role).Radius * body.Scale;
+                    var radius = Settings.Module(joint.Role).Radius * body.Scale * joint.Size;
                     Stamp(joint.Position, radius, math.PI * radius * radius * weight.Modules * settle * (1f - joint.Lift));
                     var pulse = joint.Pulse.Charge - joint.Pulse.Release;
                     if (pulse != 0f)
@@ -93,6 +98,27 @@ namespace BachAta.Effects
         {
             // Overlapping shells share one depression. Bound the depth even on a dense hull.
             return load.xy / (1f + load.z);
+        }
+
+        private void Emerge(in BossEntrance entrance, DynamicBuffer<BossJoint> joints)
+        {
+            // Pull a broad basin under the rising hull, then let the springs recoil as it lands.
+            var settings = Settings.Entrance;
+            var radius = settings.RippleRadius;
+            if (radius <= 0f)
+            {
+                return;
+            }
+
+            var core = joints[0].Position;
+            Stamp(core, radius, Settings.Weight.Modules * joints[0].Size);
+            foreach (var joint in joints)
+            {
+                if (joint.Pair > 0 && joint.Part != Entity.Null && entrance.Landed(joint.Pair))
+                {
+                    Ripple(joint.Position, radius, settings.RippleKick);
+                }
+            }
         }
 
         private void Ram(in BossBody body, in DynamicBuffer<BossJoint> joints, float settle)

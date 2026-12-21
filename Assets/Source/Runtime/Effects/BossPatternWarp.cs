@@ -93,8 +93,15 @@ namespace BachAta.Effects
             var spread = settings.WarpSpread + burst.Radius;
             for (var i = 0; i < burst.Centres.Length; i++)
             {
-                Warp(new PatternWarp(SpecialKind.Mines, burst.Centres[i], default, 0f, spread, 0f),
-                    spread, settings.MineKick * settle);
+                Ripple(burst.Centres[i], spread, settings.MineKick * settle);
+            }
+        }
+
+        private void Ripple(float2 centre, float spread, float kick)
+        {
+            if (kick > 0f && spread > 0f)
+            {
+                Warp(new PatternWarp(SpecialKind.None, centre, default, 0f, spread, 0f), spread, kick);
             }
         }
 

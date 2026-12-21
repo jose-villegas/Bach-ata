@@ -185,8 +185,8 @@ namespace BachAta.Effects
     }
 
     /// <summary>
-    /// Singleton: the board-clearing wave. A ring grows from <see cref="Origin"/>; every enemy and
-    /// enemy bullet its edge reaches explodes. Started on a lost life and on continuing after a victory.
+    /// A ring expands from <see cref="Origin"/>. Boss entrances push the springs only.
+    /// Recovery and victory waves also clear hostiles as the edge reaches them.
     /// </summary>
     public struct Shockwave : IComponentData
     {

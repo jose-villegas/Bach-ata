@@ -70,6 +70,11 @@ namespace BachAta.Bosses
 
             private void Execute(in BossBody body, in BossSpecial special, ref MineBurst burst, ref DynamicBuffer<BossJoint> joints)
             {
+                if (body.Entrance.Active)
+                {
+                    return;
+                }
+
                 burst.Step(special, DeltaTime);
                 for (var i = 1; i < joints.Length; i++)
                 {

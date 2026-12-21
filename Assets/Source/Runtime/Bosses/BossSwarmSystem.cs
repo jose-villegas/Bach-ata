@@ -79,10 +79,10 @@ namespace BachAta.Bosses
             public bool HasTarget;
             public float DeltaTime;
 
-            private void Execute(in DynamicBuffer<BossJoint> joints)
+            private void Execute(in BossBody body, in DynamicBuffer<BossJoint> joints)
             {
                 RemoveOrphans();
-                if (!HasTarget)
+                if (!HasTarget || body.Entrance.Active)
                 {
                     return;
                 }

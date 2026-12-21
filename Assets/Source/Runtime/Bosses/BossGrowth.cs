@@ -13,6 +13,7 @@ namespace BachAta.Bosses
             {
                 joints.ResizeUninitialized(1);
                 joints.ElementAt(0).Position = float2.zero;
+                pair = 0;
                 var plan = BossPlan.Resolve(settings.Bias, accent, ref random, major);
                 var single = plan.Axis == BossTrait.Comet || (plan.Pairs == 3 && random.NextBool());
                 Backbone(plan, single, ref random);
@@ -42,6 +43,7 @@ namespace BachAta.Bosses
             joints.ElementAt(0).Trait = BossTrait.Branch;
             for (var i = 0; i < 3; i++)
             {
+                pair = i + 1;
                 var point = new float2(80 + 80 * i, random.NextFloat(-154f, 108f));
                 var parent = GrowLink(0, point * 0.5f, 0.03f, i, BossRole.Frame, 1f);
                 GrowLink(parent, point, 0.05f, i + 1, i == 0 ? guard : i == 1 ? gun : BossRole.Drive, 1f);
@@ -62,6 +64,7 @@ namespace BachAta.Bosses
             var branching = random.NextFloat(-88f, 70f);
             for (var i = 0; i < pairs; i++)
             {
+                pair = i + 1;
                 var x = math.lerp(inner, reach, (float)i / (pairs - 1)) + random.NextFloat(-12f, 12f);
                 var trait = plan.Pair(i);
                 var y = Elevation(trait, i, single, centre, height, ref random);

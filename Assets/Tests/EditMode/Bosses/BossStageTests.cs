@@ -395,7 +395,7 @@ namespace BachAta.Tests.Bosses
             commands.Update();
         }
 
-        private void EnterStage()
+        private void EnterStage(bool finishEntrance = true)
         {
             using var requests = manager.CreateEntityQuery(typeof(BossRequest));
             for (var i = 0; i < 8; i++)
@@ -409,6 +409,15 @@ namespace BachAta.Tests.Bosses
             Tick<BossSpawnSystem>();
             root = bodies.GetSingletonEntity();
             Assert.That(ReadRun().BossIncoming, Is.False);
+            if (finishEntrance)
+            {
+                for (var i = 0; i < 10 && bodies.GetSingleton<BossBody>().Entrance.Active; i++)
+                {
+                    Tick<BossMotionSystem>();
+                }
+
+                Assert.That(bodies.GetSingleton<BossBody>().Entrance.Active, Is.False);
+            }
         }
     }
 }

@@ -41,6 +41,7 @@ namespace BachAta.Combat
             foldQuery = SystemAPI.QueryBuilder().WithAll<LoomFold>().Build();
             enemyQuery = SystemAPI.QueryBuilder()
                 .WithAll<EnemyTag, LocalTransform, CircleCollider>()
+                .WithNone<BossForming>()
                 .WithDisabled<Dead>()
                 .Build();
             state.RequireForUpdate<GameState>();
@@ -340,6 +341,7 @@ namespace BachAta.Combat
 
         [BurstCompile]
         [WithAll(typeof(EnemyTag))]
+        [WithNone(typeof(BossForming))]
         [WithDisabled(typeof(Dead))]
         private partial struct EnemyRamJob : IJobEntity, IJobEntityChunkBeginEnd
         {

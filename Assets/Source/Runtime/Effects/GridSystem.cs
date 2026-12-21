@@ -81,10 +81,14 @@ namespace BachAta.Effects
             var displacement = SystemAPI.GetBuffer<GridDisplacement>(gridEntity).Reinterpret<float2>().AsNativeArray();
             var velocity = SystemAPI.GetBuffer<GridVelocity>(gridEntity).Reinterpret<float2>().AsNativeArray();
             var settings = grid.ValueRO;
+            var hasArm = SystemAPI.TryGetSingletonEntity<BossArm>(out var boss);
 
             // On wrap every point jumps up one row, so move each row's state down one to keep ripples in place.
             var dependency = wrapped
-                ? new ShiftRowsJob { Columns = settings.Columns, Displacement = displacement, Velocity = velocity }.Schedule(state.Dependency)
+                ? new ShiftRowsJob
+                {
+                    Columns = settings.Columns, Displacement = displacement, Velocity = velocity, ExtendEdge = hasArm,
+                }.Schedule(state.Dependency)
                 : state.Dependency;
 
             SystemAPI.TryGetSingletonEntity<ScreenShake>(out var effects);
@@ -134,7 +138,6 @@ namespace BachAta.Effects
             }
 
             // Where each point is held, worked out once: the springs read it five times per point.
-            var hasArm = SystemAPI.TryGetSingletonEntity<BossArm>(out var boss);
             var flat = !hasArm && holeQuery.IsEmptyIgnoreFilter && foldQuery.IsEmptyIgnoreFilter;
             var minSpacing = 0f;
             var held = CollectionHelper.CreateNativeArray<float2>(flat ? 0 : settings.Count, state.WorldUpdateAllocator);
@@ -175,6 +178,8 @@ namespace BachAta.Effects
                 Decay = math.exp(-settings.Damping * deltaTime),
                 MinSpacing = minSpacing,
                 Boss = boss,
+                Effects = effects,
+                Waves = SystemAPI.GetComponentLookup<Shockwave>(true),
                 Specials = SystemAPI.GetComponentLookup<BossSpecial>(true),
             }.Schedule(settings.Count, BatchSize, shot);
 
@@ -527,6 +532,8 @@ namespace BachAta.Effects
             public float Decay;
             public float MinSpacing;
             public Entity Boss;
+            public Entity Effects;
+            [ReadOnly] public ComponentLookup<Shockwave> Waves;
             [ReadOnly] public ComponentLookup<BossSpecial> Specials;
 
             public void Execute(int index)
@@ -554,7 +561,8 @@ namespace BachAta.Effects
                     column + 1 < Grid.Columns ? Displacement[index + 1].x - centre.x + room : float.MaxValue,
                     row + 1 < Grid.Rows ? Displacement[index + Grid.Columns].y - centre.y + room : float.MaxValue);
                 var step = math.clamp(speed * DeltaTime, lower * 0.5f, upper * 0.5f);
-                if (Specials.GetRefRO(Boss).ValueRO.Pieces > 0)
+                if (Specials.GetRefRO(Boss).ValueRO.Pieces > 0 ||
+                    (Waves.HasComponent(Effects) && Waves[Effects].Active && Waves[Effects].Entrance))
                 {
                     step = LimitShear(index, column, row, step);
                 }
@@ -628,6 +636,7 @@ namespace BachAta.Effects
         private struct ShiftRowsJob : IJob
         {
             public int Columns;
+            public bool ExtendEdge;
             public NativeArray<float2> Displacement;
             public NativeArray<float2> Velocity;
 
@@ -638,7 +647,9 @@ namespace BachAta.Effects
                 NativeArray<float2>.Copy(Velocity, Columns, Velocity, 0, last);
                 for (var i = last; i < Displacement.Length; i++)
                 {
-                    Displacement[i] = float2.zero;
+                    // A boss wave can lift the old edge past the incoming row. Extend its
+                    // displacement so the two new triangles start with positive area.
+                    Displacement[i] = ExtendEdge && last >= Columns ? Displacement[i - Columns] : float2.zero;
                     Velocity[i] = float2.zero;
                 }
             }

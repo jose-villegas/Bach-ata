@@ -10,6 +10,11 @@ using UnityEngine.Rendering;
 
 namespace BachAta.Rendering
 {
+    internal struct BossLook : IComponentData
+    {
+        public UnityObjectRef<Material> Material;
+    }
+
     [UpdateInGroup(typeof(PresentationSystemGroup))]
     internal partial class BossRenderSystem : SystemBase
     {
@@ -31,12 +36,12 @@ namespace BachAta.Rendering
             RequireForUpdate<BossBody>();
             RequireForUpdate<BossSettings>();
             RequireForUpdate<BossPlating>();
-            RequireForUpdate<LoomLook>();
+            RequireForUpdate<BossLook>();
         }
 
         protected override void OnUpdate()
         {
-            var template = SystemAPI.GetSingleton<LoomLook>().Material;
+            var template = SystemAPI.GetSingleton<BossLook>().Material;
             if (!template.IsValid())
             {
                 return;
@@ -137,16 +142,45 @@ namespace BachAta.Rendering
 
             foreach (var joint in joints)
             {
-                if (joint.Part != Entity.Null)
+                if (joint.Part != Entity.Null && joint.Size > 0f)
                 {
-                    Module(joint, body, settings.Module(joint.Role).Radius * body.Scale, target);
+                    Module(joint, body, settings.Module(joint.Role).Radius * body.Scale * joint.Size, target);
+                    if (body.Entrance.Growing && joint.Pair > 0)
+                    {
+                        Ripple(body, joint, settings.Entrance);
+                    }
                 }
             }
 
             DrawSwarm();
+            var reveal = Reveal(body);
             foreach (var batch in batches)
             {
-                batch?.Flush(quad);
+                batch?.Flush(quad, reveal);
+            }
+        }
+
+        private static Vector4 Reveal(in BossBody body)
+        {
+            var entrance = body.Entrance;
+            var t = entrance.Progress;
+            return (entrance.Active ? entrance.Kind : EntranceKind.None) switch
+            {
+                EntranceKind.Dissolve => new Vector4(1f, 1f - t, 0f, body.Origin.y),
+                EntranceKind.Glitch => new Vector4(math.smoothstep(0f, 0.6f, t), 0f, 1f - t, 0f),
+                EntranceKind.Hover => new Vector4(math.smoothstep(0f, 0.85f, t), 0f, 0f, 0f),
+                EntranceKind.Walk => new Vector4(math.smoothstep(0f, .12f, t), 0f, 0f, entrance.Ceiling),
+                _ => new Vector4(1f, 0f, 0f, 0f),
+            };
+        }
+
+        private void Ripple(in BossBody body, in BossJoint joint, in EntranceSettings settings)
+        {
+            var t = body.Entrance.Beat - joint.Pair - 1f;
+            if (t >= 0f && t < 1f && settings.RippleRadius > 0f)
+            {
+                var radius = settings.RippleRadius * math.lerp(0.1f, 1f, t);
+                Circle(batches[Flash], joint.Position, radius, body.Scale * 4f * (1f - t), false);
             }
         }
 
@@ -254,17 +288,17 @@ namespace BachAta.Rendering
 
         private sealed class Batch
         {
+            private static readonly int RevealId = Shader.PropertyToID("_Reveal");
             private readonly Matrix4x4[] matrices;
             private readonly Material material;
             private readonly Texture2D texture;
             private int count;
+            private Vector4 lastReveal;
 
             internal Batch(Material template, float3 tint, int capacity, Texture2D outline = null)
             {
                 matrices = new Matrix4x4[capacity];
                 material = new Material(template) { hideFlags = HideFlags.HideAndDontSave };
-                // Mirrored plates have a negative Y scale.
-                material.SetFloat("_Cull", (float)CullMode.Off);
                 material.SetColor("_BaseColor", new Color(tint.x, tint.y, tint.z, 1f));
                 texture = outline;
                 if (outline != null)
@@ -290,10 +324,16 @@ namespace BachAta.Rendering
                 Add(span.Centre, math.degrees(math.atan2(span.Axis.y, span.Axis.x)), span.Size * BossPlateShape.Padding);
             }
 
-            internal void Flush(Mesh mesh)
+            internal void Flush(Mesh mesh, Vector4 reveal)
             {
                 if (count > 0)
                 {
+                    if (lastReveal != reveal)
+                    {
+                        material.SetVector(RevealId, reveal);
+                        lastReveal = reveal;
+                    }
+
                     var draw = new RenderParams(material) { shadowCastingMode = ShadowCastingMode.Off, receiveShadows = false };
                     Graphics.RenderMeshInstanced(draw, mesh, 0, matrices, count);
                     count = 0;

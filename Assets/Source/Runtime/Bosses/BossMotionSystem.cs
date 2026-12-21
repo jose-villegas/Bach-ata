@@ -37,6 +37,11 @@ namespace BachAta.Bosses
                 Transforms = SystemAPI.GetComponentLookup<LocalTransform>(),
                 Protection = SystemAPI.GetComponentLookup<Invulnerability>(),
                 Emitters = SystemAPI.GetComponentLookup<Emitter>(),
+                Forming = SystemAPI.GetComponentLookup<BossForming>(),
+                Shakes = SystemAPI.GetComponentLookup<ScreenShake>(),
+                Shake = SystemAPI.TryGetSingletonEntity<ScreenShake>(out var shake) ? shake : Entity.Null,
+                Waves = SystemAPI.GetComponentLookup<Shockwave>(),
+                Wave = SystemAPI.TryGetSingletonEntity<Shockwave>(out var wave) ? wave : Entity.Null,
                 DeltaTime = SystemAPI.Time.DeltaTime,
             }.Schedule();
         }
@@ -52,9 +57,68 @@ namespace BachAta.Bosses
             public ComponentLookup<LocalTransform> Transforms;
             public ComponentLookup<Invulnerability> Protection;
             public ComponentLookup<Emitter> Emitters;
+            public ComponentLookup<BossForming> Forming;
+            public ComponentLookup<ScreenShake> Shakes;
+            public Entity Shake;
+            public ComponentLookup<Shockwave> Waves;
+            public Entity Wave;
             public float DeltaTime;
 
             private void Execute(ref BossBody body, ref BossArm arm, ref BossSpecial special, ref DynamicBuffer<BossJoint> joints)
+            {
+                if (body.Entrance.Active)
+                {
+                    Arrive(ref body, joints);
+                    return;
+                }
+
+                body.Entrance = default;
+                Move(ref body, ref arm, ref special, joints);
+                Place(body, joints);
+            }
+
+            private void Arrive(ref BossBody body, DynamicBuffer<BossJoint> joints)
+            {
+                body.Entrance.Advance(DeltaTime, Settings.Entrance);
+                var entrance = body.Entrance;
+                entrance.Animate(ref body, joints, Settings.Entrance);
+                Place(body, joints);
+                var kick = entrance.Trauma(Settings.Entrance);
+                if (kick > 0f && Shakes.HasComponent(Shake))
+                {
+                    ref var trauma = ref Shakes.GetRefRW(Shake).ValueRW.Trauma;
+                    trauma = math.max(trauma, math.saturate(kick));
+                }
+
+                if (entrance.Active)
+                {
+                    return;
+                }
+
+                foreach (var joint in joints)
+                {
+                    if (Forming.HasComponent(joint.Part))
+                    {
+                        Forming.SetComponentEnabled(joint.Part, false);
+                    }
+                }
+
+                // A ship near the top can be inside a socket when hitboxes switch on.
+                if (Protection.HasComponent(Player))
+                {
+                    ref var protection = ref Protection.GetRefRW(Player).ValueRW;
+                    protection.Remaining = math.max(protection.Remaining, protection.OnRespawn);
+                }
+
+                if (entrance.Growing && Waves.HasComponent(Wave))
+                {
+                    var slam = Shockwave.At(joints[0].Position);
+                    slam.Entrance = true;
+                    Waves[Wave] = slam;
+                }
+            }
+
+            private void Move(ref BossBody body, ref BossArm arm, ref BossSpecial special, DynamicBuffer<BossJoint> joints)
             {
                 var projectors = 0;
                 var lostDrives = 0;
@@ -100,8 +164,6 @@ namespace BachAta.Bosses
                         arm.Step(DeltaTime, body, joints, Settings, player, Bounds);
                     }
                 }
-
-                Place(body, joints);
             }
 
             private void Place(in BossBody body, DynamicBuffer<BossJoint> joints)

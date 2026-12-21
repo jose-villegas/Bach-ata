@@ -13,6 +13,7 @@ namespace BachAta.Bosses
         private BossRole payload;
         private bool paired;
         private int stern;
+        private int pair;
 
         internal static BossBody Build(uint seed, BossGoal goal, float2 halfExtents, in BossSettings settings,
             DynamicBuffer<BossJoint> joints, bool major = false)
@@ -124,7 +125,7 @@ namespace BachAta.Bosses
             var index = joints.Length;
             joints.Add(new BossJoint
             {
-                Parent = parent, Brace = -1, Position = position, Offset = offset,
+                Parent = parent, Brace = -1, Position = position, Offset = offset, Pair = pair,
                 Swing = swing, Lag = lag, Role = role, Fin = fin, Trait = trait,
             });
             return index;

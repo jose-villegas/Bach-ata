@@ -60,6 +60,10 @@ namespace BachAta.Bosses
         public Entity Part;
         public float2 Position;
         public float Turn;
+        public int Pair;
+        public float Fold;
+
+        internal readonly float Size => 1f - Fold;
     }
 
     internal struct BossBody : IComponentData
@@ -75,6 +79,7 @@ namespace BachAta.Bosses
         public bool Shielded;
         public BossRoute Route;
         public float RamStep;
+        public BossEntrance Entrance;
 
         internal readonly void Pose(DynamicBuffer<BossJoint> joints)
         {
@@ -113,6 +118,15 @@ namespace BachAta.Bosses
             var swing = math.smoothstep(0.25f, 0.75f, clock - beat);
             var angle = (beat - offset) * (math.PI * 0.5f);
             var anchor = math.lerp(Orbit(angle), Orbit(angle + math.PI * 0.5f), swing);
+            if (Entrance.Kind == EntranceKind.Walk && Scale > 0f)
+            {
+                // Pin each foot at its own stride height while the hip continues to descend.
+                var start = 1f + (beat - offset) * 0.25f;
+                var planted = math.lerp(Entrance.WalkHeight(start), Entrance.WalkHeight(start + 0.25f), swing);
+                var land = math.smoothstep(.875f, 1f, Entrance.Progress);
+                anchor.y += (planted - Entrance.WalkHeight(Entrance.Progress)) * (1f - land) / Scale;
+            }
+
             foot.Lift = 4f * swing * (1f - swing);
             var rest = knee.Offset + foot.Offset;
             var reach = rest + anchor - orbit - 32f * foot.Lift * math.normalize(rest);

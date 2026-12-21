@@ -6,6 +6,7 @@ using BachAta.Enemies;
 using BachAta.Looms;
 using BachAta.Presentation.Audio;
 using BachAta.Presentation.Scores;
+using BachAta.Rendering;
 using BachAta.Simulation;
 using BachAta.Worms;
 using NUnit.Framework;
@@ -30,6 +31,12 @@ namespace BachAta.Tests.PlayMode
                 Assert.That(GameScene.Booted(), Is.True);
                 var manager = World.DefaultGameObjectInjectionWorld.EntityManager;
                 using var settings = manager.CreateEntityQuery(typeof(BossStages));
+                using var looks = manager.CreateEntityQuery(typeof(BossLook));
+                var material = looks.GetSingleton<BossLook>().Material.Value;
+                Assert.That(material.enableInstancing, Is.True);
+                Assert.That(material.shader.name, Is.EqualTo("BachAta/BossReveal"));
+                Assert.That(material.shader.isSupported, Is.True);
+                Assert.That(material.mainTexture, Is.Not.Null);
                 Assert.That(settings.GetSingleton<BossStages>().EveryRounds, Is.EqualTo(5));
                 Assert.That(settings.GetSingleton<BossStages>().MajorEvery, Is.EqualTo(3));
                 Assert.That(settings.GetSingleton<BossStages>().WarningSeconds, Is.EqualTo(4f));
@@ -128,7 +135,22 @@ namespace BachAta.Tests.PlayMode
             sounds.MusicVolume = .75f;
             yield return null;
             Assert.That(battle.volume, Is.Positive);
+            var entrance = bodies.GetSingleton<BossBody>().Entrance;
+            Assert.That(entrance.Kind, Is.EqualTo(round == 15 ? EntranceKind.Grow : EntranceKind.Walk));
+            Assert.That(entrance.Active, Is.True);
+            GameScene.HudButton("OptionsButton").onClick.Invoke();
+            yield return null;
+            yield return null;
+            Assert.That(bodies.GetSingleton<BossBody>().Entrance.Beat, Is.EqualTo(entrance.Beat));
+            GameScene.HudButton("DoneButton").onClick.Invoke();
+            while (bodies.GetSingleton<BossBody>().Entrance.Active && Time.realtimeSinceStartup < deadline)
+            {
+                yield return null;
+            }
+
+            Assert.That(bodies.GetSingleton<BossBody>().Entrance.Active, Is.False);
             var core = manager.GetBuffer<BossJoint>(bodies.GetSingletonEntity())[0].Part;
+            Assert.That(manager.IsComponentEnabled<BossForming>(core), Is.False);
             manager.SetComponentEnabled<Dead>(core, true);
             while (battle.clip != null && Time.realtimeSinceStartup < deadline)
             {
