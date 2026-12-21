@@ -143,9 +143,11 @@ namespace BachAta.Tests.PlayMode
                 using var bullets = manager.CreateEntityQuery(typeof(EnemyBulletTag));
                 using var stress = manager.CreateEntityQuery(typeof(Stress));
                 Assert.That(stress.TryGetSingleton<Stress>(out var load) && load.IsActive, Is.False);
-                var firstSeed = settings.GetSingleton<BossSettings>().FirstSeed;
+                var config = settings.GetSingleton<BossSettings>();
+                var firstSeed = config.FirstSeed;
                 Assert.That(manager.GetComponentData<BossPlating>(settings.GetSingletonEntity()).Shell.Width.x, Is.Positive);
                 Assert.That(bodies.GetSingleton<BossBody>().Seed, Is.EqualTo(firstSeed));
+                Assert.That(bodies.GetSingleton<BossBody>().Fallback, Is.False);
                 var mounted = parts.CalculateEntityCount();
                 Assert.That(mounted, Is.GreaterThan(1));
                 var root = bodies.GetSingletonEntity();
@@ -159,6 +161,7 @@ namespace BachAta.Tests.PlayMode
                 var podCount = 0;
                 foreach (var joint in manager.GetBuffer<BossJoint>(root))
                 {
+                    Assert.That(config.Bias.Weight(joint.Trait), Is.Positive);
                     guns += joint.Role >= BossRole.Fan ? 1 : 0;
                     podCount += joint.Role == BossRole.Brood ? 1 : 0;
                 }

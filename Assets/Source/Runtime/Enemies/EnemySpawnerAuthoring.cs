@@ -49,7 +49,12 @@ namespace BachAta.Enemies
         internal static BossSettings DefaultBoss => new()
         {
             FirstSeed = 19,
-            Sequence = BossSequence.TourThenCreatures,
+            Bias = new BossBias
+            {
+                Halo = 1f, Spine = 1f, Pincer = 1f, Comet = 1f,
+                Wing = 1f, Carrier = 1f, Octopus = 1f, Spider = 1f,
+                Focus = 10f,
+            },
             Period = 6f,
             Travel = 25f,
             DriveShare = 0.3f,

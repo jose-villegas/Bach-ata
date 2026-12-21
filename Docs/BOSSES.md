@@ -1,6 +1,8 @@
 # Generated bosses · playtest draft
 
-![Unity captures of Halo, Spine, Pincer, Comet, Wing and Carrier, seeds 19–24](Bosses.png)
+![Unity captures of walking tentacles, winged legs, a swinging tail and a carrier with curling arms](BossHybrids.gif)
+
+[Compare 24 seeds](BossHybrids.png). The clip delays attacks so you can follow the joints. Every boss grows from the same rules, starting with seed **19**.
 
 | Start | Objective |
 |---|---|
@@ -11,36 +13,28 @@ Move with **WASD** or the arrow keys, fire with **Space** or **Z**, and hold **L
 
 **Start** launches a regular run. In practice, **Continue** advances the seed, **Play again** restores the first seed and **Quit** returns to the menu. Practice results stay off the scoreboard.
 
-Seeds **19–26**: Halo, Spine, Pincer, Comet, Wing, Carrier, Octopus, Spider. **Continue** after Spider to grow a new creature for each seed.
+## Mix anatomy
 
-## Grow a creature
+On `EnemySpawnerAuthoring` in the Gameplay subscene, set **Boss → First Seed**. With the default weights, try:
 
-![Four creatures moving in Unity: seeds 31, 35, 37 and 45](BossCreatures.gif)
+- **19** — six walking legs and two tentacles around a ring.
+- **171** — four planted feet, feathered wings and two curling arms.
+- **30** — a jointed tail swings its single green pod out from behind the core.
+- **937** — eight tentacles on a broad hull. Watch the bend travel toward the tips.
 
-[Compare 24 consecutive seeds](BossCreatures.png). Follow the blue branches from the pink core. Some limbs start at the core, some sprout along a spine and others share a shoulder before they fork. The two sides grow together. A single rear socket can swing out from behind the core.
+**Boss → Bias** replaces the old sequence selector. Each trait starts at **1**. Raise **Spider** for more walking legs or **Octopus** for more tentacles. **Halo** adds a ring, **Spine** adds vertebrae or ribs, **Carrier** adds a hull or braced bays, **Comet** adds a tail, **Wing** adds feathers and **Pincer** adds claws.
 
-On `EnemySpawnerAuthoring` in the Gameplay subscene, set **Boss → Sequence**:
+Set a trait to **0** to exclude it. Try **Wing** and **Spider** at **1** with everything else at **0**. Plain branches always remain available. **Focus** gives one randomly favored trait extra weight wherever it fits (default **10**, for 11× its usual weight). Set Focus to **0** to use the same weights throughout.
 
-- **Tour Then Creatures** (default): start at Halo 19 and grow creatures from seed 27 onward.
-- **Creatures**: grow a creature from the first seed.
-- **Templates**: repeat the eight named families from seed 19. Try **First Seed** 25 for Octopus or 26 for Spider.
+The generator picks the most constrained position first: the centerline or a mirrored pair. Each choice narrows the remaining options. Bays need a second anchor, claws need an inner pair and wings need an outer pair. Branches can share a shoulder. Feet alternate even on creatures with just one pair of legs.
 
-The generator checks 32 poses before the fight. It rejects crowded targets, joints outside the arena and sockets without a clear shot from below in two consecutive poses. After 24 rejected attempts it uses Carrier. The same seed keeps its joints when you switch objectives or turn off brood.
-
-## Eight moving limbs
-
-![Octopus passes a bend down each arm. Spider plants four feet as the others step.](BossLimbs.gif)
-
-- **Octopus · 25** — follow the bend from the mantle to the tips. The outer arms curl back on themselves. The other three pairs carry violet projectors, green pods and cyan guns, from outside in.
-- **Spider · 26** — watch the grid release under the lifting feet. The cyan fangs fire in turns. A single green pod rides on the abdomen.
-
-[Four seeds of each family in Templates mode](BossLimbs.png) · [Both in combat](BossLimbsCombat.gif). The motion clips delay attacks so you can follow the joints.
+Before the fight, 32 poses test joint bounds, target spacing and clear shots from below. Every socket needs two consecutive clear poses; a rear socket also needs ten clear poses in total. After 32 rejected layouts, three plain pairs keep the fight playable with default tuning. Switching objectives or disabling brood keeps the same skeleton.
 
 ## Read the grid
 
 ![The grid dips under both bodies, then springs back when Spine loses its right projector](BossWeight.gif)
 
-The grid sinks and draws inward under the whole silhouette, even between attacks. Watch the rows beneath Pincer's claws and the right side of Spine as its projector breaks away. **Boss → Weight** controls how quickly the body settles, how far the field bends, and how much the armor, modules and moving arms weigh. These two grid clips predate the brood pod.
+The grid sinks and draws inward under the whole silhouette, even between attacks. Watch the rows beneath the claws and the grid as a projector breaks away. **Boss → Weight** controls how quickly the body settles, how far the field bends, and how much the armor, modules and moving arms weigh. The grid, arm and swarm clips below show earlier bodies.
 
 ![Guard, pin and strike in Unity practice](BossArms.gif)
 
@@ -54,17 +48,9 @@ One arm acts at a time. Each surviving mount contributes its **Boss → Arms** w
 
 ## Watch the brood pods
 
-![Halo's two green pods take turns releasing minions that follow the ship](BossSwarm.gif)
+![Two green pods take turns releasing minions that follow the ship](BossSwarm.gif)
 
-[Compare guns and pods on the same six frames](BossMounts.png). Each template decides which mounts go together:
-
-- **Halo, Spine, Pincer and Wing** take matching guns or pods on the lower rim, jaws, claws and wingtips respectively.
-- **Carrier** pairs its outer bays. When the inner guns are present, the outer bays always carry pods.
-- **Comet** carries a single pod at the end of its tail and keeps its nose gun.
-- **Octopus** carries two pods and keeps its inner guns. **Spider** keeps both fangs and carries one pod on its abdomen.
-- **Generated creatures** keep a pair of guns. Look for a single swinging pod on 35 or a pair of green pods on 37.
-
-**Boss → Swarm → Pair Chance** is 0.5 for frames with one gun pair. The comparison and clip use 1 to show every pod placement. Set **Count** or **Limit** to zero to keep all guns. All variants use the original joints, spars, drives and projector mounts.
+Each creature keeps a pair of guns. A fourth pair of sockets takes matching guns or green pods (**Boss → Swarm → Pair Chance**, default **0.5**). A creature with three pairs may carry one rear pod instead. Set **Count** or **Limit** to zero to restore the guns on all pod mounts.
 
 One pod swells and releases five minions at **2.4 s**. Its partner answers **0.65 s** later. A lone pod plays both beats. The rhythm repeats every **6 s**, with at most **12** minions alive across the boss. The clip delays arm attacks to show the chase.
 

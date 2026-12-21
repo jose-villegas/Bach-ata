@@ -22,17 +22,18 @@ namespace BachAta.Bosses
         Aimed,
     }
 
-    internal enum BossFamily : byte
+    [System.Flags]
+    internal enum BossTrait : ushort
     {
-        Halo,
-        Spine,
-        Pincer,
-        Comet,
-        Wing,
-        Carrier,
-        Octopus,
-        Spider,
-        Creature,
+        Branch = 1,
+        Halo = 2,
+        Spine = 4,
+        Pincer = 8,
+        Comet = 16,
+        Wing = 32,
+        Carrier = 64,
+        Octopus = 128,
+        Spider = 256,
     }
 
     internal struct BossPart : IComponentData
@@ -53,6 +54,7 @@ namespace BachAta.Bosses
         public float Fin;
         public int StepGroup;
         public float Lift;
+        public BossTrait Trait;
         public BossRole Role;
         public Entity Part;
         public float2 Position;
@@ -62,7 +64,7 @@ namespace BachAta.Bosses
     internal struct BossBody : IComponentData
     {
         public uint Seed;
-        public BossFamily Family;
+        public bool Fallback;
         public float2 Origin;
         public float Scale;
         public float Period;

@@ -8,45 +8,89 @@ namespace BachAta.Tests.Bosses
     internal partial class BossGeneratorTests
     {
         [Test]
-        public void DefaultTourContinuesIntoGrowthAndARejectedTreeLeavesNoStrayJoints()
+        public void RejectedTreesLeaveOnlyThreePlainPairs()
         {
-            var tour = Settings;
-            Assert.That(tour.Sequence, Is.EqualTo(BossSequence.TourThenCreatures));
-            Assert.That(BossGenerator.Build(26, BossGoal.Core, Field, tour, joints).Family, Is.EqualTo(BossFamily.Spider));
-            Assert.That(BossGenerator.Build(27, BossGoal.Core, Field, tour, joints).Family, Is.EqualTo(BossFamily.Creature));
-
-            var baseline = BossGenerator.Build(24, BossGoal.Core, Field, tour, joints);
-            var carrier = joints.AsNativeArray().ToArray();
-            tour.Sequence = BossSequence.Creatures;
-            tour.Core.Radius = 500f;
-            var fallback = BossGenerator.Build(24, BossGoal.Core, Field, tour, joints);
-            Assert.That(fallback.Family, Is.EqualTo(baseline.Family));
-            Assert.That(joints.Length, Is.EqualTo(carrier.Length));
-            for (var i = 0; i < carrier.Length; i++)
+            var settings = Settings;
+            settings.Core.Radius = 500f;
+            var fallback = BossGenerator.Build(24, BossGoal.Core, Field, settings, joints);
+            Assert.That(fallback.Fallback, Is.True);
+            Assert.That(joints.Length, Is.EqualTo(13));
+            for (var i = 0; i < joints.Length; i++)
             {
-                Assert.That(joints[i], Is.EqualTo(carrier[i]));
+                Assert.That(joints[i].Trait, Is.EqualTo(BossTrait.Branch));
+                Assert.That(joints[i].Brace, Is.EqualTo(-1));
+                Assert.That(joints[i].Parent, Is.LessThan(i));
             }
         }
 
         [Test]
-        public void CreatureModeVariesTheBranchingGraphWithoutCountingColorsOrDimensions()
+        public void ZeroWeightsLeaveOrdinaryBranchesAndRaisingOneWeightFavoursThatTrait()
         {
             var settings = Settings;
-            settings.Sequence = BossSequence.Creatures;
+            var neutral = 0;
+            var biased = 0;
+            var mixed = 0;
+            for (uint seed = 1; seed <= 128; seed++)
+            {
+                settings.Bias = default;
+                BossGenerator.Build(seed, BossGoal.Core, Field, settings, joints);
+                Assert.That(Traits(), Is.EqualTo(BossTrait.Branch));
+                settings.Bias = Settings.Bias;
+                BossGenerator.Build(seed, BossGoal.Core, Field, settings, joints);
+                neutral += (Traits() & BossTrait.Spider) != 0 ? 1 : 0;
+                settings.Bias.Spider = 8f;
+                BossGenerator.Build(seed, BossGoal.Core, Field, settings, joints);
+                var traits = Traits();
+                biased += (traits & BossTrait.Spider) != 0 ? 1 : 0;
+                mixed += (traits & BossTrait.Spider) != 0 && (traits & ~(BossTrait.Branch | BossTrait.Spider)) != 0 ? 1 : 0;
+            }
+
+            Assert.That(biased, Is.GreaterThan(neutral + 24));
+            Assert.That(mixed, Is.Positive);
+        }
+
+        [Test]
+        public void EnablingOnlyWingsAndLegsProducesHybridsWithoutAnyOtherTraits()
+        {
+            var settings = Settings;
+            settings.Bias = new BossBias { Wing = 1, Spider = 1 };
+            const BossTrait both = BossTrait.Wing | BossTrait.Spider;
+            var mixed = 0;
+            for (uint seed = 1; seed <= 128; seed++)
+            {
+                BossGenerator.Build(seed, BossGoal.Core, Field, settings, joints);
+                var traits = Traits() & ~BossTrait.Branch;
+                Assert.That((int)(traits & ~both), Is.Zero);
+                mixed += traits == both ? 1 : 0;
+            }
+
+            Assert.That(mixed, Is.InRange(10, 118));
+        }
+
+        [Test]
+        public void VariesTheBranchingGraphWithoutCountingColorsOrDimensions()
+        {
             var trees = new HashSet<string>();
             var mounts = new HashSet<string>();
             var counts = new HashSet<int>();
+            var combinations = new HashSet<BossTrait>();
+            var seen = (BossTrait)0;
+            var hybrids = 0;
             var broods = new int[3];
             var grown = 0;
             for (uint seed = 1; seed <= 256; seed++)
             {
-                var body = BossGenerator.Build(seed, BossGoal.Core, Field, settings, joints);
-                if (body.Family != BossFamily.Creature)
+                var body = BossGenerator.Build(seed, BossGoal.Core, Field, Settings, joints);
+                if (body.Fallback)
                 {
                     continue;
                 }
 
                 grown++;
+                var traits = Traits() & ~BossTrait.Branch;
+                seen |= traits;
+                combinations.Add(traits);
+                hybrids += math.countbits((uint)traits) > 1 ? 1 : 0;
                 var pods = 0;
                 var modules = 0;
                 foreach (var joint in joints)
@@ -65,6 +109,10 @@ namespace BachAta.Tests.Bosses
 
             TestContext.WriteLine($"{grown} generated; {trees.Count} distinct branching graphs across 256 seeds");
             TestContext.WriteLine($"{mounts.Count} distinct branching graphs after pruning limbs without modules");
+            TestContext.WriteLine($"{hybrids} hybrids; {combinations.Count} distinct trait sets; pod counts {string.Join(", ", broods)}");
+            Assert.That(math.countbits((uint)seen), Is.EqualTo(8));
+            Assert.That(combinations.Count, Is.GreaterThan(50));
+            Assert.That(hybrids, Is.InRange(128, 255));
             Assert.That(grown, Is.GreaterThanOrEqualTo(250));
             Assert.That(trees.Count, Is.GreaterThan(80));
             Assert.That(mounts.Count, Is.GreaterThan(24));
@@ -76,7 +124,6 @@ namespace BachAta.Tests.Bosses
         public void SwitchingObjectivesAndRestoringGunsKeepsEveryGrownLink()
         {
             var settings = Settings;
-            settings.Sequence = BossSequence.Creatures;
             var guns = settings;
             guns.Swarm.Limit = 0;
             for (uint seed = 1; seed <= 96; seed++)
@@ -84,7 +131,7 @@ namespace BachAta.Tests.Bosses
                 var body = BossGenerator.Build(seed, BossGoal.Core, Field, settings, joints);
                 var core = joints.AsNativeArray().ToArray();
                 var other = BossGenerator.Build(seed, BossGoal.Dismantle, Field, guns, joints);
-                Assert.That(other.Family, Is.EqualTo(body.Family));
+                Assert.That(other.Fallback, Is.EqualTo(body.Fallback));
                 Assert.That(joints.Length, Is.EqualTo(core.Length));
                 var guards = 0;
                 var drives = 0;
@@ -116,15 +163,9 @@ namespace BachAta.Tests.Bosses
         [Test]
         public void GeneratedCreaturesMirrorSideBranchesAndExposeEverySocket()
         {
-            var settings = Settings;
-            settings.Sequence = BossSequence.Creatures;
             for (uint seed = 1; seed <= 512; seed++)
             {
-                var body = BossGenerator.Build(seed, BossGoal.Core, Field, settings, joints);
-                if (body.Family != BossFamily.Creature)
-                {
-                    continue;
-                }
+                var body = BossGenerator.Build(seed, BossGoal.Core, Field, Settings, joints);
 
                 var first = 1;
                 while (joints[first].Offset.x == 0f)
@@ -160,11 +201,33 @@ namespace BachAta.Tests.Bosses
                         var a = joints[i - half];
                         var b = joints[i];
                         Assert.That(a.Role, Is.EqualTo(b.Role));
+                        Assert.That(a.Trait, Is.EqualTo(b.Trait));
+                        Assert.That(b.Offset, Is.EqualTo(new float2(-a.Offset.x, a.Offset.y)));
+                        Assert.That(b.Parent, Is.EqualTo(a.Parent >= first ? a.Parent + half : a.Parent));
+                        Assert.That(b.Brace, Is.EqualTo(a.Brace >= first ? a.Brace + half : a.Brace));
+                        Assert.That(b.StepGroup, Is.EqualTo(-a.StepGroup));
+                        // Alternating feet have mirrored rest geometry but opposite phases.
+                        if (a.Trait == BossTrait.Spider)
+                        {
+                            continue;
+                        }
+
                         var reflected = 2f * joints[0].Position.x - a.Position.x;
                         Assert.That(math.distance(b.Position, new float2(reflected, a.Position.y)), Is.LessThan(1e-5f));
                     }
                 }
             }
+        }
+
+        private BossTrait Traits()
+        {
+            var traits = (BossTrait)0;
+            foreach (var joint in joints)
+            {
+                traits |= joint.Trait;
+            }
+
+            return traits;
         }
 
         // Ignore child order and collapse unbranched chains. Adding a segment alone is not a new body plan.

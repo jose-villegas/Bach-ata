@@ -17,10 +17,10 @@ namespace BachAta.Tests.Bosses
     internal partial class BossEncounterTests
     {
         [TestCase(19, 2)]
-        [TestCase(22, 1)]
-        [TestCase(25, 2)]
+        [TestCase(20, 1)]
+        [TestCase(23, 2)]
         [TestCase(26, 1)]
-        [TestCase(35, 1)]
+        [TestCase(39, 1)]
         [TestCase(37, 2)]
         public void DisablingTheSwarmRestoresGunsWithoutChangingTheDismantlingGoal(int seed, int count)
         {
@@ -45,9 +45,9 @@ namespace BachAta.Tests.Bosses
         }
 
         [Test]
-        public void EachJawOwnsOneBeatAndLosingItOnlyClearsItsOwnMinions()
+        public void EachPodOwnsOneBeatAndLosingItOnlyClearsItsOwnMinions()
         {
-            Hatch(BossGoal.Dismantle, 20);
+            Hatch(BossGoal.Dismantle, 23);
             using var swarm = manager.CreateEntityQuery(typeof(Minion));
             using var pods = manager.CreateEntityQuery(typeof(BossBrood));
             Assert.That(pods.CalculateEntityCount(), Is.EqualTo(2));
@@ -65,7 +65,7 @@ namespace BachAta.Tests.Bosses
             Assert.That(ChildrenOf(swarm, first), Is.Zero);
             Assert.That(ChildrenOf(swarm, second), Is.EqualTo(count));
             Fly(250);
-            Assert.That(swarm.CalculateEntityCount(), Is.EqualTo(count), "the first jaw's beat stays silent");
+            Assert.That(swarm.CalculateEntityCount(), Is.EqualTo(count), "the first pod's beat stays silent");
             Fly(40);
             Assert.That(ChildrenOf(swarm, second), Is.EqualTo(2 * count));
             Fly(90);
@@ -244,7 +244,7 @@ namespace BachAta.Tests.Bosses
             manager.SetComponentData(pod, brood);
         }
 
-        private Entity Hatch(BossGoal goal, uint seed = 22)
+        private Entity Hatch(BossGoal goal, uint seed = 20)
         {
             using var query = manager.CreateEntityQuery(typeof(BossSettings));
             var settings = query.GetSingleton<BossSettings>();

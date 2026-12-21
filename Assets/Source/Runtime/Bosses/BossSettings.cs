@@ -47,18 +47,41 @@ namespace BachAta.Bosses
         public float Arms;
     }
 
-    internal enum BossSequence : byte
+    [Serializable]
+    internal struct BossBias
     {
-        TourThenCreatures,
-        Templates,
-        Creatures,
+        public float Halo;
+        public float Spine;
+        public float Pincer;
+        public float Comet;
+        public float Wing;
+        public float Carrier;
+        public float Octopus;
+        public float Spider;
+        public float Focus;
+
+        internal readonly float Weight(BossTrait trait)
+        {
+            return trait switch
+            {
+                BossTrait.Halo => Halo,
+                BossTrait.Spine => Spine,
+                BossTrait.Pincer => Pincer,
+                BossTrait.Comet => Comet,
+                BossTrait.Wing => Wing,
+                BossTrait.Carrier => Carrier,
+                BossTrait.Octopus => Octopus,
+                BossTrait.Spider => Spider,
+                _ => 1f,
+            };
+        }
     }
 
     [Serializable]
     internal struct BossSettings : IComponentData
     {
         public uint FirstSeed;
-        public BossSequence Sequence;
+        public BossBias Bias;
         public float Period;
         public float Travel;
         public float DriveShare;

@@ -62,6 +62,13 @@ namespace BachAta.Bosses
             var normal = math.normalizesafe(new float2(-axis.y, axis.x)) * scale;
             var a = origin + start.x * axis + start.y * normal;
             var b = origin + end.x * axis + end.y * normal;
+            if (end.y != 0f)
+            {
+                // Fold projecting fins toward the body before they reach the HUD or an edge.
+                var centre = joints[0].Position;
+                b = math.clamp(b, centre - new float2(276, 228) * scale, centre + new float2(276, 162) * scale);
+            }
+
             return new BossSpan(a, b, width * scale, overlap * scale, bend);
         }
     }
@@ -75,7 +82,7 @@ namespace BachAta.Bosses
             var random = new Unity.Mathematics.Random(math.hash(new uint2(body.Seed, 44u)) | 1u);
             var feathers = random.NextInt(2, 4);
             var sweep = random.NextFloat(0.65f, 1.2f);
-            var length = body.Family == BossFamily.Carrier ? 150f : 116f;
+            var length = joints[0].Trait == BossTrait.Carrier ? 150f : 116f;
             plates.Add(new BossPlate(PlateKind.Mantle, 0, 0, 0f, 0f, length, 0.9f));
             for (var i = 0; i < joints.Length; i++)
             {
@@ -90,12 +97,14 @@ namespace BachAta.Bosses
                 var trim = math.min(0.7f, clearance / span);
                 if (joint.Role == BossRole.Frame)
                 {
-                    Cover(plates, body.Family, i, joint, feathers, sweep, trim);
+                    Cover(plates, i, joint, feathers, sweep, trim);
                 }
                 else
                 {
                     var end = math.max(trim, 1f - settings.Module(joint.Role).Radius / span);
-                    plates.Add(new BossPlate(PlateKind.Spar, joint.Parent, i, new float2(trim, 0), new float2(end, 0), 5f, 1f));
+                    var claw = joint.StepGroup != 0;
+                    plates.Add(new BossPlate(claw ? PlateKind.Blade : PlateKind.Spar, joint.Parent, i,
+                        new float2(trim, 0), new float2(end, 0), 5f, claw ? math.sign(joint.Fin) * 0.63f : 1f));
                 }
             }
 
@@ -106,54 +115,45 @@ namespace BachAta.Bosses
             }
         }
 
-        private static void Cover(DynamicBuffer<BossPlate> plates, BossFamily family, int i, in BossJoint joint, int feathers, float sweep, float trim)
+        private static void Cover(DynamicBuffer<BossPlate> plates, int i, in BossJoint joint, int feathers, float sweep, float trim)
         {
             var side = joint.Fin < 0f ? -1f : 1f;
             var span = new float2(1f, 0f);
             var start = new float2(trim, 0f);
             if (joint.Brace >= 0)
             {
-                var breadth = family == BossFamily.Carrier ? 0.95f : 0.45f;
+                var breadth = joint.Trait == BossTrait.Carrier ? 0.95f : 0.45f;
                 plates.Add(new BossPlate(PlateKind.Shell, joint.Brace, i, new float2(0.08f, 0), span, 8f, side * breadth));
             }
 
-            switch (family)
+            switch (joint.Trait)
             {
-                case BossFamily.Wing:
+                case BossTrait.Wing:
                     Feathers(plates, i, joint, feathers, sweep, trim);
                     break;
-                case BossFamily.Creature:
+                case BossTrait.Branch:
                     Carapace(plates, i, joint, trim, sweep);
                     break;
-                case BossFamily.Spine:
+                case BossTrait.Spine:
                     var kind = joint.Fin == 0 ? PlateKind.Ridge : PlateKind.Shell;
                     plates.Add(new BossPlate(kind, joint.Parent, i, start, span, 16f, side * 0.89f));
                     break;
-                case BossFamily.Carrier:
+                case BossTrait.Carrier:
                     var hull = joint.Fin == 0;
                     plates.Add(new BossPlate(PlateKind.Ridge, joint.Parent, i, start, span, 16f, side * (hull ? 2.1f : 1f)));
                     break;
-                case BossFamily.Octopus:
-                    var hood = joint.Fin == 0;
-                    plates.Add(new BossPlate(hood ? PlateKind.Mantle : PlateKind.Shell, joint.Parent, i, start, span,
-                        14f, hood ? 1.08f : joint.Fin * 0.81f));
+                case BossTrait.Octopus:
+                    plates.Add(new BossPlate(PlateKind.Shell, joint.Parent, i, start, span, 14f, joint.Fin * 0.81f));
                     break;
-                case BossFamily.Spider:
-                    if (joint.Fin == 0)
-                    {
-                        plates.Add(new BossPlate(PlateKind.Mantle, i, i, 0f, 0f, 146f, 1.03f));
-                    }
-
-                    var claw = joint.StepGroup != 0;
-                    plates.Add(new BossPlate(claw ? PlateKind.Blade : PlateKind.Ridge, joint.Parent, i, start, span,
-                        12f, side * (claw ? 0.56f : 0.84f)));
+                case BossTrait.Spider:
+                    plates.Add(new BossPlate(PlateKind.Ridge, joint.Parent, i, start, span, 12f, side * 0.84f));
                     break;
                 default:
                     plates.Add(new BossPlate(PlateKind.Shell, joint.Parent, i, start, span, 18f, side));
                     break;
             }
 
-            if (joint.Fin != 0 && (family == BossFamily.Pincer || family == BossFamily.Comet))
+            if (joint.Fin != 0 && joint.Trait is BossTrait.Pincer or BossTrait.Comet)
             {
                 var tip = new float2(1.11f, joint.Fin * sweep * 1.27f);
                 plates.Add(new BossPlate(PlateKind.Blade, joint.Parent, i, new float2(math.max(0.28f, trim), 0f), tip, 12f, side));

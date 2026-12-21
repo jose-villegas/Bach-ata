@@ -7,23 +7,22 @@ namespace BachAta.Bosses
     {
         private bool Grow(uint seed, in BossSettings settings)
         {
-            // Use a separate stream so switching objective or disabling brood never rerolls the body.
             var random = new Random(math.hash(new uint2(seed, 81)) | 1u);
-            for (var attempt = 0; attempt < 24; attempt++)
+            var accent = BossPlan.Accent(settings.Bias, ref random);
+            for (var attempt = 0; attempt < 32; attempt++)
             {
                 joints.ResizeUninitialized(1);
                 joints.ElementAt(0).Position = float2.zero;
-                var pairs = random.NextInt(3, 5);
-                var single = pairs == 3 && random.NextBool();
-                var top = SpineChain(1, single ? 1 : random.NextInt(0, 3), ref random);
-                SpineChain(-1, random.NextInt(0, 4), ref random);
-                if (single)
+                var plan = BossPlan.Resolve(settings.Bias, accent, ref random);
+                var single = plan.Axis == BossTrait.Comet || (plan.Pairs == 3 && random.NextBool());
+                Backbone(plan, single, ref random);
+                var start = joints.Length;
+                if (plan.Axis == BossTrait.Halo)
                 {
-                    GrowLink(top, new float2(0, 146), 0.78f, 0f, payload, 0f);
+                    Ring(ref random);
                 }
 
-                var start = joints.Length;
-                GrowSide(pairs, single, ref random);
+                GrowSide(plan, single, ref random);
                 Reflect(start);
                 if (Fits(settings))
                 {
@@ -31,24 +30,29 @@ namespace BachAta.Bosses
                 }
             }
 
-            joints.ResizeUninitialized(1);
+            // Exhausted the search budget: drop ornaments and spread three pairs in clear lanes.
+            SimpleBranches(ref random);
             return false;
         }
 
-        private int SpineChain(int direction, int count, ref Random random)
+        private void SimpleBranches(ref Random random)
         {
-            var parent = 0;
-            var length = random.NextFloat(49f, 62f);
-            for (var i = 1; i <= count; i++)
+            joints.ResizeUninitialized(1);
+            joints.ElementAt(0).Position = float2.zero;
+            joints.ElementAt(0).Trait = BossTrait.Branch;
+            for (var i = 0; i < 3; i++)
             {
-                parent = GrowLink(parent, new float2(0, i * direction * length), 0f, 0f, BossRole.Frame, 0f);
+                var point = new float2(80 + 80 * i, random.NextFloat(-154f, 108f));
+                var parent = GrowLink(0, point * 0.5f, 0.03f, i, BossRole.Frame, 1f);
+                GrowLink(parent, point, 0.05f, i + 1, i == 0 ? guard : i == 1 ? gun : BossRole.Drive, 1f);
             }
 
-            return parent;
+            Reflect(1);
         }
 
-        private void GrowSide(int pairs, bool single, ref Random random)
+        private void GrowSide(in BossPlan plan, bool single, ref Random random)
         {
+            var pairs = plan.Pairs;
             var shift = random.NextInt(pairs);
             var reach = random.NextFloat(pairs == 4 || single ? 219f : 176f, 254f);
             // Leave room between the core and the inner pair for the rear socket's swing.
@@ -59,36 +63,63 @@ namespace BachAta.Bosses
             for (var i = 0; i < pairs; i++)
             {
                 var x = math.lerp(inner, reach, (float)i / (pairs - 1)) + random.NextFloat(-12f, 12f);
-                var y = random.NextFloat(math.max(-189f, centre - height), math.min(134f, centre + height));
-                if (i == 0 && (single || math.abs(y) < 70f))
-                {
-                    y = random.NextFloat(-172f, -72f);
-                }
-
-                var target = new float2(x, y);
-                var parent = ChooseParent(target, branching, ref random);
+                var trait = plan.Pair(i);
+                var y = Elevation(trait, i, single, centre, height, ref random);
                 var role = ((i + shift) % pairs) switch
                 {
                     0 => guard,
                     1 => BossRole.Drive,
                     2 => gun,
-                    _ => payload,
+                    _ => paired ? payload : gun,
                 };
-                Branch(parent, target, role, ref random);
+                var target = new float2(x, y);
+                if (trait == BossTrait.Spider)
+                {
+                    Leg(target, i, role, ref random);
+                    continue;
+                }
+
+                var parent = trait is BossTrait.Carrier or BossTrait.Octopus ? 0 : ChooseParent(target, trait, branching, ref random);
+                Branch(parent, target, role, trait, ref random);
             }
         }
 
-        private int ChooseParent(float2 target, float branching, ref Random random)
+        private static float Elevation(BossTrait trait, int lane, bool single, float centre, float height, ref Random random)
+        {
+            return trait switch
+            {
+                BossTrait.Wing => random.NextFloat(24f, 112f),
+                BossTrait.Pincer => random.NextFloat(-190f, -122f),
+                BossTrait.Octopus => random.NextFloat(-214f, -182f) + lane * (31f + 15f * lane),
+                BossTrait.Spider => lane switch
+                {
+                    0 => random.NextFloat(-205f, -164f),
+                    1 => random.NextFloat(115f, 141f),
+                    2 => random.NextFloat(-62f, -33f),
+                    _ => random.NextFloat(31f, 59f),
+                },
+                _ when lane == 0 && single => random.NextFloat(-172f, -72f),
+                _ => random.NextFloat(math.max(-189f, centre - height), math.min(134f, centre + height)),
+            };
+        }
+
+        private int ChooseParent(float2 target, BossTrait trait, float branching, ref Random random)
         {
             // A seed can favour a common shoulder or many independent roots along the spine.
             var best = float.MaxValue;
             var parent = 0;
+            var minimum = trait == BossTrait.Pincer ? 115f : 68f;
             for (var i = 0; i < joints.Length; i++)
             {
                 var joint = joints[i];
+                // Never branch off a foot solved by IK, the sweeping tail or a destructible socket.
+                if (i != 0 && (joint.Role != BossRole.Frame || joint.Trait is BossTrait.Spider or BossTrait.Comet))
+                {
+                    continue;
+                }
+
                 var distance = math.distance(joint.Position, target);
-                // The core sits on the root in one objective only. The root always carries branches.
-                if ((i != 0 && joint.Role != BossRole.Frame) || target.x < joint.Position.x + 28f || distance < 68f)
+                if (target.x < joint.Position.x + 28f || distance < minimum)
                 {
                     continue;
                 }
@@ -104,30 +135,53 @@ namespace BachAta.Bosses
             return parent;
         }
 
-        private void Branch(int parent, float2 target, BossRole role, ref Random random)
+        private void Branch(int parent, float2 target, BossRole role, BossTrait trait, ref Random random)
         {
             var origin = joints[parent].Position;
             var offset = target - origin;
             var normal = math.normalizesafe(new float2(-offset.y, offset.x));
-            var count = math.clamp((int)math.round(math.length(offset) / random.NextFloat(39f, 84f)), 2, 6);
-            var bow = random.NextFloat(-0.4f, 0.4f) * math.min(158f, math.length(offset));
+            var count = trait is BossTrait.Octopus or BossTrait.Pincer ? random.NextInt(5, 9) :
+                math.clamp((int)math.round(math.length(offset) / random.NextFloat(39f, 84f)), 2, 6);
+            var bow = trait switch
+            {
+                BossTrait.Pincer => random.NextFloat(81f, 114f),
+                BossTrait.Wing => random.NextFloat(22f, 48f),
+                BossTrait.Carrier => random.NextFloat(-15f, 15f),
+                _ => random.NextFloat(-0.4f, 0.4f) * math.min(158f, math.length(offset)),
+            };
             var lag = joints[parent].Lag + random.NextFloat(0f, 2f);
-            var swing = random.NextFloat(0.08f, 0.22f);
+            var swing = trait == BossTrait.Carrier ? 0.04f : random.NextFloat(0.08f, 0.22f);
             var width = random.NextFloat(0.65f, 1.45f);
             var split = random.NextInt(1, count);
-            var frond = random.NextBool();
+            var frond = trait == BossTrait.Spine || random.NextInt(3) == 0;
             for (var i = 1; i <= count; i++)
             {
                 var t = (float)i / count;
-                var point = origin + offset * t + normal * (4f * t * (1f - t) * bow);
-                var end = i == count;
+                var bend = trait == BossTrait.Octopus ? math.sin(2f * math.PI * t) * (10f + t * 9f) : 4f * t * (1f - t) * bow;
+                var point = origin + offset * t + normal * bend;
                 parent = GrowLink(parent, point, swing * (0.3f + t), lag + 1.25f * i,
-                    end ? role : BossRole.Frame, width * (1f - 0.32f * t));
+                    i == count ? role : BossRole.Frame, Taper(trait, width, t), trait);
+                if (trait == BossTrait.Carrier && i != count)
+                {
+                    joints.ElementAt(parent).Brace = stern;
+                }
+
                 if (frond && i == split)
                 {
                     Frond(parent, bow < 0f ? -normal : normal, ref random);
                 }
             }
+        }
+
+        private static float Taper(BossTrait trait, float width, float t)
+        {
+            return trait switch
+            {
+                BossTrait.Pincer => 44f - 22f * t,
+                BossTrait.Wing => 24f + 12f * width,
+                BossTrait.Octopus => 1.18f - 0.73f * t,
+                _ => width * (1f - 0.32f * t),
+            };
         }
 
         private void Frond(int parent, float2 direction, ref Random random)
@@ -148,15 +202,6 @@ namespace BachAta.Bosses
             }
         }
 
-        private int GrowLink(int parent, float2 position, float swing, float lag, BossRole role, float fin)
-        {
-            // Until the first pose the joint buffer doubles as the tree of rest positions.
-            var offset = position - joints[parent].Position;
-            var index = Add(parent, offset.x, offset.y, swing, lag, role, fin);
-            joints.ElementAt(index).Position = position;
-            return index;
-        }
-
         private void Reflect(int start)
         {
             var count = joints.Length - start;
@@ -164,9 +209,11 @@ namespace BachAta.Bosses
             {
                 var joint = joints[start + i];
                 joint.Parent += joint.Parent >= start ? count : 0;
+                joint.Brace += joint.Brace >= start ? count : 0;
                 joint.Offset.x *= -1f;
                 joint.Swing *= -1f;
                 joint.Fin *= -1f;
+                joint.StepGroup *= -1;
                 joints.Add(joint);
             }
         }
@@ -188,6 +235,8 @@ namespace BachAta.Bosses
             var pose = new BossBody { Scale = 1f, Travel = settings.Travel };
             var previous = 0;
             var clear = 0;
+            var rear = joints[sockets[1]].Offset.x == 0f;
+            var exposed = 0;
             for (var frame = 0; frame < 32; frame++)
             {
                 pose.Phase = frame / 32f;
@@ -200,10 +249,12 @@ namespace BachAta.Bosses
 
                 // Require consecutive samples so a one-frame gap cannot qualify a socket.
                 clear |= open & previous;
+                exposed += (open >> 1) & 1;
                 previous = open;
             }
 
-            return clear == (1 << sockets.Length) - 1;
+            // A rear socket has to swing past the core long enough to track it.
+            return clear == (1 << sockets.Length) - 1 && (!rear || exposed >= 10);
         }
 
         private int FiringLanes(in FixedList64Bytes<int> sockets, float radius, float core)
