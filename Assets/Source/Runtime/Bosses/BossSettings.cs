@@ -47,10 +47,18 @@ namespace BachAta.Bosses
         public float Arms;
     }
 
+    internal enum BossSequence : byte
+    {
+        TourThenCreatures,
+        Templates,
+        Creatures,
+    }
+
     [Serializable]
     internal struct BossSettings : IComponentData
     {
         public uint FirstSeed;
+        public BossSequence Sequence;
         public float Period;
         public float Travel;
         public float DriveShare;

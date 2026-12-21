@@ -5,7 +5,7 @@ namespace BachAta.Bosses
 {
     // Rest lengths are in a 640-wide design space. A seed chooses the frame, sockets and motion;
     // changing the objective swaps the payloads without rerolling the skeleton.
-    internal struct BossGenerator
+    internal partial struct BossGenerator
     {
         private DynamicBuffer<BossJoint> joints;
         private BossRole guard;
@@ -29,15 +29,25 @@ namespace BachAta.Bosses
                 curl = random.NextFloat(),
                 fork = random.NextBool(),
             };
-            // Templates with separate guns can always equip their brood sockets.
-            var family = FamilyFor(seed);
-            var spareGuns = family is BossFamily.Comet or BossFamily.Octopus or BossFamily.Spider ||
-                (family == BossFamily.Carrier && builder.fork);
-            var brood = settings.Swarm.Enabled && (spareGuns || random.NextFloat() < settings.Swarm.PairChance);
-            builder.payload = brood ? BossRole.Brood : builder.gun;
+            var family = FamilyFor(seed, settings.Sequence);
+            builder.payload = settings.Swarm.Enabled ? BossRole.Brood : builder.gun;
             joints.Clear();
             builder.Add(-1, 0, 0, 0, 0, goal == BossGoal.Core ? BossRole.Core : BossRole.Frame);
-            var offset = builder.Assemble(family);
+            if (family == BossFamily.Creature && !builder.Grow(seed, settings))
+            {
+                // Keep practice playable if custom module sizes rule out every sampled tree.
+                family = BossFamily.Carrier;
+            }
+
+            // Templates with separate guns can always equip their brood sockets.
+            var spareGuns = family is BossFamily.Comet or BossFamily.Octopus or BossFamily.Spider or BossFamily.Creature ||
+                (family == BossFamily.Carrier && builder.fork);
+            if (!spareGuns && random.NextFloat() >= settings.Swarm.PairChance)
+            {
+                builder.payload = builder.gun;
+            }
+
+            var offset = family == BossFamily.Creature ? float2.zero : builder.Assemble(family);
             var scale = math.min(halfExtents.x / 320f, halfExtents.y / 600f);
             var body = new BossBody
             {
@@ -53,12 +63,17 @@ namespace BachAta.Bosses
             return body;
         }
 
-        private static BossFamily FamilyFor(uint seed)
+        private static BossFamily FamilyFor(uint seed, BossSequence sequence)
         {
             // Preserve the original seeds through Carrier 24. The longer cycle starts at Halo 19.
             const uint first = 19;
             const uint original = (uint)BossFamily.Carrier + 1;
             const uint expanded = (uint)BossFamily.Spider + 1;
+            if (sequence == BossSequence.Creatures || (sequence == BossSequence.TourThenCreatures && seed >= first + expanded))
+            {
+                return BossFamily.Creature;
+            }
+
             return (BossFamily)(seed < first ? (seed % original + original - 1) % original : (seed - first) % expanded);
         }
 

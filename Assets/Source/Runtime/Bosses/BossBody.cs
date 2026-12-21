@@ -32,6 +32,7 @@ namespace BachAta.Bosses
         Carrier,
         Octopus,
         Spider,
+        Creature,
     }
 
     internal struct BossPart : IComponentData

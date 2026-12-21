@@ -122,6 +122,9 @@ namespace BachAta.Bosses
                 case BossFamily.Wing:
                     Feathers(plates, i, joint, feathers, sweep, trim);
                     break;
+                case BossFamily.Creature:
+                    Carapace(plates, i, joint, trim, sweep);
+                    break;
                 case BossFamily.Spine:
                     var kind = joint.Fin == 0 ? PlateKind.Ridge : PlateKind.Shell;
                     plates.Add(new BossPlate(kind, joint.Parent, i, start, span, 16f, side * 0.89f));
@@ -154,6 +157,20 @@ namespace BachAta.Bosses
             {
                 var tip = new float2(1.11f, joint.Fin * sweep * 1.27f);
                 plates.Add(new BossPlate(PlateKind.Blade, joint.Parent, i, new float2(math.max(0.28f, trim), 0f), tip, 12f, side));
+            }
+        }
+
+        private static void Carapace(DynamicBuffer<BossPlate> plates, int i, in BossJoint joint, float trim, float sweep)
+        {
+            var breadth = math.abs(joint.Fin);
+            var kind = breadth < 0.8f ? PlateKind.Ridge : PlateKind.Shell;
+            var width = joint.Fin == 0 ? 1.7f : joint.Fin;
+            var start = new float2(trim, 0f);
+            plates.Add(new BossPlate(kind, joint.Parent, i, start, new float2(1f, 0f), 14f, width));
+            if (breadth > 1f)
+            {
+                var end = new float2(1.18f, joint.Fin * sweep * 38f);
+                plates.Add(new BossPlate(PlateKind.Blade, joint.Parent, i, start, end, 8f, math.sign(joint.Fin)));
             }
         }
 

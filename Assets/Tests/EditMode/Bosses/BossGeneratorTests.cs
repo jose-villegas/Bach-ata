@@ -7,7 +7,7 @@ using Unity.Mathematics;
 
 namespace BachAta.Tests.Bosses
 {
-    internal class BossGeneratorTests
+    internal partial class BossGeneratorTests
     {
         private static readonly float2 Field = new(4.5f, 8f);
         private static readonly BossSettings Settings = EnemySpawnerAuthoring.DefaultBoss;
@@ -45,10 +45,12 @@ namespace BachAta.Tests.Bosses
                 Assert.That(joints[0].Role, Is.EqualTo(BossRole.Frame));
                 var guards = 0;
                 var pods = 0;
+                var targets = 0;
                 for (var i = 1; i < core.Length; i++)
                 {
                     var joint = joints[i];
                     pods += joint.Role == BossRole.Brood ? 1 : 0;
+                    targets += joint.Role != BossRole.Frame ? 1 : 0;
                     Assert.That(joint.Parent, Is.InRange(0, i - 1));
                     Assert.That(joints[joint.Parent].Role, Is.EqualTo(BossRole.Frame));
                     Assert.That(joint.Parent, Is.EqualTo(core[i].Parent));
@@ -71,7 +73,12 @@ namespace BachAta.Tests.Bosses
                 }
 
                 Assert.That(guards, Is.EqualTo(2));
-                if (body.Family is BossFamily.Comet or BossFamily.Spider)
+                if (body.Family == BossFamily.Creature)
+                {
+                    Assert.That(targets, Is.InRange(6, 8));
+                    Assert.That(pods, Is.EqualTo(targets - 6));
+                }
+                else if (body.Family is BossFamily.Comet or BossFamily.Spider)
                 {
                     Assert.That(pods, Is.EqualTo(1));
                 }
@@ -81,17 +88,18 @@ namespace BachAta.Tests.Bosses
                 }
             }
 
-            Assert.That(families, Is.EqualTo(255));
+            Assert.That(families, Is.EqualTo(511));
         }
 
         [TestCase(BossGoal.Core)]
         [TestCase(BossGoal.Dismantle)]
         public void BroodUsesACompletePairOrOneTerminalSocketWithoutChangingTheFrame(BossGoal goal)
         {
-            var gunsOnly = Settings;
-            gunsOnly.Swarm.Count = 0;
             var brood = Settings;
             brood.Swarm.PairChance = 1f;
+            brood.Sequence = BossSequence.Templates;
+            var gunsOnly = brood;
+            gunsOnly.Swarm.Count = 0;
             for (uint seed = 1; seed <= 120; seed++)
             {
                 var original = BossGenerator.Build(seed, goal, Field, gunsOnly, joints);
@@ -133,10 +141,12 @@ namespace BachAta.Tests.Bosses
         {
             var tour = new[] { BossFamily.Halo, BossFamily.Spine, BossFamily.Pincer, BossFamily.Comet,
                 BossFamily.Wing, BossFamily.Carrier, BossFamily.Octopus, BossFamily.Spider };
+            var templates = Settings;
+            templates.Sequence = BossSequence.Templates;
             for (uint seed = 1; seed <= 42; seed++)
             {
                 var index = seed < 19 ? (seed - 1) % 6 : (seed - 19) % 8;
-                var body = BossGenerator.Build(seed, BossGoal.Core, Field, Settings, joints);
+                var body = BossGenerator.Build(seed, BossGoal.Core, Field, templates, joints);
                 Assert.That(body.Family, Is.EqualTo(tour[index]), $"seed {seed}");
             }
         }
@@ -144,9 +154,11 @@ namespace BachAta.Tests.Bosses
         [Test]
         public void OctopusHasEightMirroredChainsWithWavesThatReachTheirTipsLast()
         {
+            var templates = Settings;
+            templates.Sequence = BossSequence.Templates;
             for (uint seed = 25; seed < 200; seed += 8)
             {
-                var body = BossGenerator.Build(seed, BossGoal.Core, Field, Settings, joints);
+                var body = BossGenerator.Build(seed, BossGoal.Core, Field, templates, joints);
                 var arms = 0;
                 var left = 0;
                 var pods = 0;
@@ -191,9 +203,11 @@ namespace BachAta.Tests.Bosses
         [Test]
         public void SpiderPlantsFourFeetWhileTheOtherFourLiftAndKeepsOneAbdominalSocket()
         {
+            var templates = Settings;
+            templates.Sequence = BossSequence.Templates;
             for (uint seed = 26; seed < 200; seed += 8)
             {
-                var body = BossGenerator.Build(seed, BossGoal.Core, Field, Settings, joints);
+                var body = BossGenerator.Build(seed, BossGoal.Core, Field, templates, joints);
                 var before = joints.AsNativeArray().ToArray();
                 body.Phase = 0.05f;
                 body.Pose(joints);
@@ -241,9 +255,11 @@ namespace BachAta.Tests.Bosses
         [Test]
         public void SpiderSwingsTheBroodPodClearOfTheDefendedCoreAndFangs()
         {
+            var templates = Settings;
+            templates.Sequence = BossSequence.Templates;
             for (uint seed = 26; seed <= 2400; seed += 8)
             {
-                var body = BossGenerator.Build(seed, BossGoal.Core, Field, Settings, joints);
+                var body = BossGenerator.Build(seed, BossGoal.Core, Field, templates, joints);
                 var socket = 0;
                 for (var i = 1; i < joints.Length; i++)
                 {
@@ -266,18 +282,21 @@ namespace BachAta.Tests.Bosses
             }
         }
 
-        [TestCase(BossGoal.Core)]
-        [TestCase(BossGoal.Dismantle)]
-        public void MovingFramesKeepTheirLinkLengthsAndLeaveSpaceForEveryTarget(BossGoal goal)
+        [TestCase(BossGoal.Core, BossSequence.Templates)]
+        [TestCase(BossGoal.Dismantle, BossSequence.Templates)]
+        [TestCase(BossGoal.Core, BossSequence.Creatures)]
+        [TestCase(BossGoal.Dismantle, BossSequence.Creatures)]
+        public void MovingFramesKeepTheirLinkLengthsAndLeaveSpaceForEveryTarget(BossGoal goal, BossSequence sequence)
         {
             var brood = Settings;
             brood.Swarm.PairChance = 1f;
+            brood.Sequence = sequence;
             var closest = float.MaxValue;
             var worst = "";
             for (uint seed = 1; seed <= 2400; seed++)
             {
                 var body = BossGenerator.Build(seed, goal, Field, brood, joints);
-                var ceiling = body.Family is BossFamily.Octopus or BossFamily.Spider ? Field.y * 0.76f : Field.y;
+                var ceiling = body.Family is BossFamily.Octopus or BossFamily.Spider or BossFamily.Creature ? Field.y * 0.76f : Field.y;
                 for (var frame = 0; frame < 60; frame++)
                 {
                     body.Phase = frame / 60f;
@@ -318,11 +337,13 @@ namespace BachAta.Tests.Bosses
             Assert.That(closest, Is.Positive, worst);
         }
 
-        [Test]
-        public void OpenCoreHasAnUnscreenedFiringLaneEvenBeforeAnyGunDies()
+        [TestCase(BossSequence.Templates)]
+        [TestCase(BossSequence.Creatures)]
+        public void OpenCoreHasAnUnscreenedFiringLaneEvenBeforeAnyGunDies(BossSequence sequence)
         {
             var brood = Settings;
             brood.Swarm.PairChance = 1f;
+            brood.Sequence = sequence;
             const int frames = 120;
             var firstOpen = (int)math.ceil(frames * (1f - Settings.OpenFraction.x));
             for (uint seed = 1; seed <= 2400; seed++)
