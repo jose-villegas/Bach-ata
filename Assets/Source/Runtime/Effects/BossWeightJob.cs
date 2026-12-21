@@ -17,7 +17,8 @@ namespace BachAta.Effects
         public BossSettings Settings;
         public NativeArray<float3> Loads;
 
-        private void Execute(in BossBody body, in BossArm arm, in DynamicBuffer<BossJoint> joints, in DynamicBuffer<BossPlate> plates)
+        private void Execute(in BossBody body, in BossArm arm, in BossSpecial special,
+            in DynamicBuffer<BossJoint> joints, in DynamicBuffer<BossPlate> plates)
         {
             var weight = Settings.Weight;
             var settle = math.smoothstep(0f, 1f, body.Load);
@@ -41,6 +42,11 @@ namespace BachAta.Effects
                 {
                     var radius = Settings.Module(joint.Role).Radius * body.Scale;
                     Stamp(joint.Position, radius, math.PI * radius * radius * weight.Modules * settle * (1f - joint.Lift));
+                    var pulse = joint.Pulse.Charge - joint.Pulse.Release;
+                    if (pulse != 0f)
+                    {
+                        Stamp(joint.Position, radius, math.abs(pulse) * weight.Pulse * settle, math.sign(pulse));
+                    }
                 }
             }
 
@@ -53,6 +59,8 @@ namespace BachAta.Effects
                     Press(links[i], weight.Arms * settle);
                 }
             }
+
+            PressSpecial(special, weight.Arms * settle);
         }
 
         internal void Press(in BossSpan span, float density)
@@ -84,7 +92,61 @@ namespace BachAta.Effects
             return load.xy / (1f + load.z);
         }
 
-        private void Stamp(float2 centre, float radius, float mass)
+        private void PressSpecial(in BossSpecial special, float density)
+        {
+            if (special.Spent || special.Kind is SpecialKind.None or SpecialKind.Barrage)
+            {
+                return;
+            }
+
+            if (special.Kind == SpecialKind.Web)
+            {
+                if (special.WebBound)
+                {
+                    Weave(special);
+                }
+
+                return;
+            }
+
+            for (var i = 0; i < special.Mounts.Length; i++)
+            {
+                if (!special.Segment(i, 0f, out var a, out var b))
+                {
+                    continue;
+                }
+
+                if (special.Kind == SpecialKind.Laser)
+                {
+                    Press(new BossSpan(a, b, special.Radius * 2f, 0f), density * special.Charge);
+                    continue;
+                }
+
+                for (var link = 0; link < BossSpecial.Links; link++)
+                {
+                    Press(special.Link(i, link, a, b), density);
+                }
+            }
+        }
+
+        private void Weave(in BossSpecial special)
+        {
+            var web = special.Web;
+            var centre = web.Centre(Grid);
+            var tension = math.smoothstep(0f, 1f, special.Charge);
+            var min = math.max(0, centre - web.Rings);
+            var max = math.min(new int2(Grid.Columns, Grid.Rows) - 1, centre + web.Rings);
+            for (var y = min.y; y <= max.y; y++)
+            {
+                for (var x = min.x; x <= max.x; x++)
+                {
+                    var pull = web.Pull(new int2(x, y) - centre, Grid.Spacing, special.Tuning.WebRadius);
+                    Loads[y * Grid.Columns + x] += new float3(pull * tension, 0f);
+                }
+            }
+        }
+
+        private void Stamp(float2 centre, float radius, float mass, float direction = 1f)
         {
             if (mass <= 0f)
             {
@@ -105,7 +167,7 @@ namespace BachAta.Effects
                     var index = y * Grid.Columns + x;
                     var delta = centre - (Grid.Rest(index) - new float2(0f, Grid.Scroll));
                     var fade = math.saturate(1f - math.lengthsq(delta) * inverse);
-                    Loads[index] += new float3(delta * pull - sag, 1f) * (mass * fade * fade);
+                    Loads[index] += new float3((delta * pull - sag) * direction, 1f) * (mass * fade * fade);
                 }
             }
         }

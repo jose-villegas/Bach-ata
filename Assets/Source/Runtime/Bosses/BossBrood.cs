@@ -34,6 +34,7 @@ namespace BachAta.Bosses
         internal const int MaxActive = 32;
         public uint Seed;
         public float Timer;
+        public float SinceHatch;
         public bool Paired;
         public bool Echo;
         public uint Beat;
@@ -46,6 +47,7 @@ namespace BachAta.Bosses
             {
                 Seed = math.hash(new uint2(seed, (uint)index)),
                 Timer = settings.FirstBeat + index * settings.Delay,
+                SinceHatch = float.MaxValue,
                 Paired = count == 2,
             };
         }
@@ -53,6 +55,7 @@ namespace BachAta.Bosses
         internal int Advance(in SwarmSettings settings, float dt, int alive)
         {
             Timer -= dt;
+            SinceHatch += dt;
             if (Timer > 0f)
             {
                 return 0;
@@ -71,7 +74,13 @@ namespace BachAta.Bosses
 
             Beat++;
             var slots = math.clamp(settings.Limit, 0, MaxActive) - alive;
-            return math.max(0, math.min(settings.Count, slots));
+            var count = math.max(0, math.min(settings.Count, slots));
+            if (count > 0)
+            {
+                SinceHatch = 0f;
+            }
+
+            return count;
         }
     }
 

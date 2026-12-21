@@ -45,6 +45,8 @@ namespace BachAta.Bosses
         public float Armor;
         public float Modules;
         public float Arms;
+        public float MinSpacingFraction;
+        public float Pulse;
     }
 
     [Serializable]
@@ -96,6 +98,8 @@ namespace BachAta.Bosses
         public float SpreadDegrees;
         public float SpinDegrees;
         public BossWeight Weight;
+        public RouteSettings Routes;
+        public SpecialSettings Specials;
         public ArmSettings Arms;
         public SwarmSettings Swarm;
         public BossModule Core;

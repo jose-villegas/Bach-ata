@@ -54,6 +54,7 @@ namespace BachAta.Bosses
         public float Fin;
         public int StepGroup;
         public float Lift;
+        public BossPulse Pulse;
         public BossTrait Trait;
         public BossRole Role;
         public Entity Part;
@@ -72,6 +73,7 @@ namespace BachAta.Bosses
         public float Travel;
         public float Load;
         public bool Shielded;
+        public BossRoute Route;
 
         internal readonly void Pose(DynamicBuffer<BossJoint> joints)
         {

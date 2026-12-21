@@ -18,7 +18,8 @@ namespace BachAta.Rendering
         private const int Guard = Ring + 1;
         private const int Warning = Guard + 1;
         private const int Danger = Warning + 1;
-        private const int Plates = Danger + 1;
+        private const int Flash = Danger + 1;
+        private const int Plates = Flash + 1;
         private readonly Batch[] batches = new Batch[Plates + (int)PlateKind.Arm + 1];
         private Mesh quad;
         private Entity prepared;
@@ -51,6 +52,8 @@ namespace BachAta.Rendering
                     prepared = root;
                 }
 
+                DrawRoute(body.ValueRO.Route, joints, body.ValueRO.Scale);
+                DrawSpecial(SystemAPI.GetComponent<BossSpecial>(root), body.ValueRO.Scale);
                 Draw(body.ValueRO, settings, joints, plates, target, arm.ValueRO);
             }
         }
@@ -77,11 +80,13 @@ namespace BachAta.Rendering
             }
 
             var links = new BossPlateShape(body.Seed, PlateKind.Arm, plating.Profile(PlateKind.Arm));
-            batches[Plates + (int)PlateKind.Arm] = new Batch(template, plating.Tint, BossArm.MaxPlates, links.Texture());
+            batches[Plates + (int)PlateKind.Arm] = new Batch(template, plating.Tint,
+                BossArm.MaxPlates + BossSpecial.MaxMounts * BossSpecial.Links, links.Texture());
             batches[Ring] = new Batch(template, settings.Projector.Tint, 40);
-            batches[Guard] = new Batch(template, settings.Projector.Tint * new float3(0.35f, 0.8f, 1f), 32);
-            batches[Warning] = new Batch(template, settings.Drive.Tint, 64);
-            batches[Danger] = new Batch(template, settings.Core.Tint, 64);
+            batches[Guard] = new Batch(template, settings.Projector.Tint * new float3(0.35f, 0.8f, 1f), 384);
+            batches[Warning] = new Batch(template, settings.Drive.Tint, 512);
+            batches[Danger] = new Batch(template, settings.Core.Tint, 160);
+            batches[Flash] = new Batch(template, settings.Fan.Tint, 256);
             foreach (var joint in joints)
             {
                 var index = (int)joint.Role;
@@ -200,6 +205,7 @@ namespace BachAta.Rendering
 
         private void Module(in BossJoint joint, in BossBody body, float radius, float2 target)
         {
+            DrawPulse(joint.Pulse, joint.Position, radius, body.Scale);
             var rotation = joint.Turn + math.atan2(joint.Offset.y, joint.Offset.x);
             var mirror = joint.Offset.x < 0f ? -1f : 1f;
             switch (joint.Role)

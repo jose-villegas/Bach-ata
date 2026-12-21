@@ -27,6 +27,7 @@ namespace BachAta.Effects
     [UpdateAfter(typeof(CollisionSystem))]
     [UpdateAfter(typeof(PlayerLifeSystem))]
     [UpdateAfter(typeof(BossVictorySystem))]
+    [UpdateAfter(typeof(BossSwarmSystem))]
     public partial struct GridSystem : ISystem
     {
         // The hold's limits before lines cross: at -1 every point near the centre lands on it, and
@@ -135,6 +136,7 @@ namespace BachAta.Effects
             // Where each point is held, worked out once: the springs read it five times per point.
             var hasArm = SystemAPI.TryGetSingletonEntity<BossArm>(out var boss);
             var flat = !hasArm && holeQuery.IsEmptyIgnoreFilter && foldQuery.IsEmptyIgnoreFilter;
+            var minSpacing = 0f;
             var held = CollectionHelper.CreateNativeArray<float2>(flat ? 0 : settings.Count, state.WorldUpdateAllocator);
             if (held.Length > 0)
             {
@@ -143,6 +145,7 @@ namespace BachAta.Effects
                 var weighed = state.Dependency;
                 if (hasArm && SystemAPI.TryGetSingleton<BossSettings>(out var bossSettings))
                 {
+                    minSpacing = math.saturate(bossSettings.Weight.MinSpacingFraction);
                     weighed = new BossWeightJob { Grid = settings, Settings = bossSettings, Loads = loads }.Schedule(state.Dependency);
                 }
 
@@ -169,10 +172,27 @@ namespace BachAta.Effects
                 Held = held,
                 DeltaTime = deltaTime,
                 Decay = math.exp(-settings.Damping * deltaTime),
+                MinSpacing = minSpacing,
             }.Schedule(settings.Count, BatchSize, shot);
 
             state.Dependency = new MoveJob { Displacement = displacement, Velocity = velocity, DeltaTime = deltaTime }
                 .Schedule(settings.Count, BatchSize, sprung);
+            if (hasArm)
+            {
+                new WebJob { Grid = settings, Displacement = displacement }.Schedule();
+            }
+        }
+
+        [BurstCompile]
+        private partial struct WebJob : IJobEntity
+        {
+            public Grid Grid;
+            [ReadOnly] public NativeArray<float2> Displacement;
+
+            private void Execute(ref WebOutline outline, in BossSpecial special)
+            {
+                outline.Trace(special, Grid, Displacement);
+            }
         }
 
         /// <summary>The cruise's blend after a step: held at 1 behind the menu, falling to 0 over the settle time once the round runs.</summary>
@@ -502,6 +522,7 @@ namespace BachAta.Effects
             [ReadOnly] public NativeArray<float2> Held;
             public float DeltaTime;
             public float Decay;
+            public float MinSpacing;
 
             public void Execute(int index)
             {
@@ -511,7 +532,23 @@ namespace BachAta.Effects
                 var neighbours = Deviation(column - 1, row) + Deviation(column + 1, row)
                     + Deviation(column, row - 1) + Deviation(column, row + 1);
                 var force = Grid.Stiffness * (neighbours - 4f * self) - Grid.Anchor * self;
-                Velocity[index] = (Velocity[index] + force * DeltaTime) * Decay;
+                var speed = (Velocity[index] + force * DeltaTime) * Decay;
+                Velocity[index] = MinSpacing > 0f && DeltaTime > 0f ? LimitCompression(index, column, row, speed) : speed;
+            }
+
+            private float2 LimitCompression(int index, int column, int row, float2 speed)
+            {
+                // A diving body and a guard can pinch the same springs. Both ends can
+                // spend half the free space without needing to read the other's velocity.
+                var room = Grid.Spacing * (1f - MinSpacing);
+                var centre = Displacement[index];
+                var lower = new float2(
+                    column > 0 ? Displacement[index - 1].x - centre.x - room : float.MinValue,
+                    row > 0 ? Displacement[index - Grid.Columns].y - centre.y - room : float.MinValue);
+                var upper = new float2(
+                    column + 1 < Grid.Columns ? Displacement[index + 1].x - centre.x + room : float.MaxValue,
+                    row + 1 < Grid.Rows ? Displacement[index + Grid.Columns].y - centre.y + room : float.MaxValue);
+                return math.clamp(speed * DeltaTime, lower * 0.5f, upper * 0.5f) / DeltaTime;
             }
 
             private float2 Deviation(int column, int row)

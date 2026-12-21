@@ -93,6 +93,7 @@ namespace BachAta.Combat
             {
                 Boss = boss,
                 Arms = SystemAPI.GetComponentLookup<BossArm>(),
+                Specials = SystemAPI.GetComponentLookup<BossSpecial>(),
                 // Only entity IDs are needed here. Check the Dead bits after the shots land.
                 Diamonds = foldQuery.ToEntityArray(state.WorldUpdateAllocator),
                 Folds = SystemAPI.GetComponentLookup<LoomFold>(),
@@ -387,6 +388,7 @@ namespace BachAta.Combat
         {
             public Entity Boss;
             public ComponentLookup<BossArm> Arms;
+            public ComponentLookup<BossSpecial> Specials;
             [ReadOnly] public NativeArray<Entity> Diamonds;
             public ComponentLookup<LoomFold> Folds;
             [ReadOnly] public NativeReference<PlayerSnapshot> Snapshot;
@@ -431,6 +433,10 @@ namespace BachAta.Combat
                 if (Boss != Entity.Null)
                 {
                     ResolveArm(ref Arms.GetRefRW(Boss).ValueRW, gameState);
+                    if (Specials.HasComponent(Boss))
+                    {
+                        ResolveSpecial(ref Specials.GetRefRW(Boss).ValueRW, gameState);
+                    }
                 }
 
                 // A shot on the crossing tick releases just that diamond's side before contact.
@@ -441,6 +447,37 @@ namespace BachAta.Combat
                         SpendPass();
                         break;
                     }
+                }
+            }
+
+            private void ResolveSpecial(ref BossSpecial special, RefRW<GameState> gameState)
+            {
+                if (special.Kind == SpecialKind.None || special.Spent)
+                {
+                    return;
+                }
+
+                // Shots resolve first. A destroyed tentacle releases only its side of the gate.
+                for (var i = 0; i < special.Mounts.Length; i++)
+                {
+                    var mount = special.Mounts[i];
+                    if (!Dead.HasComponent(mount.Part) || Dead.IsComponentEnabled(mount.Part))
+                    {
+                        mount.Part = Entity.Null;
+                        special.Mounts[i] = mount;
+                    }
+                }
+
+                var player = Snapshot.Value;
+                var position = player.Target.Position;
+                if (player.Shielded && special.Touches(position, player.ShieldRadius) && SpendShield(1, gameState) > 0)
+                {
+                    special.Spent = true;
+                }
+                else if (player.Valid && special.Touches(position, player.Target.Radius))
+                {
+                    DamageTarget(new Hit { Target = Player, Damage = 1, Position = position }, gameState);
+                    special.Spent = true;
                 }
             }
 

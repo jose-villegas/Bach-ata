@@ -1,6 +1,8 @@
+using BachAta.Bosses;
 using BachAta.Input;
 using BachAta.Simulation;
 using Unity.Burst;
+using Unity.Collections;
 using Unity.Entities;
 using Unity.Mathematics;
 using Unity.Transforms;
@@ -21,9 +23,11 @@ namespace BachAta.Player
         [BurstCompile]
         public void OnUpdate(ref SystemState state)
         {
-            // One player: a single-threaded job; ScheduleParallel would only add overhead.
+            SystemAPI.TryGetSingletonEntity<WebOutline>(out var boss);
             new MoveJob
             {
+                Boss = boss,
+                Webs = SystemAPI.GetComponentLookup<WebOutline>(true),
                 Input = SystemAPI.GetSingleton<PlayerInput>(),
                 HalfExtents = SystemAPI.GetSingleton<Playfield>().HalfExtents,
                 DeltaTime = SystemAPI.Time.DeltaTime,
@@ -67,6 +71,8 @@ namespace BachAta.Player
         [WithNone(typeof(Cruising))]
         private partial struct MoveJob : IJobEntity
         {
+            public Entity Boss;
+            [ReadOnly] public ComponentLookup<WebOutline> Webs;
             public PlayerInput Input;
             public float2 HalfExtents;
             public float DeltaTime;
@@ -74,6 +80,11 @@ namespace BachAta.Player
             private void Execute(ref LocalTransform transform, ref PlayerMovement movement)
             {
                 var speed = Input.Focus ? movement.FocusSpeed : movement.Speed;
+                if (Boss != Entity.Null)
+                {
+                    speed *= Webs.GetRefRO(Boss).ValueRO.SpeedAt(transform.Position.xy);
+                }
+
                 var step = speed * DeltaTime;
                 var limit = HalfExtents - movement.BoundsMargin;
                 var position = transform.Position.xy;
