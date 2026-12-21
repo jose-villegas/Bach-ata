@@ -37,6 +37,8 @@ namespace BachAta.Tests.PlayMode
                 Assert.That(material.shader.name, Is.EqualTo("BachAta/BossReveal"));
                 Assert.That(material.shader.isSupported, Is.True);
                 Assert.That(material.mainTexture, Is.Not.Null);
+                using var trails = manager.CreateEntityQuery(typeof(BossTrail));
+                Assert.That(trails.GetSingleton<BossTrail>().Stroke.IsCreated, Is.True);
                 Assert.That(settings.GetSingleton<BossStages>().EveryRounds, Is.EqualTo(5));
                 Assert.That(settings.GetSingleton<BossStages>().MajorEvery, Is.EqualTo(3));
                 Assert.That(settings.GetSingleton<BossStages>().WarningSeconds, Is.EqualTo(4f));
@@ -154,17 +156,41 @@ namespace BachAta.Tests.PlayMode
             var core = manager.GetBuffer<BossJoint>(bodies.GetSingletonEntity())[0].Part;
             Assert.That(manager.IsComponentEnabled<BossForming>(core), Is.False);
             manager.SetComponentEnabled<Dead>(core, true);
+            using var debris = manager.CreateEntityQuery(typeof(BossDebris));
+            var sawFragments = false;
+            var sawBlast = false;
             while (battle.clip != null && Time.realtimeSinceStartup < deadline)
             {
                 yield return null;
+                if (!debris.IsEmptyIgnoreFilter)
+                {
+                    var wreck = debris.GetSingletonEntity();
+                    sawFragments |= manager.GetBuffer<BossFragment>(wreck).Length > 0;
+                    sawBlast |= HasActiveBlast(manager, wreck);
+                }
             }
 
+            Assert.That(sawFragments, Is.True);
+            Assert.That(sawBlast, Is.EqualTo(round == 15));
             Assert.That(battle.clip, Is.Null);
             Assert.That(main.pitch, Is.GreaterThanOrEqualTo(.99f));
             Assert.That(main.volume, Is.GreaterThanOrEqualTo(sounds.MusicVolume * .19f));
             Assert.That(games.GetSingleton<GameState>().IsPlaying, Is.True);
             Assert.That(games.GetSingleton<GameState>().RoundsCleared, Is.EqualTo(round));
             Assert.That(games.GetSingleton<GameState>().Stage.Active, Is.False);
+        }
+
+        private static bool HasActiveBlast(EntityManager manager, Entity wreck)
+        {
+            foreach (var blast in manager.GetBuffer<BossBlast>(wreck))
+            {
+                if (blast.Age >= 0f)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
     }
 }

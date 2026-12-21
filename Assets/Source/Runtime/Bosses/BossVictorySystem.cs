@@ -35,6 +35,8 @@ namespace BachAta.Bosses
             {
                 Dead = SystemAPI.GetComponentLookup<Dead>(),
                 Health = SystemAPI.GetComponentLookup<Health>(true),
+                Settings = SystemAPI.GetSingleton<BossSettings>(),
+                Explosions = SystemAPI.GetComponentLookup<Explosion>(true),
                 Games = SystemAPI.GetComponentLookup<GameState>(),
                 Game = SystemAPI.GetSingletonEntity<GameState>(),
                 Waves = SystemAPI.GetComponentLookup<Shockwave>(),
@@ -50,6 +52,8 @@ namespace BachAta.Bosses
         {
             public ComponentLookup<Dead> Dead;
             [ReadOnly] public ComponentLookup<Health> Health;
+            [ReadOnly] public ComponentLookup<Explosion> Explosions;
+            public BossSettings Settings;
             public ComponentLookup<GameState> Games;
             public Entity Game;
             public ComponentLookup<Shockwave> Waves;
@@ -58,13 +62,13 @@ namespace BachAta.Bosses
             [NativeDisableUnsafePtrRestriction] public EntityQuery Bullets;
             public EntityCommandBuffer Commands;
 
-            private void Execute(Entity root, ref DynamicBuffer<BossJoint> joints)
+            private void Execute(Entity root, in BossBody body, ref DynamicBuffer<BossJoint> joints, in DynamicBuffer<BossPlate> plates)
             {
                 var game = Games.GetRefRW(Game);
                 var alive = 0;
-                for (var i = 0; i < joints.Length; i++)
+                var broken = Entity.Null;
+                foreach (var joint in joints)
                 {
-                    ref var joint = ref joints.ElementAt(i);
                     if (joint.Part == Entity.Null)
                     {
                         continue;
@@ -72,7 +76,7 @@ namespace BachAta.Bosses
 
                     if (Dead.IsComponentEnabled(joint.Part))
                     {
-                        joint.Part = Entity.Null;
+                        broken = joint.Part;
                     }
                     else
                     {
@@ -82,19 +86,35 @@ namespace BachAta.Bosses
 
                 var core = joints[0].Part;
                 game.ValueRW.BossRemaining = game.ValueRO.Objective == BossGoal.Core
-                    ? (core == Entity.Null ? 0 : Health[core].Value) : alive;
-                if (game.ValueRO.BossRemaining != 0 || !game.ValueRO.IsPlaying)
+                    ? (core == Entity.Null || Dead.IsComponentEnabled(core) ? 0 : Health[core].Value) : alive;
+                var defeat = game.ValueRO.BossRemaining == 0 && game.ValueRO.IsPlaying;
+                if (broken == Entity.Null && !defeat)
+                {
+                    return;
+                }
+
+                var breakup = new BossBreakup { Body = body, Joints = joints, Plates = plates, Settings = Settings };
+                breakup.Shed(Commands, root, Dead, defeat, game.ValueRO.Stage.Major,
+                    Explosions.HasComponent(broken) ? Explosions[broken] : default);
+                Disconnect(joints, defeat);
+                if (!defeat)
                 {
                     return;
                 }
 
                 Finish(ref game.ValueRW, joints[0]);
                 Dead.SetComponentEnabled(root, true);
-                foreach (var joint in joints)
+            }
+
+            private void Disconnect(DynamicBuffer<BossJoint> joints, bool defeat)
+            {
+                for (var i = 0; i < joints.Length; i++)
                 {
-                    if (joint.Part != Entity.Null)
+                    ref var joint = ref joints.ElementAt(i);
+                    if (joint.Part != Entity.Null && (defeat || Dead.IsComponentEnabled(joint.Part)))
                     {
                         Dead.SetComponentEnabled(joint.Part, true);
+                        joint.Part = Entity.Null;
                     }
                 }
             }

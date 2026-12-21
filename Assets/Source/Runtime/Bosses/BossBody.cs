@@ -41,7 +41,7 @@ namespace BachAta.Bosses
         public BossRole Role;
     }
 
-    // Mechanical joints survive the module mounted on them. Only modules have colliders.
+    // Keep indices stable for the pose solver after the armor has fallen off.
     [InternalBufferCapacity(0)]
     internal struct BossJoint : IBufferElementData
     {
@@ -62,6 +62,7 @@ namespace BachAta.Bosses
         public float Turn;
         public int Pair;
         public float Fold;
+        public bool Detached;
 
         internal readonly float Size => 1f - Fold;
     }

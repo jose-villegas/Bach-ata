@@ -131,6 +131,8 @@ namespace BachAta.Tests.Bosses
             Assert.That(ReadRun().LevelStartRounds, Is.EqualTo(5));
             Assert.That(ReadRun().LevelStartScore, Is.EqualTo(ReadRun().Score));
             Assert.That(ReadRun().Wins, Is.EqualTo(92));
+            using var debris = manager.CreateEntityQuery(typeof(BossDebris));
+            Assert.That(debris.IsEmptyIgnoreFilter, Is.True);
             Assert.That(bodies.IsEmptyIgnoreFilter && !ReadRun().Stage.Active, Is.True);
         }
 

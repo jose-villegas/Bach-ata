@@ -34,7 +34,7 @@ namespace BachAta.Rules
         public void OnCreate(ref SystemState state)
         {
             transientQuery = SystemAPI.QueryBuilder().WithAny<EnemyTag, PlayerBulletTag, EnemyBulletTag, Spark, Pickup, WormHole, LoomDissolve>().Build();
-            bossQuery = SystemAPI.QueryBuilder().WithAny<BossBody, BossRequest>().Build();
+            bossQuery = SystemAPI.QueryBuilder().WithAny<BossBody, BossRequest, BossDebris>().Build();
             requestQuery = SystemAPI.QueryBuilder().WithAll<RestartRequest>().Build();
             state.RequireForUpdate(requestQuery);
         }

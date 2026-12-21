@@ -19,11 +19,13 @@ namespace BachAta.Rules
     public partial struct ContinueSystem : ISystem
     {
         private EntityQuery requestQuery;
+        private EntityQuery debrisQuery;
 
         [BurstCompile]
         public void OnCreate(ref SystemState state)
         {
             requestQuery = SystemAPI.QueryBuilder().WithAll<ContinueRequest>().Build();
+            debrisQuery = SystemAPI.QueryBuilder().WithAll<BossDebris>().Build();
             state.RequireForUpdate(requestQuery);
         }
 
@@ -47,6 +49,7 @@ namespace BachAta.Rules
             commands.DestroyEntity(requestQuery, EntityQueryCaptureMode.AtPlayback);
             if (Continue(ref state, commands))
             {
+                commands.DestroyEntity(debrisQuery, EntityQueryCaptureMode.AtPlayback);
                 ClearFromTheShip(ref state);
             }
 

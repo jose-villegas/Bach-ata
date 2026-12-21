@@ -52,7 +52,7 @@ namespace BachAta.Bosses
 
         internal readonly bool Visible(in BossJoint joint)
         {
-            return joint.Size > 0f && (joint.Role == BossRole.Frame || joint.Part != Entity.Null);
+            return !joint.Detached && joint.Size > 0f && (joint.Role == BossRole.Frame || joint.Part != Entity.Null);
         }
 
         internal readonly BossSpan Pose(DynamicBuffer<BossJoint> joints, float scale)

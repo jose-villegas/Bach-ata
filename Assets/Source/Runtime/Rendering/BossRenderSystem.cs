@@ -33,7 +33,7 @@ namespace BachAta.Rendering
 
         protected override void OnCreate()
         {
-            RequireForUpdate<BossBody>();
+            RequireForUpdate(SystemAPI.QueryBuilder().WithAny<BossBody, BossDebris>().Build());
             RequireForUpdate<BossSettings>();
             RequireForUpdate<BossPlating>();
             RequireForUpdate<BossLook>();
@@ -64,6 +64,8 @@ namespace BachAta.Rendering
                 DrawBurst(SystemAPI.GetComponent<MineBurst>(root), body.ValueRO.Scale);
                 Draw(body.ValueRO, settings, joints, plates, target, arm.ValueRO);
             }
+
+            DrawDebris(settings.Breakup);
         }
 
         protected override void OnStopRunning()
@@ -95,8 +97,9 @@ namespace BachAta.Rendering
             batches[Strands] = new Batch(template, settings.Specials.WebTint, 96);
             batches[Warning] = new Batch(template, settings.Drive.Tint, 640);
             batches[Danger] = new Batch(template, settings.Core.Tint, 256);
-            batches[Flash] = new Batch(template, settings.Fan.Tint, 256 + BossSpecial.ClusterCount * BurstLines);
-            batches[Glitch] = new Batch(template, settings.Projector.Tint, BossSpecial.ClusterCount * BurstLines);
+            var bursts = math.max(BossBlast.Limit, BossSpecial.ClusterCount) * BurstLines;
+            batches[Flash] = new Batch(template, settings.Fan.Tint, 256 + bursts);
+            batches[Glitch] = new Batch(template, settings.Projector.Tint, bursts);
             foreach (var joint in joints)
             {
                 var index = (int)joint.Role;
@@ -153,7 +156,42 @@ namespace BachAta.Rendering
             }
 
             DrawSwarm();
-            var reveal = Reveal(body);
+            Flush(Reveal(body));
+        }
+
+        private void DrawDebris(in BreakupSettings settings)
+        {
+            foreach (var (debris, pieces, blasts) in SystemAPI.Query<RefRO<BossDebris>, DynamicBuffer<BossFragment>, DynamicBuffer<BossBlast>>())
+            {
+                if (prepared != debris.ValueRO.Source)
+                {
+                    continue;
+                }
+
+                foreach (var piece in pieces)
+                {
+                    var armor = piece.Role == BossRole.Frame;
+                    var index = armor ? Plates + (int)piece.Kind : (int)piece.Role;
+                    var padding = armor ? BossPlateShape.Padding : new float2(BossOutline.Padding);
+                    batches[index].Add(piece.Position, math.degrees(piece.Angle), piece.Size * padding * piece.Shrink);
+                }
+
+                foreach (var blast in blasts)
+                {
+                    if (blast.Age >= 0f)
+                    {
+                        var burst = new MineBurst { Age = blast.Age, Duration = settings.BurstSeconds, Radius = blast.Radius };
+                        burst.Centres.Add(blast.Position);
+                        DrawBurst(burst, debris.ValueRO.Scale);
+                    }
+                }
+
+                Flush(new Vector4(1f, 0f, 0f, 0f));
+            }
+        }
+
+        private void Flush(Vector4 reveal)
+        {
             foreach (var batch in batches)
             {
                 batch?.Flush(quad, reveal);
