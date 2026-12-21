@@ -706,6 +706,7 @@ namespace BachAta.Tests.Bosses
             settings.Routes.FirstMove = 0f;
             settings.Specials.FirstMove = 30f;
             settings.Arms.FirstMove = 30f;
+            settings.Heartbeat.RippleKick = 0f;
             settings.Weight.Armor = 0f;
             settings.Weight.Modules = 0f;
             config.SetSingleton(settings);

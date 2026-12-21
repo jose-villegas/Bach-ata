@@ -17,10 +17,13 @@ namespace BachAta.Effects
         public BossSettings Settings;
         public NativeArray<float3> Loads;
         public NativeArray<float2> Velocity;
+        public Entity Effects;
+        public BufferLookup<ScarLoop> Loops;
 
         private void Execute(in BossBody body, in BossArm arm, in BossSpecial special, in MineBurst burst,
             in DynamicBuffer<BossJoint> joints, in DynamicBuffer<BossPlate> plates)
         {
+            PulseCore(body, joints[0]);
             var weight = Settings.Weight;
             var settle = math.smoothstep(0f, 1f, body.Load);
             if (settle == 0f || weight.Spread <= 0f)
@@ -98,6 +101,20 @@ namespace BachAta.Effects
         {
             // Overlapping shells share one depression. Bound the depth even on a dense hull.
             return load.xy / (1f + load.z);
+        }
+
+        private void PulseCore(in BossBody body, in BossJoint core)
+        {
+            if (!body.Heartbeat.Peak || core.Part == Entity.Null)
+            {
+                return;
+            }
+
+            Ripple(core.Position, Settings.Heartbeat.RippleRadius, Settings.Heartbeat.RippleKick);
+            if (Loops.HasBuffer(Effects))
+            {
+                BossScars.Core(Loops[Effects], body, core, Settings);
+            }
         }
 
         private void Emerge(in BossEntrance entrance, DynamicBuffer<BossJoint> joints)

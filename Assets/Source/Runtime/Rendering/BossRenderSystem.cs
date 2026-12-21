@@ -26,7 +26,8 @@ namespace BachAta.Rendering
         private const int Flash = Danger + 1;
         private const int Strands = Flash + 1;
         private const int Glitch = Strands + 1;
-        private const int Plates = Glitch + 1;
+        private const int CoreRings = Glitch + 1;
+        private const int Plates = CoreRings + 1;
         private readonly Batch[] batches = new Batch[Plates + (int)PlateKind.Arm + 1];
         private Mesh quad;
         private Entity prepared;
@@ -100,6 +101,11 @@ namespace BachAta.Rendering
             var bursts = math.max(BossBlast.Limit, BossSpecial.ClusterCount) * BurstLines;
             batches[Flash] = new Batch(template, settings.Fan.Tint, 256 + bursts);
             batches[Glitch] = new Batch(template, settings.Projector.Tint, bursts);
+            if (joints[0].Role == BossRole.Core)
+            {
+                batches[CoreRings] = new Batch(template, settings.Core.Tint, BossCoreRing.Count, BossCoreRing.Texture());
+            }
+
             foreach (var joint in joints)
             {
                 var index = (int)joint.Role;
@@ -147,7 +153,7 @@ namespace BachAta.Rendering
             {
                 if (joint.Part != Entity.Null && joint.Size > 0f)
                 {
-                    Module(joint, body, settings.Module(joint.Role).Radius * body.Scale * joint.Size, target);
+                    Module(joint, body, settings, target);
                     if (body.Entrance.Growing && joint.Pair > 0)
                     {
                         Ripple(body, joint, settings.Entrance);
@@ -280,8 +286,9 @@ namespace BachAta.Rendering
             }
         }
 
-        private void Module(in BossJoint joint, in BossBody body, float radius, float2 target)
+        private void Module(in BossJoint joint, in BossBody body, in BossSettings settings, float2 target)
         {
+            var radius = settings.Module(joint.Role).Radius * body.Scale * joint.Size;
             DrawPulse(joint.Pulse, joint.Position, radius, body.Scale);
             var rotation = joint.Turn + math.atan2(joint.Offset.y, joint.Offset.x);
             var mirror = joint.Offset.x < 0f ? -1f : 1f;
@@ -303,13 +310,28 @@ namespace BachAta.Rendering
                         Shield(joint.Position, radius * 1.35f, body.Phase);
                     }
 
-                    rotation = body.Phase * math.PI * 2f;
-                    radius *= 1f + 0.06f * math.sin(10f * math.PI * body.Phase);
+                    rotation = body.CoreAngle;
+                    radius *= body.Heartbeat.Scale;
+                    DrawCoreRings(joint.Position, radius, body, settings);
                     break;
             }
 
             var size = new float2(1f, mirror) * (radius * 2f * BossOutline.Padding);
             batches[(int)joint.Role].Add(joint.Position, math.degrees(rotation), size);
+        }
+
+        private void DrawCoreRings(float2 centre, float radius, in BossBody body, in BossSettings settings)
+        {
+            var rings = batches[CoreRings];
+            var warmth = body.Shielded ? 0.9f : 2.4f;
+            rings.Tint((settings.Core.Tint + warmth * settings.Drive.Tint) * body.Heartbeat.Scale);
+            // Most entrances hold the body still until it lands.
+            var phase = body.Entrance.Active ? (body.Entrance.Progress - 1f) * 0.5f : body.Phase;
+            for (var i = 0; i < BossCoreRing.Count; i++)
+            {
+                var ring = new BossCoreRing(i, radius, phase);
+                rings.Add(centre, ring.Degrees, ring.Size);
+            }
         }
 
         private void Shield(float2 centre, float radius, float phase)
@@ -327,6 +349,7 @@ namespace BachAta.Rendering
         private sealed class Batch
         {
             private static readonly int RevealId = Shader.PropertyToID("_Reveal");
+            private static readonly int TintId = Shader.PropertyToID("_BaseColor");
             private readonly Matrix4x4[] matrices;
             private readonly Material material;
             private readonly Texture2D texture;
@@ -337,12 +360,17 @@ namespace BachAta.Rendering
             {
                 matrices = new Matrix4x4[capacity];
                 material = new Material(template) { hideFlags = HideFlags.HideAndDontSave };
-                material.SetColor("_BaseColor", new Color(tint.x, tint.y, tint.z, 1f));
+                Tint(tint);
                 texture = outline;
                 if (outline != null)
                 {
                     material.SetTexture("_BaseMap", outline);
                 }
+            }
+
+            internal void Tint(float3 tint)
+            {
+                material.SetColor(TintId, new Color(tint.x, tint.y, tint.z, 1f));
             }
 
             internal void Add(float2 centre, float degrees, float2 size)
