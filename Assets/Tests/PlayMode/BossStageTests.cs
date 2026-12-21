@@ -234,6 +234,8 @@ namespace BachAta.Tests.PlayMode
             var rewardCount = 0;
             var sawFragments = false;
             var sawBlast = false;
+            var sawTail = false;
+            var defeatedAt = Time.time;
             float? firstAudibleTime = null;
             while (battle.clip != null && Time.realtimeSinceStartup < deadline)
             {
@@ -247,6 +249,12 @@ namespace BachAta.Tests.PlayMode
                     {
                         GameScene.HudButton("OptionsButton").onClick.Invoke();
                     }
+                }
+
+                var elapsed = Time.time - defeatedAt;
+                if (elapsed > 4.1f && elapsed < 4.8f && main.volume > 0f)
+                {
+                    sawTail |= battle.isPlaying && battle.volume / main.volume is > .06f and < .4f;
                 }
 
                 rewardCount = math.max(rewardCount, rewards.CalculateEntityCount());
@@ -269,6 +277,7 @@ namespace BachAta.Tests.PlayMode
             Assert.That(rewardCount, Is.InRange(round == 15 ? 3 : 1, 3));
             Assert.That(games.GetSingleton<GameState>().Score, Is.GreaterThan(before));
             Assert.That(sawBlast, Is.EqualTo(round == 15));
+            Assert.That(sawTail, Is.True, "Boss music should linger under the restored theme.");
             Assert.That(battle.clip, Is.Null);
             var cue = round == 5 ? 49.88f : 5.57f;
             Assert.That(firstAudibleTime, Is.EqualTo(cue).Within(.5f));

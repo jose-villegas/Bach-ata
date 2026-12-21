@@ -9,15 +9,15 @@ namespace BachAta.Presentation.Audio
     internal struct BattleMix
     {
         private float blend;
+        private float bossFade;
         private bool returning;
         private int nextCue;
         internal float Slowdown;
 
-        // Let the drums die away quickly while the quieter phrase eases in under the breakup.
         internal readonly float Normal => returning
             ? Mathf.SmoothStep(1f, 0f, blend)
             : Mathf.Max(0f, Mathf.Cos(blend * Mathf.PI * .5f));
-        internal readonly float Boss => returning ? blend * blend : Mathf.Sin(blend * Mathf.PI * .5f);
+        internal readonly float Boss => returning ? Mathf.SmoothStep(0f, 1f, bossFade) : Mathf.Sin(blend * Mathf.PI * .5f);
 
         /// <returns>A cue only on the silent frame that starts a bridge.</returns>
         internal MusicFlow.ReturnCue? Tick(in GameState game, bool ready, float deltaTime, in MusicFlow.Tuning tuning)
@@ -44,15 +44,26 @@ namespace BachAta.Presentation.Audio
             if (!fighting && !returning && blend == 1f)
             {
                 returning = true;
+                bossFade = 1f;
                 Slowdown = 0f;
                 return NextCue(tuning.BossReturnCues);
             }
 
             var seconds = returning ? tuning.BossReturnSeconds : tuning.FadeInSeconds;
-            blend = Mathf.MoveTowards(blend, 0f, seconds > 0f ? deltaTime / seconds : 1f);
+            blend = Fade(blend, deltaTime, seconds);
             Slowdown = Mathf.Min(Slowdown, blend);
-            returning &= blend > 0f;
+            if (returning)
+            {
+                bossFade = Fade(bossFade, deltaTime, tuning.BossFadeOutSeconds);
+                returning = blend > 0f || bossFade > 0f;
+            }
+
             return null;
+        }
+
+        private static float Fade(float remaining, float deltaTime, float seconds)
+        {
+            return Mathf.MoveTowards(remaining, 0f, seconds > 0f ? deltaTime / seconds : 1f);
         }
 
         private MusicFlow.ReturnCue NextCue(MusicFlow.ReturnCue[] cues)

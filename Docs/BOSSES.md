@@ -15,11 +15,13 @@ After the last ordinary enemy leaves, reinforcements stop. Worms wind back into 
 - **Violet:** *Undertow* (136 BPM) signals a regular boss.
 - **Orange with a gold edge:** every third boss is a major. *Iron Choir* (150 BPM) brings in a heavier, syncopated beat. Watch for Shock Ring → Rotor on core fights and Pincers → Mines on dismantle fights with pods.
 
-[Listen to the return after a win](BossReturn.mp3) · **0:00** previous mix, **0:09** *Undertow* → breakdown, **0:29** *Iron Choir* → quiet opening. The boss falls three seconds into each example. This music-only mix uses the original recordings at normal speed.
+[Compare short and long fades](BossReturn.mp3) · *Undertow* at **0:00** and **0:12**, *Iron Choir* at **0:24** and **0:36**. Each pair plays the shorter fade first. The boss falls three seconds into each example. The last example continues through the cut at **0:53**.
 
-The main theme fades back over four seconds. Successive wins cycle through the breakdown at **0:49.88**, the opening at **0:05.57** and a bridge starting at **0:47.10**. The third return crosses from **1:01.27** to **1:34.50** over the last 160 ms of the bridge, skipping 18 bars. The HUD’s **Music Tuning** holds the cue times and fade lengths.
+The main theme fades back over **four seconds**. The boss music fades out over **six**, lingering under the main theme for two more seconds. The HUD’s **Music Tuning** sets each duration separately.
 
-[Compare the two endings](BossReprise.mp3) · **0:00** original continuation, **0:30** new bridge. Listen at **0:17** and **0:47** for where the paths diverge.
+Successive wins cycle through the breakdown at **0:49.88**, the opening at **0:05.57** and a bridge starting at **0:47.10**. The third return crosses from **1:01.27** to **1:34.50** over the last 160 ms of the bridge, skipping 18 bars.
+
+[Compare the two endings](BossReprise.mp3) · **0:00** original continuation, **0:30** new bridge. Both use the shorter boss fade. Listen at **0:17** and **0:47** for where the paths diverge.
 
 On `EnemySpawnerAuthoring` in the Gameplay subscene, **Stages** controls the interval, warning, colours and health. **Every Rounds** below 2 disables scheduled fights. **Major Every** at 0 disables majors. Module HP grows 5% per encounter up to 1.5× base, with another 1.35× multiplier on majors. Majors request four pairs of sockets, including two brood pods when enabled. The same spacing and firing-lane checks apply.
 

@@ -366,10 +366,13 @@ namespace BachAta.Tests.Bosses
                 Assert.That(mix.Tick(default, false, 0f, tuning), Is.Null);
                 Assert.That(mix.Tick(default, false, .5f, tuning), Is.Null);
                 Assert.That(mix.Normal, Is.InRange(.01f, .05f));
-                Assert.That(mix.Boss, Is.InRange(.7f, .8f));
+                Assert.That(mix.Boss, Is.InRange(.97f, .99f));
                 Assert.That(mix.Tick(default, false, 1.5f, tuning), Is.Null);
                 Assert.That(mix.Normal, Is.EqualTo(.5f).Within(.0001f));
-                Assert.That(mix.Boss, Is.LessThan(mix.Normal));
+                Assert.That(mix.Boss, Is.InRange(.73f, .75f));
+                Assert.That(mix.Tick(default, false, 2f, tuning), Is.Null);
+                Assert.That(mix.Normal, Is.EqualTo(1f));
+                Assert.That(mix.Boss, Is.InRange(.25f, .27f));
                 Assert.That(mix.Tick(default, false, 2f, tuning), Is.Null);
                 Assert.That(mix.Normal, Is.EqualTo(1f));
                 Assert.That(mix.Boss, Is.Zero);
@@ -399,14 +402,32 @@ namespace BachAta.Tests.Bosses
             var mix = new BattleMix();
             var tuning = MusicFlow.Tuning.Default;
             tuning.BossReturnSeconds = 6f;
+            tuning.BossFadeOutSeconds = 2f;
             tuning.BossReturnCues = new[] { new MusicFlow.ReturnCue { Start = 12f } };
             var state = new GameState { Practice = BossGoal.Dismantle };
             mix.Tick(state, true, .01f, tuning);
             state.Phase = GamePhase.Victory;
             Assert.That(mix.Tick(state, false, .01f, tuning)?.Start, Is.EqualTo(12f));
             Assert.That(mix.Tick(state, false, 1f, tuning), Is.Null);
+            Assert.That(mix.Boss, Is.EqualTo(.5f).Within(.0001f));
             Assert.That(mix.Tick(state, false, 2f, tuning), Is.Null);
+            Assert.That(mix.Boss, Is.Zero);
             Assert.That(mix.Normal, Is.EqualTo(.5f).Within(.0001f));
+        }
+
+        [Test]
+        public void GameOverKeepsTheRemainingBossMusicOnTheTapeStop()
+        {
+            var mix = new BattleMix();
+            var tuning = MusicFlow.Tuning.Default;
+            mix.Tick(new GameState { Practice = BossGoal.Core }, true, .01f, tuning);
+            mix.Tick(new GameState { Phase = GamePhase.Victory }, false, .01f, tuning);
+            mix.Tick(default, false, 4.5f, tuning);
+            var remaining = mix.Boss;
+            Assert.That(remaining, Is.InRange(.15f, .16f));
+            Assert.That(mix.Tick(new GameState { Phase = GamePhase.GameOver }, false, 2f, tuning), Is.Null);
+            Assert.That(mix.Boss, Is.EqualTo(remaining));
+            Assert.That(mix.Normal, Is.EqualTo(1f));
         }
 
         [Test]

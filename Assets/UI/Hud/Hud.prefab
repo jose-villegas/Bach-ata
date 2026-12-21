@@ -1897,6 +1897,7 @@ MonoBehaviour:
     FadeInSeconds: 2
     BossPitchDrop: 0.32
     BossReturnSeconds: 4
+    BossFadeOutSeconds: 6
     BossReturnCues:
     - Start: 49.88
       Exit: 0

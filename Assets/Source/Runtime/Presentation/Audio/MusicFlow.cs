@@ -53,6 +53,9 @@ namespace BachAta.Presentation.Audio
             [Tooltip("Seconds to bring the main theme back after a boss falls.")]
             [Min(0f)] public float BossReturnSeconds;
 
+            [Tooltip("Seconds for the boss track to fade away, independent of the main theme's return.")]
+            [Min(0f)] public float BossFadeOutSeconds;
+
             [Tooltip("Successive wins cycle through these phrases in the main clip.")]
             public ReturnCue[] BossReturnCues;
 
@@ -73,6 +76,7 @@ namespace BachAta.Presentation.Audio
                 FadeInSeconds = 2f,
                 BossPitchDrop = 0.32f,
                 BossReturnSeconds = 4f,
+                BossFadeOutSeconds = 6f,
                 BossReturnCues = new[]
                 {
                     new ReturnCue { Start = 49.88f },
