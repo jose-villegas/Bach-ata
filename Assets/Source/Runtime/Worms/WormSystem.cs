@@ -71,12 +71,14 @@ namespace BachAta.Worms
         [BurstCompile]
         public void OnUpdate(ref SystemState state)
         {
-            if (SystemAPI.HasSingleton<BossBody>())
+            if (SystemAPI.HasSingleton<BossBody>() && holeQuery.IsEmptyIgnoreFilter)
             {
                 return;
             }
 
             var settings = SystemAPI.GetSingleton<WormSettings>();
+            SystemAPI.TryGetSingleton<BossStages>(out var stages);
+            SystemAPI.TryGetSingleton<Stress>(out var stress);
             var halfExtents = SystemAPI.GetSingleton<Playfield>().HalfExtents;
             var holes = holeQuery.ToEntityListAsync(state.WorldUpdateAllocator, state.Dependency, out var listed);
             SystemAPI.TryGetSingletonEntity<PlayerTag>(out var player);
@@ -88,6 +90,7 @@ namespace BachAta.Worms
 
             var stepped = new HoleJob
             {
+                BossInterval = stress.IsActive ? 0 : stages.EveryRounds,
                 Settings = settings,
                 GunshipsPresent = !gunshipQuery.IsEmptyIgnoreFilter,
                 FoldPresent = !foldQuery.IsEmptyIgnoreFilter,
@@ -149,6 +152,7 @@ namespace BachAta.Worms
             private static readonly float MaxBendPerLink = math.radians(30f);
 
             public WormSettings Settings;
+            public int BossInterval;
             public bool GunshipsPresent;
             public bool FoldPresent;
             public bool TurretsPresent;
@@ -179,11 +183,9 @@ namespace BachAta.Worms
 
             public void Execute()
             {
-                if (GameStates[GameState].Stage.Active)
-                {
-                    return;
-                }
-
+                var game = GameStates[GameState];
+                // EnemySpawnSystem can finish a round before BossStageSystem reserves the next one.
+                var retiring = game.Objective != BossGoal.None || BossStages.Due(game.RoundsCleared, BossInterval);
                 GameStates.GetRefRW(GameState).ValueRW.WormDropsThisStep = 0;
                 wave = Waves.HasComponent(Wave) ? Waves[Wave] : default;
                 var holes = new NativeArray<float2>(Holes.Length, Allocator.Temp);
@@ -195,10 +197,15 @@ namespace BachAta.Worms
                     heads[i] = trail.Length > 0 ? trail[trail.Length - 1].Position : holes[i];
                 }
 
-                var withdraw = Advance();
+                var withdraw = retiring || Advance();
                 for (var i = 0; i < Holes.Length; i++)
                 {
                     Step(Holes[i], heads, i, withdraw);
+                }
+
+                if (retiring)
+                {
+                    return;
                 }
 
                 if (Spawners[Spawner].LoomTurn)

@@ -1891,6 +1891,7 @@ MonoBehaviour:
     Smoothing: 2
     TapeStopSeconds: 1.5
     FadeInSeconds: 2
+    BossPitchDrop: 0.32
   flanger:
     MinDelaySeconds: 0.0003
     MaxDelaySeconds: 0.01

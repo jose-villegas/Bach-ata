@@ -6,6 +6,7 @@ using BachAta.Enemies;
 using BachAta.Looms;
 using BachAta.Presentation.Audio;
 using BachAta.Presentation.Scores;
+using BachAta.Rendering;
 using BachAta.Simulation;
 using BachAta.Worms;
 using NUnit.Framework;
@@ -30,6 +31,14 @@ namespace BachAta.Tests.PlayMode
                 Assert.That(GameScene.Booted(), Is.True);
                 var manager = World.DefaultGameObjectInjectionWorld.EntityManager;
                 using var settings = manager.CreateEntityQuery(typeof(BossStages));
+                using var looks = manager.CreateEntityQuery(typeof(BossLook));
+                var material = looks.GetSingleton<BossLook>().Material.Value;
+                Assert.That(material.enableInstancing, Is.True);
+                Assert.That(material.shader.name, Is.EqualTo("BachAta/BossReveal"));
+                Assert.That(material.shader.isSupported, Is.True);
+                Assert.That(material.mainTexture, Is.Not.Null);
+                using var trails = manager.CreateEntityQuery(typeof(BossTrail));
+                Assert.That(trails.GetSingleton<BossTrail>().Stroke.IsCreated, Is.True);
                 Assert.That(settings.GetSingleton<BossStages>().EveryRounds, Is.EqualTo(5));
                 Assert.That(settings.GetSingleton<BossStages>().MajorEvery, Is.EqualTo(3));
                 Assert.That(settings.GetSingleton<BossStages>().WarningSeconds, Is.EqualTo(4f));
@@ -98,7 +107,7 @@ namespace BachAta.Tests.PlayMode
             yield return null;
             Assert.That(games.GetSingleton<GameState>().Stage.Warning, Is.EqualTo(warning.Stage.Warning));
             GameScene.HudButton("DoneButton").onClick.Invoke();
-            while (games.GetSingleton<GameState>().Stage.Warning < .9f && Time.realtimeSinceStartup < deadline)
+            while (games.GetSingleton<GameState>().Stage.Warning < .72f && Time.realtimeSinceStartup < deadline)
             {
                 yield return null;
             }
@@ -107,7 +116,10 @@ namespace BachAta.Tests.PlayMode
             var sounds = Object.FindAnyObjectByType<SoundCues>();
             var voices = sounds.GetComponents<AudioSource>();
             var main = voices.First(v => v.loop && v.clip != null && v.clip.name == "FugueForAVectorPilot");
-            Assert.That(main.volume, Is.Zero.Within(.0001f));
+            var battle = voices.First(v => v.loop && v.clip != null && v.clip.name == track);
+            Assert.That(main.volume, Is.Positive);
+            Assert.That(battle.volume, Is.GreaterThan(main.volume));
+            Assert.That(main.pitch, Is.LessThan(battle.pitch * .9f));
             while (bodies.IsEmptyIgnoreFilter && Time.realtimeSinceStartup < deadline)
             {
                 yield return null;
@@ -118,7 +130,6 @@ namespace BachAta.Tests.PlayMode
             Assert.That(encounters.GetSingleton<WormSpawner>(), Is.EqualTo(cycle));
             Assert.That(holes.IsEmptyIgnoreFilter && folds.IsEmptyIgnoreFilter, Is.True);
             Assert.That(games.GetSingleton<GameState>().Practice, Is.EqualTo(BossGoal.None));
-            var battle = voices.First(v => v.loop && v.clip != null && v.clip.name == track);
             Assert.That(battle.clip.loadState, Is.EqualTo(AudioDataLoadState.Loaded));
             Assert.That(battle.volume, Is.GreaterThanOrEqualTo(sounds.MusicVolume * .19f));
             Assert.That(main.volume, Is.Zero.Within(.0001f));
@@ -128,18 +139,58 @@ namespace BachAta.Tests.PlayMode
             sounds.MusicVolume = .75f;
             yield return null;
             Assert.That(battle.volume, Is.Positive);
-            var core = manager.GetBuffer<BossJoint>(bodies.GetSingletonEntity())[0].Part;
-            manager.SetComponentEnabled<Dead>(core, true);
-            while (battle.clip != null && Time.realtimeSinceStartup < deadline)
+            var entrance = bodies.GetSingleton<BossBody>().Entrance;
+            Assert.That(entrance.Kind, Is.EqualTo(round == 15 ? EntranceKind.Grow : EntranceKind.Walk));
+            Assert.That(entrance.Active, Is.True);
+            GameScene.HudButton("OptionsButton").onClick.Invoke();
+            yield return null;
+            yield return null;
+            Assert.That(bodies.GetSingleton<BossBody>().Entrance.Beat, Is.EqualTo(entrance.Beat));
+            GameScene.HudButton("DoneButton").onClick.Invoke();
+            while (bodies.GetSingleton<BossBody>().Entrance.Active && Time.realtimeSinceStartup < deadline)
             {
                 yield return null;
             }
 
+            Assert.That(bodies.GetSingleton<BossBody>().Entrance.Active, Is.False);
+            var core = manager.GetBuffer<BossJoint>(bodies.GetSingletonEntity())[0].Part;
+            Assert.That(manager.IsComponentEnabled<BossForming>(core), Is.False);
+            manager.SetComponentEnabled<Dead>(core, true);
+            using var debris = manager.CreateEntityQuery(typeof(BossDebris));
+            var sawFragments = false;
+            var sawBlast = false;
+            while (battle.clip != null && Time.realtimeSinceStartup < deadline)
+            {
+                yield return null;
+                if (!debris.IsEmptyIgnoreFilter)
+                {
+                    var wreck = debris.GetSingletonEntity();
+                    sawFragments |= manager.GetBuffer<BossFragment>(wreck).Length > 0;
+                    sawBlast |= HasActiveBlast(manager, wreck);
+                }
+            }
+
+            Assert.That(sawFragments, Is.True);
+            Assert.That(sawBlast, Is.EqualTo(round == 15));
             Assert.That(battle.clip, Is.Null);
+            Assert.That(main.pitch, Is.GreaterThanOrEqualTo(.99f));
             Assert.That(main.volume, Is.GreaterThanOrEqualTo(sounds.MusicVolume * .19f));
             Assert.That(games.GetSingleton<GameState>().IsPlaying, Is.True);
             Assert.That(games.GetSingleton<GameState>().RoundsCleared, Is.EqualTo(round));
             Assert.That(games.GetSingleton<GameState>().Stage.Active, Is.False);
+        }
+
+        private static bool HasActiveBlast(EntityManager manager, Entity wreck)
+        {
+            foreach (var blast in manager.GetBuffer<BossBlast>(wreck))
+            {
+                if (blast.Age >= 0f)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
     }
 }

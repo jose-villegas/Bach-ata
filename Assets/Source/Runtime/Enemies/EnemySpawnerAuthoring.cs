@@ -1,4 +1,6 @@
 using BachAta.Bosses;
+using BachAta.Effects;
+using BachAta.Rendering;
 using Unity.Entities;
 using Unity.Mathematics;
 using UnityEngine;
@@ -46,6 +48,7 @@ namespace BachAta.Enemies
         [SerializeField] private BossStages stages = DefaultStages;
         [SerializeField] private BossSettings boss = DefaultBoss;
         [SerializeField] private BossPlating plating = BossPlating.Default;
+        [SerializeField] private Material bossMaterial;
 
         internal static BossStages DefaultStages => new()
         {
@@ -77,6 +80,20 @@ namespace BachAta.Enemies
             SpiralCount = 12,
             SpreadDegrees = 62f,
             SpinDegrees = 13f,
+            Entrance = new EntranceSettings
+            {
+                BeatSeconds = 60f / 136f, MajorBeatSeconds = 60f / 150f,
+                RevealBeats = 4, WalkBeats = 7, WalkCeiling = .78f, HoverHeight = 0.6f,
+                MinorShake = 0.19f, PairShake = 0.43f, SlamShake = 0.72f,
+                Rise = 0.85f, CurlDegrees = 72f, RippleRadius = 2.2f, RippleKick = 14f,
+            },
+            Breakup = new BreakupSettings
+            {
+                LinkDelay = .065f, FallSeconds = 1.24f, Gravity = 9.5f, Spread = 2.4f, Spin = 5.4f,
+                ScarLife = .72f, MajorScarLife = 1.65f,
+                Blasts = 8, BurstInterval = .125f, BurstSeconds = .42f, BurstRadius = .54f, BurstSpread = 1.12f,
+                BurstShake = .13f,
+            },
             Weight = new BossWeight
             {
                 SettleSeconds = 0.65f,
@@ -202,6 +219,9 @@ namespace BachAta.Enemies
                 AddComponent(entity, authoring.stages);
                 AddComponent(entity, authoring.boss);
                 AddComponent(entity, authoring.plating);
+                var stroke = new ScarOutline(new[] { new Vector4(-.5f, 0f, .5f, 0f) }, Color.white);
+                AddComponent(entity, new BossTrail { Stroke = stroke.BakeShape(this) });
+                AddComponent(entity, new BossLook { Material = authoring.bossMaterial });
                 AddComponent(entity, new InitialEnemySpawner { Value = spawner });
                 AddComponent(entity, new EnemyEntry
                 {

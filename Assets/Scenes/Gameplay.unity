@@ -317,6 +317,7 @@ MonoBehaviour:
   maxSideChance: 0.5
   sideHeight: {x: -0.3, y: 0.35}
   sideAngleDegrees: {x: 15, y: 40}
+  bossMaterial: {fileID: 2100000, guid: b4316d13bf76072498cb2717b9450507, type: 2}
 --- !u!114 &1360103096
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -559,8 +559,12 @@ namespace BachAta.Tests.Bosses
             Tick<GridSystem>();
             var offsets = manager.GetBuffer<GridDisplacement>(entity);
             var min = grid.Spacing * EnemySpawnerAuthoring.DefaultBoss.Weight.MinSpacingFraction;
-            Assert.That(grid.Spacing + offsets[centre + 1].Value.x - offsets[centre].Value.x, Is.EqualTo(min).Within(1e-5f));
-            Assert.That(grid.Spacing + offsets[centre + grid.Columns].Value.y - offsets[centre].Value.y, Is.EqualTo(min).Within(1e-5f));
+            // Driving both axes all the way to the minimum would invert the shared triangle.
+            var horizontal = grid.Spacing + offsets[centre + 1].Value.x - offsets[centre].Value.x;
+            var vertical = grid.Spacing + offsets[centre + grid.Columns].Value.y - offsets[centre].Value.y;
+            Assert.That(horizontal, Is.InRange(min, grid.Spacing * .5f));
+            Assert.That(vertical, Is.InRange(min, grid.Spacing * .5f));
+            Assert.That(MinimumArea(grid, offsets), Is.GreaterThanOrEqualTo(min * min));
         }
 
         [TestCase(41)]

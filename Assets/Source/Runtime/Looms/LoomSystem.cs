@@ -44,7 +44,8 @@ namespace BachAta.Looms
             private void Execute(ref LoomFold fold, ref LocalTransform transform, ref CircleCollider collider, EnabledRefRW<Dead> dead)
             {
                 fold.Age += DeltaTime;
-                if (fold.Age >= fold.Settings.Warning + fold.Settings.Sweep || (Waves.HasComponent(Wave) && Waves[Wave].Active))
+                var wave = Waves.HasComponent(Wave) ? Waves[Wave] : default;
+                if (fold.Age >= fold.Settings.Warning + fold.Settings.Sweep || (wave.Active && !wave.Entrance))
                 {
                     dead.ValueRW = true;
                     return;

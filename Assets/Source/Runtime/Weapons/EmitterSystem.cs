@@ -102,6 +102,7 @@ namespace BachAta.Weapons
         }
 
         [BurstCompile]
+        [WithNone(typeof(BossForming))]
         private partial struct DueJob : IJobEntity
         {
             public NativeList<Entity> Volleys;
@@ -170,7 +171,7 @@ namespace BachAta.Weapons
 
         [BurstCompile]
         [WithAll(typeof(EnemyTag))]
-        [WithNone(typeof(Velocity))]
+        [WithNone(typeof(Velocity), typeof(BossForming))]
         [WithDisabled(typeof(Dead))]
         private partial struct StationaryThreatJob : IJobEntity, IJobEntityChunkBeginEnd
         {
@@ -258,6 +259,7 @@ namespace BachAta.Weapons
         }
 
         [BurstCompile]
+        [WithNone(typeof(BossForming))]
         private partial struct EmitJob : IJobEntity
         {
             public EntityCommandBuffer.ParallelWriter Commands;

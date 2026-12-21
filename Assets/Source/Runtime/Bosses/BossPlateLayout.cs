@@ -52,14 +52,15 @@ namespace BachAta.Bosses
 
         internal readonly bool Visible(in BossJoint joint)
         {
-            return joint.Role == BossRole.Frame || joint.Part != Entity.Null;
+            return !joint.Detached && joint.Size > 0f && (joint.Role == BossRole.Frame || joint.Part != Entity.Null);
         }
 
         internal readonly BossSpan Pose(DynamicBuffer<BossJoint> joints, float scale)
         {
             var origin = joints[From].Position;
             var axis = joints[To].Position - origin;
-            var normal = math.normalizesafe(new float2(-axis.y, axis.x)) * scale;
+            var size = scale * joints[To].Size;
+            var normal = math.normalizesafe(new float2(-axis.y, axis.x)) * size;
             var a = origin + start.x * axis + start.y * normal;
             var b = origin + end.x * axis + end.y * normal;
             if (end.y != 0f)
@@ -71,7 +72,7 @@ namespace BachAta.Bosses
                 b.x = math.clamp(b.x, -edge, edge);
             }
 
-            return new BossSpan(a, b, width * scale, overlap * scale, bend);
+            return new BossSpan(a, b, width * size, overlap * size, bend);
         }
     }
 

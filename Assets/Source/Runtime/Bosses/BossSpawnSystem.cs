@@ -59,6 +59,13 @@ namespace BachAta.Bosses
             var joints = commands.AddBuffer<BossJoint>(root);
             var seed = settings.FirstSeed + (uint)(game.Stage.Active ? game.Stage.Number - 1 : game.Wins);
             var body = BossGenerator.Build(seed, game.Objective, field.HalfExtents, settings, joints, game.Stage.Major);
+            var entrance = BossEntrance.Begin(body, game.Stage, settings.Entrance, joints, field.HalfExtents.y);
+            if (entrance.Active)
+            {
+                body.Entrance = entrance;
+                entrance.Animate(ref body, joints, settings.Entrance);
+            }
+
             var gun = 0;
             var pods = 0;
             var mounted = 0;
@@ -86,14 +93,11 @@ namespace BachAta.Bosses
                 }
             }
 
-            if (game.Stage.Active)
+            if (game.Stage.Major)
             {
                 Arrive(ref state, body.Origin);
-                if (game.Stage.Major)
-                {
-                    settings.Specials.Patterns.Opening = pods > 0 && game.Objective == BossGoal.Dismantle
-                        ? SpecialKind.Pincers : SpecialKind.ShockRing;
-                }
+                settings.Specials.Patterns.Opening = pods > 0 && game.Objective == BossGoal.Dismantle
+                    ? SpecialKind.Pincers : SpecialKind.ShockRing;
             }
 
             SystemAPI.GetSingletonRW<GameState>().ValueRW.BossRemaining = game.Objective == BossGoal.Core
@@ -121,12 +125,6 @@ namespace BachAta.Bosses
                 wave.ValueRW = Shockwave.At(origin);
                 wave.ValueRW.Entrance = true;
             }
-
-            // A ship near the top can already be inside a socket on the first frame.
-            foreach (var protection in SystemAPI.Query<RefRW<Invulnerability>>().WithAll<PlayerTag>())
-            {
-                protection.ValueRW.Remaining = math.max(protection.ValueRO.Remaining, protection.ValueRO.OnRespawn);
-            }
         }
 
         private static Entity Mount(EntityCommandBuffer commands, in BossJoint joint, in BossSettings settings, float scale, in BossStage stage)
@@ -135,6 +133,11 @@ namespace BachAta.Bosses
             var module = settings.Module(joint.Role);
             var health = stage.Health(module.Health);
             commands.AddComponent(part, new BossPart { Role = joint.Role });
+            if (stage.Active)
+            {
+                commands.AddComponent<BossForming>(part);
+            }
+
             commands.AddComponent<EnemyTag>(part);
             commands.AddComponent(part, LocalTransform.FromPosition(new float3(joint.Position, 0)));
             commands.AddComponent(part, new Health { Value = health, Max = health });
