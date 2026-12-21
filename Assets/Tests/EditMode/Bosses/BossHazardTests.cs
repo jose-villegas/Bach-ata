@@ -105,7 +105,7 @@ namespace BachAta.Tests.Bosses
             attack.Clock = -0.05f;
             manager.SetComponentData(root, attack);
             Settle(field);
-            Assert.That(PeakOffset(field), Is.GreaterThan(0.035f));
+            Assert.That(PeakOffset(field), Is.GreaterThan(manager.GetComponentData<Grid>(field).Spacing));
             attack.Spent = true;
             manager.SetComponentData(root, attack);
             Settle(field);
@@ -240,7 +240,8 @@ namespace BachAta.Tests.Bosses
             }
         }
 
-        private Entity StartPattern(SpecialKind kind, bool chain = true, BossGoal goal = BossGoal.Core)
+        private Entity StartPattern(SpecialKind kind, bool chain = true, BossGoal goal = BossGoal.Core,
+            MineMode mines = MineMode.Sequential)
         {
             using var config = manager.CreateEntityQuery(typeof(BossSettings));
             var settings = config.GetSingleton<BossSettings>();
@@ -251,6 +252,7 @@ namespace BachAta.Tests.Bosses
             settings.Specials.FirstMove = 0f;
             settings.Specials.Patterns.Opening = kind;
             settings.Specials.Patterns.Chain = chain;
+            settings.Specials.Patterns.MineMode = mines;
             config.SetSingleton(settings);
             Start(goal, 20);
             var ship = manager.CreateEntity(typeof(PlayerTag), typeof(LocalTransform), typeof(CircleCollider), typeof(Health));

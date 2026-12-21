@@ -49,18 +49,24 @@ Under **Boss → Specials**, tune **Warning** for the special attack, **Shot War
 
 ### Break the combinations
 
-[Watch four more attacks](BossSpecials.webp) · [Watch both combinations](BossCombos.webp)
+[Watch four more attacks](BossSpecials.webp) · [Watch both combinations](BossCombos.webp) · [Compare mine modes](BossMines.webp)
 
 The boss alternates the original four attacks with the following four, skipping any that lack a live module. The seed picks where to start in the second group. Amber arrows show which way the pink edges will move.
 
-- **19 · Shock Ring.** A projector (an aimed gun in dismantle mode) opens a broken ring. Move sideways toward the gap as it expands.
-- **20 · Pincers.** Two drives close jaws from both walls. Escape above or below the teeth. Breaking a drive removes its jaw immediately.
-- **30 · Mines.** A brood pod marks three blast zones. The shrinking amber circles count down to separate detonations, 0.75 s apart. Leave the whole pink disc clear.
-- **23 · Rotor.** A fan or spiral gun spins four beams around a safe hub. Slip into the centre during the warning or stay outside the tips.
+- **19 · Shock Ring.** A projector (an aimed gun in dismantle mode) draws the grid inward, then pushes a broken wave outward. Move sideways toward the gap.
+- **20 · Pincers.** Two drives drag columns inward from both walls. Escape above or below the teeth. Breaking a drive releases its side.
+- **30 · Mines.** A brood pod pulls the grid into each shrinking amber circle. On detonation, broken cyan and violet rings flicker outward and dissolve as the wave travels. Avoid the pink discs. The wake is safe to cross.
+- **23 · Rotor.** A fan or spiral gun twists the grid around a safe hub. Slip into the centre during the warning or stay outside the four spinning beams.
 
 With **Chain** enabled, dodging the ring can lead straight into the rotor, and escaping the pincers can trigger mines. The next module aims again and gives a full warning. Destroy it to prevent the follow-up. A hit costs one life or shield point and ends the combination.
 
-Set **Boss → Specials → Patterns → Opening** to practise an attack on a compatible body. **None** restores the usual rotation. Both clips use the listed seeds, a chosen opening and a protected ship following a scripted path.
+Under **Boss → Specials → Patterns**:
+
+- **Opening** starts a compatible boss with the chosen attack. **None** restores the usual rotation.
+- **Mine Mode** defaults to **Sequential**: three detonations, 0.75 s apart. **Simultaneous** arms five mines in two rows and fires them together. Both modes can cost at most one hit per cast.
+- **Warp Strength** and **Warp Spread** control how far the four attacks bend the grid and how wide an area they affect. **Mine Kick** controls the outgoing wave and **Glitch Seconds** sets the dissolve time. These settings leave the damage zones unchanged.
+
+The clips use a protected ship following a scripted path. The mine comparison uses seed **20** with other attacks delayed.
 
 ## Follow the movement
 

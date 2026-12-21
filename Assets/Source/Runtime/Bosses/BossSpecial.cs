@@ -66,6 +66,7 @@ namespace BachAta.Bosses
         public SpecialSettings Tuning;
         public BossWeb Web;
         public bool Spent;
+        public int TriggeredMines;
         private int nextAnatomy;
         private int nextPattern;
         private bool preferPattern;
@@ -94,6 +95,7 @@ namespace BachAta.Bosses
         internal void Step(float dt, DynamicBuffer<BossJoint> joints, float2 player, float2 bounds, bool busy,
             ref ComponentLookup<Emitter> emitters, in BossSettings settings)
         {
+            var before = Clock;
             Clock += dt;
             if (Kind == SpecialKind.None && Clock >= 0f && !busy)
             {
@@ -110,6 +112,7 @@ namespace BachAta.Bosses
             }
 
             var live = UpdateMounts(joints);
+            TriggerMines(before, live);
             if (Kind == SpecialKind.Barrage && firing != Active)
             {
                 Burst(ref emitters, joints, settings, Active);
@@ -301,13 +304,31 @@ namespace BachAta.Bosses
             duration = Duration();
         }
 
+        private void TriggerMines(float before, bool live)
+        {
+            if (!live || Spent || Kind != SpecialKind.Mines)
+            {
+                return;
+            }
+
+            // Record the crossing before collision spends the attack. Check the owner again after hits.
+            for (var i = 0; i < Pieces; i++)
+            {
+                var delay = MineDelay(i);
+                if (before < delay && Clock >= delay)
+                {
+                    TriggeredMines |= 1 << i;
+                }
+            }
+        }
+
         private readonly float Duration()
         {
             return Kind switch
             {
                 SpecialKind.Tentacles => Tuning.SweepTime + (Mounts.Length / 2 - 1) * Tuning.WaveDelay,
                 SpecialKind.Web => math.max(0.1f, Tuning.WebSeconds),
-                SpecialKind.Mines => Tuning.Patterns.MineHold + (MineCount - 1) * Tuning.Patterns.MineDelay,
+                SpecialKind.Mines => Tuning.Patterns.MineHold + MineDelay(Pieces - 1),
                 SpecialKind.Barrage => math.max(0.08f, Tuning.BurstInterval) * math.clamp(Tuning.BurstCount, 1, 24),
                 _ => Tuning.SweepTime,
             };

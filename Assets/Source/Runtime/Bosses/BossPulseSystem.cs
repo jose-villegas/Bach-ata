@@ -55,6 +55,7 @@ namespace BachAta.Bosses
                 Pods = SystemAPI.GetComponentLookup<BossBrood>(true),
                 Tuning = settings.Specials,
                 Warning = settings.Routes.Warning,
+                DeltaTime = SystemAPI.Time.DeltaTime,
             }.Schedule();
         }
 
@@ -65,9 +66,11 @@ namespace BachAta.Bosses
             [ReadOnly] public ComponentLookup<BossBrood> Pods;
             public SpecialSettings Tuning;
             public float Warning;
+            public float DeltaTime;
 
-            private void Execute(in BossBody body, in BossSpecial special, ref DynamicBuffer<BossJoint> joints)
+            private void Execute(in BossBody body, in BossSpecial special, ref MineBurst burst, ref DynamicBuffer<BossJoint> joints)
             {
+                burst.Step(special, DeltaTime);
                 for (var i = 1; i < joints.Length; i++)
                 {
                     ref var joint = ref joints.ElementAt(i);
@@ -88,11 +91,11 @@ namespace BachAta.Bosses
                         ref var pulse = ref joints.ElementAt(mount.Joint).Pulse;
                         var release = special.Kind == SpecialKind.Barrage ? 0f : Tuning.Release;
                         pulse.Cast(special.Elapsed(i), special.Tuning.Warning, release);
-                        if (special.Kind == SpecialKind.Mines)
+                        if (special.Kind == SpecialKind.Mines && !special.Simultaneous)
                         {
                             for (var mine = 1; mine < BossSpecial.MineCount; mine++)
                             {
-                                pulse.Cast(special.Clock - mine * special.Tuning.Patterns.MineDelay, special.Tuning.Warning, release);
+                                pulse.Cast(special.Clock - special.MineDelay(mine), special.Tuning.Warning, release);
                             }
                         }
                     }

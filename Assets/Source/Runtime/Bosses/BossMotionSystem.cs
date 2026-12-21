@@ -75,6 +75,7 @@ namespace BachAta.Bosses
                 body.Travel = math.lerp(body.Travel, travel, math.saturate(DeltaTime * 4f));
                 body.Pose(joints);
                 body.RamStep = 0f;
+                special.TriggeredMines = 0;
                 if (Transforms.HasComponent(Player))
                 {
                     var player = Transforms[Player].Position.xy;

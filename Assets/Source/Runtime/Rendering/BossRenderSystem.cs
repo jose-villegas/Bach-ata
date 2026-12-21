@@ -20,7 +20,8 @@ namespace BachAta.Rendering
         private const int Danger = Warning + 1;
         private const int Flash = Danger + 1;
         private const int Strands = Flash + 1;
-        private const int Plates = Strands + 1;
+        private const int Glitch = Strands + 1;
+        private const int Plates = Glitch + 1;
         private readonly Batch[] batches = new Batch[Plates + (int)PlateKind.Arm + 1];
         private Mesh quad;
         private Entity prepared;
@@ -55,6 +56,7 @@ namespace BachAta.Rendering
 
                 DrawRoute(body.ValueRO.Route, joints, body.ValueRO.Scale);
                 DrawSpecial(SystemAPI.GetComponent<BossSpecial>(root), body.ValueRO.Scale);
+                DrawBurst(SystemAPI.GetComponent<MineBurst>(root), body.ValueRO.Scale);
                 Draw(body.ValueRO, settings, joints, plates, target, arm.ValueRO);
             }
         }
@@ -86,9 +88,10 @@ namespace BachAta.Rendering
             batches[Ring] = new Batch(template, settings.Projector.Tint, 40);
             batches[Guard] = new Batch(template, settings.Projector.Tint * new float3(0.35f, 0.8f, 1f), 96);
             batches[Strands] = new Batch(template, settings.Specials.WebTint, 96);
-            batches[Warning] = new Batch(template, settings.Drive.Tint, 512);
-            batches[Danger] = new Batch(template, settings.Core.Tint, 192);
-            batches[Flash] = new Batch(template, settings.Fan.Tint, 256);
+            batches[Warning] = new Batch(template, settings.Drive.Tint, 640);
+            batches[Danger] = new Batch(template, settings.Core.Tint, 256);
+            batches[Flash] = new Batch(template, settings.Fan.Tint, 256 + BossSpecial.ClusterCount * BurstLines);
+            batches[Glitch] = new Batch(template, settings.Projector.Tint, BossSpecial.ClusterCount * BurstLines);
             foreach (var joint in joints)
             {
                 var index = (int)joint.Role;

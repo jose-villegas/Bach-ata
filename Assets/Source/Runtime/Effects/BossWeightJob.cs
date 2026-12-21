@@ -18,7 +18,7 @@ namespace BachAta.Effects
         public NativeArray<float3> Loads;
         public NativeArray<float2> Velocity;
 
-        private void Execute(in BossBody body, in BossArm arm, in BossSpecial special,
+        private void Execute(in BossBody body, in BossArm arm, in BossSpecial special, in MineBurst burst,
             in DynamicBuffer<BossJoint> joints, in DynamicBuffer<BossPlate> plates)
         {
             var weight = Settings.Weight;
@@ -62,7 +62,8 @@ namespace BachAta.Effects
                 }
             }
 
-            PressSpecial(special, weight.Arms * settle);
+            PressSpecial(special, settle);
+            Detonate(burst, special.Tuning.Patterns, settle);
         }
 
         internal void Press(in BossSpan span, float density)
@@ -126,7 +127,7 @@ namespace BachAta.Effects
             }
         }
 
-        private void PressSpecial(in BossSpecial special, float density)
+        private void PressSpecial(in BossSpecial special, float settle)
         {
             if (special.Spent || special.Kind is SpecialKind.None or SpecialKind.Barrage)
             {
@@ -145,10 +146,11 @@ namespace BachAta.Effects
 
             if (special.Pieces > 0)
             {
-                PressPattern(special, density);
+                PressPattern(special, settle);
                 return;
             }
 
+            var density = Settings.Weight.Arms * settle;
             for (var i = 0; i < special.Mounts.Length; i++)
             {
                 if (!special.Segment(i, 0f, out var a, out var b))
@@ -165,29 +167,6 @@ namespace BachAta.Effects
                 for (var link = 0; link < BossSpecial.Links; link++)
                 {
                     Press(special.Link(i, link, a, b), density);
-                }
-            }
-        }
-
-        private void PressPattern(in BossSpecial special, float density)
-        {
-            for (var i = 0; i < special.Pieces; i++)
-            {
-                var piece = special.Hazard(i);
-                if (piece.Radius <= 0f)
-                {
-                    continue;
-                }
-
-                var load = BossPulse.WindUp(-piece.Elapsed, special.Tuning.Warning);
-                if (special.Kind == SpecialKind.Mines)
-                {
-                    var area = math.PI * piece.Radius * piece.Radius;
-                    Stamp(piece.A, piece.Radius, area * load * density, piece.Elapsed < 0f ? 1f : -1f);
-                }
-                else
-                {
-                    Press(new BossSpan(piece.A, piece.B, 2f * piece.Radius, 0f), density * load);
                 }
             }
         }
