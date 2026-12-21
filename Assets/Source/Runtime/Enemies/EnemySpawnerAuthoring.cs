@@ -93,7 +93,7 @@ namespace BachAta.Enemies
             },
             Breakup = new BreakupSettings
             {
-                LinkDelay = .065f, FallSeconds = 1.24f, Gravity = 9.5f, TravelDrag = .16f, Spread = 2.4f, Spin = 5.4f,
+                LinkDelay = .065f, FallSeconds = 1.24f, Gravity = 9.5f, TravelDrag = .332f, Spread = 2.4f, Spin = 5.4f,
                 FinalScale = .25f, ScarLife = .72f, MajorScarLife = 1.65f,
                 Blasts = 8, BurstInterval = .125f, BurstSeconds = .42f, BurstRadius = .54f, BurstSpread = 1.12f,
                 BurstShake = .13f,

@@ -91,9 +91,9 @@ namespace BachAta.Tests.Bosses
             Assert.That(piece.Angle - late.Angle, Is.Positive.And.LessThan(late.Angle - halfway.Angle));
         }
 
-        [TestCase(.01f, .9984f)]
-        [TestCase(.5f, .94f)]
-        [TestCase(1f, .92f)]
+        [TestCase(.01f, .9967f)]
+        [TestCase(.5f, .8755f)]
+        [TestCase(1f, .834f)]
         public void TravelDragBuildsAfterLaunchWithoutChangingSpinShrinkOrLifetime(float fraction, float reach)
         {
             var tuning = EnemySpawnerAuthoring.DefaultBoss.Breakup;
@@ -116,6 +116,7 @@ namespace BachAta.Tests.Bosses
 
         [TestCase(0f, 1.5f, 2f, -4f)]
         [TestCase(.16f, 1.41f, 1.84f, -3.312f)]
+        [TestCase(.332f, 1.31325f, 1.668f, -2.64378f)]
         public void DebrisCrossingReleaseAndExpiryKeepsTheSameArcAcrossStepSizes(float drag, float midway, float x, float y)
         {
             var tuning = new BreakupSettings { Gravity = 10f, TravelDrag = drag };
