@@ -19,8 +19,8 @@ namespace BachAta.Presentation.Audio
             : Mathf.Max(0f, Mathf.Cos(blend * Mathf.PI * .5f));
         internal readonly float Boss => returning ? blend * blend : Mathf.Sin(blend * Mathf.PI * .5f);
 
-        /// <returns>A clip position only on the silent frame that starts a bridge.</returns>
-        internal float? Tick(in GameState game, bool ready, float deltaTime, in MusicFlow.Tuning tuning)
+        /// <returns>A cue only on the silent frame that starts a bridge.</returns>
+        internal MusicFlow.ReturnCue? Tick(in GameState game, bool ready, float deltaTime, in MusicFlow.Tuning tuning)
         {
             if (game.Phase == GamePhase.GameOver)
             {
@@ -55,11 +55,11 @@ namespace BachAta.Presentation.Audio
             return null;
         }
 
-        private float NextCue(float[] cues)
+        private MusicFlow.ReturnCue NextCue(MusicFlow.ReturnCue[] cues)
         {
             if (cues == null || cues.Length == 0)
             {
-                return 0f;
+                return default;
             }
 
             var cue = cues[nextCue % cues.Length];
@@ -68,19 +68,98 @@ namespace BachAta.Presentation.Audio
         }
     }
 
-    internal sealed class BattleMusic
+    internal sealed class ThemeBridge
     {
         private readonly AudioSource main;
+        private readonly AudioSource bridge;
+        private MusicFlow.ReturnCue cue;
+
+        internal AudioSource Lead => bridge.clip != null && bridge.volume > main.volume ? bridge : null;
+
+        internal ThemeBridge(AudioSource main, AudioSource bridge)
+        {
+            this.main = main;
+            this.bridge = bridge;
+        }
+
+        internal void Begin(in MusicFlow.ReturnCue next)
+        {
+            Stop();
+            var clip = main.clip;
+            if (clip == null)
+            {
+                return;
+            }
+
+            main.volume = 0f;
+            var start = Mathf.RoundToInt(next.Start * clip.frequency);
+            if (!next.CanSplice(clip.length))
+            {
+                main.timeSamples = start >= 0 && start < clip.samples ? start : 0;
+                return;
+            }
+
+            // Start the later phrase muted alongside the bridge. Both follow every pitch
+            // change together, so the join needs no seek or frame-accurate timer.
+            cue = next;
+            main.Stop();
+            main.timeSamples = Mathf.RoundToInt(cue.EntryStart * clip.frequency);
+            bridge.clip = clip;
+            bridge.volume = 0f;
+            bridge.timeSamples = start;
+#if UNITY_WEBGL && !UNITY_EDITOR
+            main.Play();
+            bridge.Play();
+#else
+            var when = AudioSettings.dspTime + .05;
+            main.PlayScheduled(when);
+            bridge.PlayScheduled(when);
+#endif
+        }
+
+        internal void Update(float volume, float pitch)
+        {
+            main.pitch = pitch;
+            if (bridge.clip != null)
+            {
+                var blend = cue.Blend(bridge.timeSamples / (float)bridge.clip.frequency);
+                if (blend < 1f)
+                {
+                    bridge.pitch = pitch;
+                    bridge.volume = volume * Mathf.Cos(blend * Mathf.PI * .5f);
+                    main.volume = volume * Mathf.Sin(blend * Mathf.PI * .5f);
+                    return;
+                }
+
+                Stop();
+            }
+
+            main.volume = volume;
+        }
+
+        internal void Stop()
+        {
+            if (bridge != null && bridge.clip != null)
+            {
+                bridge.Stop();
+                bridge.clip = null;
+            }
+        }
+    }
+
+    internal sealed class BattleMusic
+    {
+        private readonly ThemeBridge theme;
         private readonly AudioSource voice;
         private AsyncOperationHandle<AudioClip> regular;
         private AsyncOperationHandle<AudioClip> major;
         private BattleMix mix;
 
-        internal AudioSource Lead => mix.Boss > 0.5f ? voice : null;
+        internal AudioSource Lead => mix.Boss > 0.5f ? voice : theme.Lead;
 
-        internal BattleMusic(AudioSource main, AudioSource voice)
+        internal BattleMusic(AudioSource main, AudioSource voice, AudioSource bridge)
         {
-            this.main = main;
+            theme = new ThemeBridge(main, bridge);
             this.voice = voice;
             voice.loop = true;
         }
@@ -90,14 +169,12 @@ namespace BachAta.Presentation.Audio
             var clip = game.IsPlaying && game.Objective != BossGoal.None ? Track(game.Stage.Major) : null;
             var wasPlaying = mix.Boss > 0f;
             var cue = mix.Tick(game, clip != null, deltaTime, tuning);
-            main.pitch = pitch * (1f - tuning.BossPitchDrop * mix.Slowdown);
-            main.volume = volume * mix.Normal;
-            if (cue.HasValue && main.clip != null)
+            if (cue.HasValue)
             {
-                var position = Mathf.RoundToInt(cue.Value * main.clip.frequency);
-                main.timeSamples = position >= 0 && position < main.clip.samples ? position : 0;
+                theme.Begin(cue.Value);
             }
 
+            theme.Update(volume * mix.Normal, pitch * (1f - tuning.BossPitchDrop * mix.Slowdown));
             if (mix.Boss <= 0f)
             {
                 if (wasPlaying)
@@ -119,6 +196,7 @@ namespace BachAta.Presentation.Audio
 
         internal void Stop()
         {
+            theme.Stop();
             StopVoice();
             mix = default;
         }

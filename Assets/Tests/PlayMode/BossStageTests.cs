@@ -24,6 +24,63 @@ namespace BachAta.Tests.PlayMode
     internal class BossStageTests
     {
         [UnityTest]
+        public IEnumerator ThirdReturnKeepsBothPhrasesInStepThroughPitchChanges()
+        {
+            var host = new GameObject("Bridge test");
+            var clip = AudioClip.Create("Silent timeline", 100 * 8000, 1, 8000, false);
+            try
+            {
+                var main = host.AddComponent<AudioSource>();
+                var bridge = host.AddComponent<AudioSource>();
+                var theme = new ThemeBridge(main, bridge);
+                var cues = MusicFlow.Tuning.Default.BossReturnCues;
+                main.clip = clip;
+                main.loop = true;
+                main.Play();
+                theme.Begin(cues[2]);
+                var deadline = Time.realtimeSinceStartup + GameScene.TimeoutSeconds;
+                var heardBridge = false;
+                var heardBoth = false;
+                while (bridge.clip != null && Time.realtimeSinceStartup < deadline)
+                {
+                    var position = bridge.time;
+                    theme.Update(.5f, position < 60f ? 2f : .88f);
+                    if (position > 48f && position < 61f)
+                    {
+                        Assert.That(theme.Lead, Is.SameAs(bridge));
+                        Assert.That(main.volume, Is.Zero);
+                        Assert.That(main.time - position, Is.EqualTo(33.23f).Within(.05f));
+                        heardBridge = true;
+                    }
+
+                    if (bridge.clip != null && main.volume > 0f && bridge.volume > 0f)
+                    {
+                        Assert.That(main.volume * main.volume + bridge.volume * bridge.volume, Is.EqualTo(.25f).Within(.001f));
+                        heardBoth = true;
+                    }
+
+                    yield return null;
+                }
+
+                Assert.That(heardBridge && heardBoth, Is.True);
+                Assert.That(bridge.clip, Is.Null);
+                Assert.That(main.time, Is.EqualTo(94.5f).Within(.3f));
+                Assert.That(main.isPlaying, Is.True);
+                Assert.That(main.volume, Is.EqualTo(.5f));
+                theme.Begin(cues[2]);
+                theme.Stop();
+                yield return null;
+                Assert.That(bridge.clip, Is.Null);
+                Assert.That(bridge.isPlaying, Is.False);
+            }
+            finally
+            {
+                Object.Destroy(host);
+                Object.Destroy(clip);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator RegularRunPausesTheWarningSwitchesBothTracksAndResumesWaves()
         {
             var key = HighScores.PlayerPrefsKey;

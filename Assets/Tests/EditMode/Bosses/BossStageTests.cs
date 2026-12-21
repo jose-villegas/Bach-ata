@@ -357,10 +357,10 @@ namespace BachAta.Tests.Bosses
             var mix = new BattleMix();
             var tuning = MusicFlow.Tuning.Default;
             var fight = new GameState { Stage = EnemySpawnerAuthoring.DefaultStages.Next(4), BossRemaining = 1 };
-            foreach (var cue in new[] { 49.88f, 5.57f, 49.88f })
+            foreach (var cue in new[] { 49.88f, 5.57f, 47.1f, 49.88f })
             {
                 Assert.That(mix.Tick(fight, true, 2f, tuning), Is.Null);
-                Assert.That(mix.Tick(default, false, .01f, tuning), Is.EqualTo(cue));
+                Assert.That(mix.Tick(default, false, .01f, tuning)?.Start, Is.EqualTo(cue));
                 Assert.That(mix.Normal, Is.Zero);
                 Assert.That(mix.Slowdown, Is.Zero);
                 Assert.That(mix.Tick(default, false, 0f, tuning), Is.Null);
@@ -377,16 +377,33 @@ namespace BachAta.Tests.Bosses
         }
 
         [Test]
+        public void ThirdBridgeLinesUpThePickupEighteenBarsLater()
+        {
+            var cues = MusicFlow.Tuning.Default.BossReturnCues;
+            Assert.That(cues[0].CanSplice(175f) || cues[1].CanSplice(175f), Is.False);
+            var cue = cues[2];
+            Assert.That(cue.CanSplice(175f), Is.True);
+            Assert.That(cue.EntryStart - cue.Start, Is.EqualTo(18 * 4 * 60f / 130f).Within(.002f));
+            Assert.That(cue.EntryStart + (cue.Exit - cue.Start), Is.EqualTo(94.5f).Within(.001f));
+            Assert.That(cue.Blend(61.04f), Is.Zero);
+            Assert.That(cue.Blend(61.19f), Is.EqualTo(.5f).Within(.001f));
+            Assert.That(cue.Blend(61.27f), Is.EqualTo(1f));
+            Assert.That(cue.CanSplice(90f), Is.False);
+            cue.Overlap = 15f;
+            Assert.That(cue.CanSplice(175f), Is.False);
+        }
+
+        [Test]
         public void PracticeVictoryUsesTheConfiguredCueAndFade()
         {
             var mix = new BattleMix();
             var tuning = MusicFlow.Tuning.Default;
             tuning.BossReturnSeconds = 6f;
-            tuning.BossReturnCues = new[] { 12f };
+            tuning.BossReturnCues = new[] { new MusicFlow.ReturnCue { Start = 12f } };
             var state = new GameState { Practice = BossGoal.Dismantle };
             mix.Tick(state, true, .01f, tuning);
             state.Phase = GamePhase.Victory;
-            Assert.That(mix.Tick(state, false, .01f, tuning), Is.EqualTo(12f));
+            Assert.That(mix.Tick(state, false, .01f, tuning)?.Start, Is.EqualTo(12f));
             Assert.That(mix.Tick(state, false, 1f, tuning), Is.Null);
             Assert.That(mix.Tick(state, false, 2f, tuning), Is.Null);
             Assert.That(mix.Normal, Is.EqualTo(.5f).Within(.0001f));

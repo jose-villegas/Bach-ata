@@ -1898,8 +1898,18 @@ MonoBehaviour:
     BossPitchDrop: 0.32
     BossReturnSeconds: 4
     BossReturnCues:
-    - 49.88
-    - 5.57
+    - Start: 49.88
+      Exit: 0
+      Entry: 0
+      Overlap: 0
+    - Start: 5.57
+      Exit: 0
+      Entry: 0
+      Overlap: 0
+    - Start: 47.1
+      Exit: 61.27
+      Entry: 94.5
+      Overlap: 0.16
   flanger:
     MinDelaySeconds: 0.0003
     MaxDelaySeconds: 0.01

@@ -53,8 +53,8 @@ namespace BachAta.Presentation.Audio
             [Tooltip("Seconds to bring the main theme back after a boss falls.")]
             [Min(0f)] public float BossReturnSeconds;
 
-            [Tooltip("Quiet phrases in the main clip, in seconds. Successive wins cycle through them.")]
-            [Min(0f)] public float[] BossReturnCues;
+            [Tooltip("Successive wins cycle through these phrases in the main clip.")]
+            public ReturnCue[] BossReturnCues;
 
             public static Tuning Default => new()
             {
@@ -73,8 +73,41 @@ namespace BachAta.Presentation.Audio
                 FadeInSeconds = 2f,
                 BossPitchDrop = 0.32f,
                 BossReturnSeconds = 4f,
-                BossReturnCues = new[] { 49.88f, 5.57f },
+                BossReturnCues = new[]
+                {
+                    new ReturnCue { Start = 49.88f },
+                    new ReturnCue { Start = 5.57f },
+                    new ReturnCue { Start = 47.1f, Exit = 61.27f, Entry = 94.5f, Overlap = .16f },
+                },
             };
+        }
+
+        [Serializable]
+        public struct ReturnCue
+        {
+            [Tooltip("Start of the bridge in the main clip, in seconds.")]
+            [Min(0f)] public float Start;
+
+            [Tooltip("End of the bridge, in clip seconds. Leave at zero for continuous playback.")]
+            [Min(0f)] public float Exit;
+
+            [Tooltip("Position in the later phrase that lines up with Exit, in clip seconds.")]
+            [Min(0f)] public float Entry;
+
+            [Tooltip("Seconds to crossfade just before Exit.")]
+            [Min(0f)] public float Overlap;
+
+            internal readonly float EntryStart => Start + (Entry - Exit);
+
+            internal readonly bool CanSplice(float length)
+            {
+                return Start >= 0f && Overlap > 0f && Exit - Start >= Overlap && Entry > Exit && Entry < length;
+            }
+
+            internal readonly float Blend(float position)
+            {
+                return Mathf.InverseLerp(Exit - Overlap, Exit, position);
+            }
         }
 
         /// <summary>

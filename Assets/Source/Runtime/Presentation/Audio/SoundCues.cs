@@ -167,7 +167,7 @@ namespace BachAta.Presentation.Audio
             echoes = CreateVoices(echoVoices);
             musicVoice = CreateVoices(1)[0];
             musicVoice.loop = true;
-            battle = new BattleMusic(musicVoice, CreateVoices(1)[0]);
+            battle = new BattleMusic(musicVoice, CreateVoices(1)[0], CreateVoices(1)[0]);
             for (var i = 0; i < flangeVoices.Length; i++)
             {
                 flangeVoices[i] = CreateVoices(1)[0];
