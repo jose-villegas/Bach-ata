@@ -35,11 +35,22 @@ namespace BachAta.Bosses
             return anchor - new int2(0, shifted);
         }
 
-        internal readonly float2 Pull(int2 offset, float spacing, float radius)
+        internal readonly float Radius(float spacing, float radius)
+        {
+            return math.clamp(radius, Rings * spacing * 0.8f, Rings * spacing * 1.1f);
+        }
+
+        internal readonly float2 Pull(int2 offset, float spacing, float tension, in SpecialSettings settings)
         {
             var ring = math.cmax(math.abs(offset));
-            var interval = math.clamp(radius / Rings, spacing * 0.8f, spacing * 1.1f);
-            return math.normalizesafe((float2)offset) * (interval * ring) - (float2)offset * spacing;
+            var radius = Radius(spacing, settings.WebRadius);
+            var knot = math.normalizesafe((float2)offset) * (radius * ring / Rings);
+            var pull = (knot - (float2)offset * spacing) * tension;
+
+            // Apply the worm's falloff in circular coordinates so the rim stays on the warned vertices.
+            var depth = math.clamp(settings.WebDepth, GridSystem.MinHoldStrength, 0f);
+            var twist = -math.radians(math.clamp(settings.WebTwistDegrees, 0f, 90f));
+            return pull + GridSystem.Hold(knot, float2.zero, radius, depth * tension, twist * tension);
         }
 
         internal static int2 Around(int ring, int step)

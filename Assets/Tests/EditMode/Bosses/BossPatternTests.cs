@@ -152,7 +152,7 @@ namespace BachAta.Tests.Bosses
         }
 
         [Test]
-        public void WebPullsCornersOntoTheSameRingAsTheCardinalPointsThenLetsTheSpringsGo()
+        public void WebWindsIntoTheGridInsideACircularRimThenLetsTheSpringsGo()
         {
             var field = AddGrid(0f);
             PreparePattern(26);
@@ -165,7 +165,8 @@ namespace BachAta.Tests.Bosses
             manager.SetComponentData(root, attack);
             Settle(field);
             var displacements = manager.GetBuffer<GridDisplacement>(field);
-            var origin = grid.Rest(centre.y * grid.Columns + centre.x);
+            var home = centre.y * grid.Columns + centre.x;
+            var origin = grid.Rest(home) + displacements[home].Value;
             for (var i = 0; i < rings * 8; i++)
             {
                 var cell = centre + BossWeb.Around(rings, i);
@@ -174,10 +175,84 @@ namespace BachAta.Tests.Bosses
                 Assert.That(math.distance(origin, position), Is.EqualTo(attack.Tuning.WebRadius).Within(0.06f));
             }
 
+            var inner = grid.Rest(home + 1) + displacements[home + 1].Value - origin;
+            var middle = grid.Rest(home + 2) + displacements[home + 2].Value - origin;
+            Assert.That(math.length(inner), Is.LessThan(grid.Spacing * 0.5f));
+            Assert.That(math.length(middle), Is.InRange(grid.Spacing, grid.Spacing * 1.6f));
+            Assert.That(math.atan2(inner.y, inner.x), Is.LessThan(math.atan2(middle.y, middle.x)));
+            Assert.That(math.atan2(middle.y, middle.x), Is.LessThan(math.radians(-30f)));
+            Assert.That(displacements[home + rings].Value.y, Is.Zero.Within(0.06f));
             Assert.That(displacements[corner].Value.x, Is.LessThan(-0.3f));
             Shoot(attack.Mounts[0].Part, 1000);
             Settle(field);
-            Assert.That(math.length(manager.GetBuffer<GridDisplacement>(field)[corner].Value), Is.LessThan(0.025f));
+            var released = manager.GetBuffer<GridDisplacement>(field);
+            Assert.That(math.length(released[corner].Value), Is.LessThan(0.025f));
+            Assert.That(math.length(released[home + 1].Value), Is.LessThan(0.025f));
+        }
+
+        [TestCase(0.35f)]
+        [TestCase(0.5f)]
+        [TestCase(1f)]
+        public void WebTightensDuringTheWarningWithoutTwistingTheSlowdownBoundary(float spacing)
+        {
+            var settings = EnemySpawnerAuthoring.DefaultBoss.Specials;
+            var grid = new Grid { Columns = 32, Rows = 48, Spacing = spacing };
+            var web = new BossWeb();
+            web.Attach(grid, float2.zero, settings);
+            var flat = settings;
+            flat.WebDepth = 0f;
+            flat.WebTwistDegrees = 0f;
+            var offset = new int2(1, 0);
+            var rest = (float2)offset * spacing;
+            var half = rest + web.Pull(offset, spacing, 0.5f, settings);
+            var full = rest + web.Pull(offset, spacing, 1f, settings);
+            Assert.That(web.Pull(offset, spacing, 0f, settings), Is.EqualTo(float2.zero));
+            Assert.That(math.length(half), Is.LessThan(spacing));
+            Assert.That(math.length(full), Is.LessThan(math.length(half)));
+            Assert.That(half.y, Is.Negative);
+            Assert.That(math.atan2(full.y, full.x), Is.LessThan(math.atan2(half.y, half.x)));
+            for (var i = 0; i < web.Rings * 8; i++)
+            {
+                var edge = BossWeb.Around(web.Rings, i);
+                var original = web.Pull(edge, spacing, 1f, flat);
+                Assert.That(math.distance(web.Pull(edge, spacing, 1f, settings), original), Is.LessThan(1e-5f));
+            }
+        }
+
+        [Test]
+        public void WebColourFadesAcrossTheOuterSpringsWithoutSlowingTheShipThere()
+        {
+            var field = AddGrid(0f);
+            PreparePattern(26);
+            var grid = manager.GetComponentData<Grid>(field);
+            var attack = manager.GetComponentData<BossSpecial>(root);
+            var settings = EnemySpawnerAuthoring.DefaultBoss;
+            var cell = attack.Web.Centre(grid);
+            var centre = grid.Rest(cell.y * grid.Columns + cell.x);
+            attack.Clock = -attack.Tuning.Warning * 0.5f;
+            var warning = new GridRenderSystem.WebTint(attack, settings, centre, grid.Spacing);
+            Assert.That(warning.Color(centre, 1f).xyz, Is.EqualTo(settings.Drive.Tint * 0.5f));
+
+            attack.Clock = 0f;
+            manager.SetComponentData(root, attack);
+            Settle(field);
+            var web = new GridRenderSystem.WebTint(attack, settings, centre, grid.Spacing);
+            var zone = manager.GetComponentData<WebOutline>(root);
+            var edge = centre + new float2(attack.Tuning.WebRadius, 0f);
+            var step = new float2(grid.Spacing, 0f);
+            var rim = web.Color(edge, 1f);
+            var near = web.Color(edge + step, 1f);
+            var far = web.Color(edge + 2f * step, 1f);
+            Assert.That(web.Color(centre, 1f).xyz, Is.EqualTo(settings.Specials.WebTint));
+            Assert.That(rim.z, Is.LessThan(settings.Specials.WebTint.z));
+            Assert.That(near.z, Is.InRange(far.z, rim.z));
+            Assert.That(far.z, Is.Positive);
+            Assert.That(near.w, Is.LessThan(far.w));
+            Assert.That(zone.SpeedAt(edge + step), Is.EqualTo(1f));
+            Assert.That(zone.SpeedAt(edge - step), Is.LessThan(1f));
+            var plain = new float4(0f, 0f, 0f, 3f);
+            Assert.That(web.Color(edge + 4f * step, 3f), Is.EqualTo(plain));
+            Assert.That(default(GridRenderSystem.WebTint).Color(centre, 3f), Is.EqualTo(plain));
         }
 
         [Test]

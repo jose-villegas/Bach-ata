@@ -18,6 +18,10 @@ namespace BachAta.Bosses
         public float GateWidth;
         public float WaveDelay;
         public float WebRadius;
+        public float WebDepth;
+        public float WebTwistDegrees;
+        public float WebFadeCells;
+        public float3 WebTint;
         public float WebSpeed;
         public float WebSeconds;
         public float BurstInterval;

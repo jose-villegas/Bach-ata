@@ -114,7 +114,7 @@ namespace BachAta.Rendering
             var field = SystemAPI.GetSingletonEntity<BachAta.Effects.Grid>();
             var offsets = SystemAPI.GetBufferLookup<GridDisplacement>(true)[field].Reinterpret<float2>().AsNativeArray();
             var centre = special.Web.Centre(grid);
-            var batch = batches[special.Active ? Guard : Warning];
+            var batch = batches[special.Active ? Strands : Warning];
             var rings = special.Web.Rings;
             if (!special.Active)
             {
@@ -125,37 +125,24 @@ namespace BachAta.Rendering
             for (var ring = 1; ring <= rings; ring++)
             {
                 var strength = math.saturate(special.Charge * rings - ring + 1f);
-                var outer = ring == rings;
-                if (outer || strength > 0f)
+                if (strength > 0f)
                 {
-                    var width = scale * (outer ? 2.5f : 1.45f * strength);
-                    WebRing(batch, grid, offsets, centre, ring, width, !special.Active && outer, strength);
+                    WebStrands(batch, grid, offsets, centre, ring, scale * 1.2f * strength);
                 }
             }
         }
 
-        private static void WebRing(Batch batch, in Grid grid, NativeArray<float2> offsets, int2 centre,
-            int ring, float width, bool dashed, float strength)
+        // The grid draws the rings and their fading extensions. Only the diagonals need extra strokes.
+        private static void WebStrands(Batch batch, in Grid grid, NativeArray<float2> offsets, int2 centre, int ring, float width)
         {
-            for (var i = 0; i < ring * 8; i++)
+            for (var i = 0; i < ring * 8; i += 2)
             {
                 var offset = BossWeb.Around(ring, i);
                 var cell = centre + offset;
-                var next = centre + BossWeb.Around(ring, i + 1);
-                var a = BossWeb.Point(grid, offsets, cell);
-                if ((!dashed || i % 2 == 0) && cell.y >= 0 && next.y >= 0)
+                var inner = cell - (int2)math.sign((float2)offset);
+                if (cell.y >= 0 && inner.y >= 0)
                 {
-                    batch.Stroke(a, BossWeb.Point(grid, offsets, next), width);
-                }
-
-                // Every other knot reaches diagonally inward. Adjacent sides have opposite bias.
-                if (i % 2 == 0 && strength > 0f && cell.y >= 0)
-                {
-                    var inner = cell - (int2)math.sign((float2)offset);
-                    if (inner.y >= 0)
-                    {
-                        batch.Stroke(a, BossWeb.Point(grid, offsets, inner), width * strength * 0.8f);
-                    }
+                    batch.Stroke(BossWeb.Point(grid, offsets, cell), BossWeb.Point(grid, offsets, inner), width);
                 }
             }
         }
