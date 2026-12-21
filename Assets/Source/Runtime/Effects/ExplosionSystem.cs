@@ -34,6 +34,7 @@ namespace BachAta.Effects
             state.EntityManager.AddBuffer<ScorePopup>(effects);
             state.EntityManager.AddComponent<Shockwave>(effects);
             state.EntityManager.AddBuffer<ScarMark>(effects);
+            state.EntityManager.AddBuffer<ScarLoop>(effects);
             state.RequireForUpdate<EndFixedStepSimulationEntityCommandBufferSystem.Singleton>();
         }
 

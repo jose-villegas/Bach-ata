@@ -171,15 +171,22 @@ namespace BachAta.Tests.Bosses
         [Test]
         public void LosingTheFinalLifeOnTheLastHitStillEndsTheRun()
         {
+            PrepareRewards();
             StageRun(3);
             StepRound();
             EnterStage();
+            manager.SetComponentData(game, new WinRules { ScoreStep = 50, ScoreBonusPerRound = .25f });
+            var total = TotalPartScore(4);
             var state = ReadRun();
             state.Phase = GamePhase.GameOver;
             manager.SetComponentData(game, state);
             manager.SetComponentEnabled<Dead>(Part(BossRole.Core), true);
             Tick<BossVictorySystem>();
             Tick<GameRulesSystem>();
+            commands.Update();
+            using var rewards = manager.CreateEntityQuery(typeof(BossReward));
+            Assert.That(rewards.IsEmptyIgnoreFilter, Is.True);
+            Assert.That(ReadRun().Score, Is.EqualTo(total));
             Assert.That(ReadRun().Phase, Is.EqualTo(GamePhase.GameOver));
             Assert.That(ReadRun().RoundsCleared, Is.EqualTo(4));
         }

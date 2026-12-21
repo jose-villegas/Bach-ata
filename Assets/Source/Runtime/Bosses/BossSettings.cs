@@ -102,6 +102,7 @@ namespace BachAta.Bosses
         public float SpinDegrees;
         public EntranceSettings Entrance;
         public BreakupSettings Breakup;
+        public RewardSettings Rewards;
         public BossWeight Weight;
         public RouteSettings Routes;
         public SpecialSettings Specials;

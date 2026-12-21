@@ -33,6 +33,7 @@ namespace BachAta.Presentation.Audio
 
         [SerializeField] private Sound shot;
         [SerializeField] private Sound kill;
+        [SerializeField] private Sound minionPop;
         [SerializeField] private Sound hit;
         [SerializeField] private Sound lifeLost;
         [SerializeField] private Sound heal;
@@ -105,6 +106,7 @@ namespace BachAta.Presentation.Audio
         private int lastSequence;
         private CueRules.Throttle shots;
         private CueRules.Throttle kills;
+        private CueRules.Throttle pops;
         private CueRules.Throttle enemyHits;
         private CueRules.Throttle shieldHits;
         private int lastEnemyHits;
@@ -159,7 +161,7 @@ namespace BachAta.Presentation.Audio
 
         private void Awake()
         {
-            sounds = new[] { shot, kill, hit, lifeLost, heal, powerUp, gameOver, victory, enemyHit, shieldHit, shieldBreak, tap };
+            sounds = new[] { shot, kill, minionPop, hit, lifeLost, heal, powerUp, gameOver, victory, enemyHit, shieldHit, shieldBreak, tap };
             effects = CreateVoices(effectVoices);
             events = CreateVoices(eventVoices);
             echoes = CreateVoices(echoVoices);
@@ -203,6 +205,7 @@ namespace BachAta.Presentation.Audio
             }
 
             kills.Tick(Time.deltaTime);
+            pops.Tick(Time.deltaTime);
             enemyHits.Tick(Time.deltaTime);
             shieldHits.Tick(Time.deltaTime);
             waveKills.Tick(Time.deltaTime);
@@ -371,7 +374,10 @@ namespace BachAta.Presentation.Audio
             CueRules.NewCues(popups, ref lastSequence, ref kills, killInterval, cues);
             foreach (var cue in cues)
             {
-                Play(cue);
+                if (cue != SoundCue.MinionPop || pops.TryPlay(killInterval))
+                {
+                    Play(cue);
+                }
             }
         }
 
@@ -403,7 +409,7 @@ namespace BachAta.Presentation.Audio
                 return;
             }
 
-            var voice = NextVoice(cue == SoundCue.Shot || cue == SoundCue.Kill || cue == SoundCue.EnemyHit || cue == SoundCue.ShieldHit);
+            var voice = NextVoice(cue is SoundCue.Shot or SoundCue.Kill or SoundCue.MinionPop or SoundCue.EnemyHit or SoundCue.ShieldHit);
             voice.clip = sound.Clip;
             voice.volume = sound.Volume * effectsVolume;
             voice.pitch = 1f + UnityEngine.Random.Range(-sound.PitchJitter, sound.PitchJitter);
@@ -657,6 +663,8 @@ namespace BachAta.Presentation.Audio
                     return shot;
                 case SoundCue.Kill:
                     return kill;
+                case SoundCue.MinionPop:
+                    return minionPop;
                 case SoundCue.Hit:
                     return hit;
                 case SoundCue.LifeLost:

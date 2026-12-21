@@ -598,7 +598,7 @@ namespace BachAta.Combat
                 Explode(target);
                 if (Scores.HasComponent(target))
                 {
-                    Score(Scores[target].Value, Transforms[target].Position.xy, gameState);
+                    Score(Scores[target], Transforms[target].Position.xy, gameState);
                 }
             }
 
@@ -621,7 +621,7 @@ namespace BachAta.Combat
                     return;
                 }
 
-                Score(Scores.HasComponent(owner) ? Scores[owner].Value : 0, hit.Position, gameState);
+                Score(Scores.HasComponent(owner) ? Scores[owner] : default, hit.Position, gameState);
             }
 
             // An enemy body against the shield: each side loses what they hold in common, the
@@ -682,12 +682,15 @@ namespace BachAta.Combat
                 return spent;
             }
 
-            private void Score(int value, float2 position, RefRW<GameState> gameState)
+            private void Score(in ScoreValue award, float2 position, RefRW<GameState> gameState)
             {
-                var score = WinConditions.KillScore(value, gameState.ValueRO.RoundsCleared, ScoreBonusPerRound, ScoreStep);
+                var score = WinConditions.KillScore(award.Value, gameState.ValueRO.RoundsCleared, ScoreBonusPerRound, ScoreStep);
                 gameState.ValueRW.Score += score;
-                Popup(position, score);
                 gameState.ValueRW.Kills++;
+                if (Popups.HasBuffer(Effects))
+                {
+                    ScorePopup.Post(Popups[Effects], position, score, award.Popup);
+                }
             }
 
             // Kills only: a culled enemy leaves quietly, and stress mode resolves no hits at all.
@@ -710,14 +713,6 @@ namespace BachAta.Combat
                 if (Explosions.HasComponent(hit.Target) && Events.HasBuffer(Effects) && Explosions[hit.Target].HitSparkCount > 0)
                 {
                     Events[Effects].Add(new ExplosionEvent { Position = hit.Position, Explosion = Explosions[hit.Target].Hit() });
-                }
-            }
-
-            private void Popup(float2 position, int score)
-            {
-                if (Popups.HasBuffer(Effects))
-                {
-                    ScorePopup.Post(Popups[Effects], position, score, PopupKind.Score);
                 }
             }
 

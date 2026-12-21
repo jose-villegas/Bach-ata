@@ -2,6 +2,7 @@ using BachAta.Bosses;
 using BachAta.Combat;
 using BachAta.Effects;
 using BachAta.Enemies;
+using BachAta.Rendering;
 using BachAta.Rules;
 using BachAta.Simulation;
 using NUnit.Framework;
@@ -135,6 +136,7 @@ namespace BachAta.Tests.Bosses
             var tuning = manager.GetComponentData<BossSettings>(config).Breakup;
             var effects = manager.CreateEntity(typeof(ScreenShake));
             manager.AddBuffer<ScarMark>(effects);
+            manager.AddBuffer<ScarLoop>(effects);
             manager.AddBuffer<ExplosionEvent>(effects);
             using var builder = new BlobBuilder(Allocator.Temp);
             ref var shape = ref builder.ConstructRoot<ScarShape>();
@@ -183,6 +185,8 @@ namespace BachAta.Tests.Bosses
             var bursts = 0;
             var falling = false;
             var painted = 0;
+            var outlines = 0;
+            var armor = 0;
             var state = ReadRun();
             state.Phase = GamePhase.Victory;
             manager.SetComponentData(game, state);
@@ -194,6 +198,17 @@ namespace BachAta.Tests.Bosses
                 bursts += events.Length;
                 events.Clear();
                 var marks = manager.GetBuffer<ScarMark>(effects);
+                var loops = manager.GetBuffer<ScarLoop>(effects);
+                foreach (var loop in loops)
+                {
+                    Assert.That(loop.Life, Is.EqualTo(major ? tuning.MajorScarLife : tuning.ScarLife));
+                    Assert.That(loop.Points.Length, Is.GreaterThanOrEqualTo(24));
+                    Assert.That(math.distance(loop.Points[0], loop.Points[loop.Points.Length / 2]), Is.Positive);
+                    armor += loop.Tint.Equals(BossPlating.Default.Tint) ? 1 : 0;
+                }
+
+                outlines += loops.Length;
+                loops.Clear();
                 foreach (var mark in marks)
                 {
                     Assert.That(mark.Life, Is.EqualTo(major ? tuning.MajorScarLife : tuning.ScarLife));
@@ -207,10 +222,44 @@ namespace BachAta.Tests.Bosses
 
             Assert.That(tuning.MajorScarLife, Is.GreaterThan(tuning.ScarLife));
             Assert.That(painted, Is.GreaterThan(100));
+            Assert.That(armor, Is.EqualTo(plates.Length));
+            Assert.That(outlines, Is.EqualTo(plates.Length + targets.Length));
             Assert.That(falling, Is.True);
             Assert.That(bursts, Is.EqualTo(major ? tuning.Blasts : 0));
             Assert.That(debris.IsEmptyIgnoreFilter, Is.True);
             Assert.That(ReadRun(), Is.EqualTo(state));
+        }
+
+        [Test]
+        public void ScarFollowsTheMovingMirroredBladeAndTheCurledCore()
+        {
+            var effects = manager.CreateEntity();
+            var loops = manager.AddBuffer<ScarLoop>(effects);
+            var settings = EnemySpawnerAuthoring.DefaultBoss;
+            var plating = BossPlating.Default;
+            var debris = new BossDebris { Seed = 47, ScarLife = 1f };
+            var piece = new BossFragment
+            {
+                Role = BossRole.Frame, Kind = PlateKind.Blade, Position = new float2(-1, 3),
+                Angle = .73f, Size = new float2(1.42f, -.61f), Age = 1, Life = 1, FinalScale = .72f,
+            };
+            BossScars.Fragment(loops, piece, debris, settings, plating);
+            piece.Role = BossRole.Core;
+            BossScars.Fragment(loops, piece, debris, settings, plating);
+            var blade = new BossPlateShape(debris.Seed, PlateKind.Blade, plating.Blade);
+            var core = new BossOutline(debris.Seed, settings.Core);
+            var undo = float2x2.Rotate(-piece.Angle);
+            foreach (var point in loops[0].Points)
+            {
+                var local = math.mul(undo, point - piece.Position) / (piece.Size * .5f * piece.FinalScale);
+                Assert.That(blade.Distance(local), Is.EqualTo(1f).Within(.00001f));
+            }
+
+            foreach (var point in loops[1].Points)
+            {
+                var local = math.mul(undo, point - piece.Position) / (piece.Size * .5f * piece.FinalScale);
+                Assert.That(core.Distance(local), Is.Zero.Within(.00001f));
+            }
         }
 
         [TestCase(true)]

@@ -90,6 +90,16 @@ namespace BachAta.Rendering
             return math.pow(sum, -1f / radial) / peak;
         }
 
+        // Invert the curl and local deformation in Distance to trace the detached lobe.
+        internal float2 Point(float angle)
+        {
+            var radius = Radius(angle);
+            math.sincos(angle - curl * (radius - 1f), out var s, out var c);
+            var p = new float2(c, s) * radius;
+            p.y = p.y * math.max(.3f, 1f + flare * p.x) + bend * math.pow(math.max(0f, p.x), 2f);
+            return p * aspect;
+        }
+
         // Rasterize once per role and seed. All copies use the same unlit, additive quad.
         internal Texture2D Texture()
         {

@@ -90,9 +90,15 @@ namespace BachAta.Enemies
             Breakup = new BreakupSettings
             {
                 LinkDelay = .065f, FallSeconds = 1.24f, Gravity = 9.5f, Spread = 2.4f, Spin = 5.4f,
-                ScarLife = .72f, MajorScarLife = 1.65f,
+                FinalScale = .72f, ScarLife = .72f, MajorScarLife = 1.65f,
                 Blasts = 8, BurstInterval = .125f, BurstSeconds = .42f, BurstRadius = .54f, BurstSpread = 1.12f,
                 BurstShake = .13f,
+            },
+            Rewards = new RewardSettings
+            {
+                MinorTwoChance = .3f, MinorThreeChance = .1f,
+                FlightSeconds = 1.5f, Spread = 2.1f, Lift = 2.6f, Descent = .25f, ExtraLife = 3.5f,
+                TrailSpacing = .05f, TrailLife = .68f, TrailScale = .82f, TrailSpeed = 1.45f, TrailDegrees = 14f,
             },
             Weight = new BossWeight
             {
@@ -159,7 +165,7 @@ namespace BachAta.Enemies
             Swarm = new SwarmSettings
             {
                 PairChance = 0.5f, FirstBeat = 2.4f, Period = 6f, EchoDelay = 0.65f, Count = 5, Limit = 12,
-                Radius = 0.155f, Lifespan = 7.8f, Speed = 2.55f, Acceleration = 9f,
+                Radius = 0.155f, Lifespan = 7.8f, Speed = 2.55f, Acceleration = 9f, PopTrauma = .04f, Score = 50,
                 Sight = 1.85f, Spacing = 0.6f, Separation = 2.4f, Alignment = 0.45f, Cohesion = 0.65f,
             },
             Core = new BossModule(120, 32, new int2(5, 6), new float2(3.2f, 3.8f), new float2(4.5f, 5.2f), 1.08f, new float3(2f, 0.16f, 0.65f))

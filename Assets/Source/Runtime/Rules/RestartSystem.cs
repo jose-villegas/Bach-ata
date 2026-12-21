@@ -68,6 +68,11 @@ namespace BachAta.Rules
                 marks.Clear();
             }
 
+            foreach (var loops in SystemAPI.Query<DynamicBuffer<ScarLoop>>())
+            {
+                loops.Clear();
+            }
+
             foreach (var (gameState, initial) in SystemAPI.Query<RefRW<GameState>, RefRO<InitialGameState>>())
             {
                 gameState.ValueRW = initial.ValueRO.Value;

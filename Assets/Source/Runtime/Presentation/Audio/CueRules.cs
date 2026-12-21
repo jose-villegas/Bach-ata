@@ -25,6 +25,7 @@ namespace BachAta.Presentation.Audio
 
         /// <summary>The shield running dry.</summary>
         ShieldBreak,
+        MinionPop,
     }
 
     /// <summary>
@@ -178,6 +179,8 @@ namespace BachAta.Presentation.Audio
         {
             switch (kind)
             {
+                case PopupKind.MinionScore:
+                    return SoundCue.MinionPop;
                 case PopupKind.Heal:
                     return SoundCue.Heal;
                 case PopupKind.PowerUp:

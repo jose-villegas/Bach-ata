@@ -34,6 +34,13 @@ namespace BachAta.Rendering
             return math.length(p) / outline.Radius(math.atan2(p.y, p.x));
         }
 
+        internal float2 Point(float angle)
+        {
+            var p = outline.Point(angle);
+            p.y = p.y * (1f - taper * p.x) + bend * (1f - p.x * p.x);
+            return p;
+        }
+
         internal Texture2D Texture()
         {
             var texture = new Texture2D(Size, Size, TextureFormat.RGBA32, true, true)
