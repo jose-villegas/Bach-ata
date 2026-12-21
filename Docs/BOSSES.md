@@ -15,6 +15,10 @@ After the last ordinary enemy leaves, reinforcements stop. Worms wind back into 
 - **Violet:** *Undertow* (136 BPM) signals a regular boss.
 - **Orange with a gold edge:** every third boss is a major. *Iron Choir* (150 BPM) brings in a heavier, syncopated beat. Watch for Shock Ring → Rotor on core fights and Pincers → Mines on dismantle fights with pods.
 
+[Listen to the return after a win](BossReturn.mp3) · **0:00** previous mix, **0:09** *Undertow* → breakdown, **0:29** *Iron Choir* → quiet opening. The boss falls three seconds into each example. This music-only mix uses the original recordings at normal speed.
+
+The main theme fades back over four seconds. Successive wins alternate between the breakdown at **0:49.88** and the opening at **0:05.57**. Both leave at least ten seconds before the full beat returns. The HUD’s **Music Tuning** holds the cue times and fade length.
+
 On `EnemySpawnerAuthoring` in the Gameplay subscene, **Stages** controls the interval, warning, colours and health. **Every Rounds** below 2 disables scheduled fights. **Major Every** at 0 disables majors. Module HP grows 5% per encounter up to 1.5× base, with another 1.35× multiplier on majors. Majors request four pairs of sockets, including two brood pods when enabled. The same spacing and firing-lane checks apply.
 
 ## Entrances

@@ -50,6 +50,12 @@ namespace BachAta.Presentation.Audio
             [Tooltip("Pitch drop of the outgoing theme as the boss track fades in.")]
             [Range(0f, 0.7f)] public float BossPitchDrop;
 
+            [Tooltip("Seconds to bring the main theme back after a boss falls.")]
+            [Min(0f)] public float BossReturnSeconds;
+
+            [Tooltip("Quiet phrases in the main clip, in seconds. Successive wins cycle through them.")]
+            [Min(0f)] public float[] BossReturnCues;
+
             public static Tuning Default => new()
             {
                 KillGain = 0.05f,
@@ -66,6 +72,8 @@ namespace BachAta.Presentation.Audio
                 TapeStopSeconds = 1.5f,
                 FadeInSeconds = 2f,
                 BossPitchDrop = 0.32f,
+                BossReturnSeconds = 4f,
+                BossReturnCues = new[] { 49.88f, 5.57f },
             };
         }
 

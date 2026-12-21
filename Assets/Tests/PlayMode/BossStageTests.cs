@@ -177,9 +177,21 @@ namespace BachAta.Tests.PlayMode
             var rewardCount = 0;
             var sawFragments = false;
             var sawBlast = false;
+            float? firstAudibleTime = null;
             while (battle.clip != null && Time.realtimeSinceStartup < deadline)
             {
                 yield return null;
+                if (!firstAudibleTime.HasValue && main.volume > 0f)
+                {
+                    firstAudibleTime = main.time;
+                    // The bridge outlasts the round break. Keep round 6 off the board
+                    // before jumping to 15, and let the second bridge run over live waves.
+                    if (round == 5)
+                    {
+                        GameScene.HudButton("OptionsButton").onClick.Invoke();
+                    }
+                }
+
                 rewardCount = math.max(rewardCount, rewards.CalculateEntityCount());
                 if (!debris.IsEmptyIgnoreFilter)
                 {
@@ -189,11 +201,20 @@ namespace BachAta.Tests.PlayMode
                 }
             }
 
+            if (round == 5)
+            {
+                Assert.That(GameScene.Paused(), Is.True);
+                GameScene.HudButton("DoneButton").onClick.Invoke();
+                yield return null;
+            }
+
             Assert.That(sawFragments, Is.True);
             Assert.That(rewardCount, Is.InRange(round == 15 ? 3 : 1, 3));
             Assert.That(games.GetSingleton<GameState>().Score, Is.GreaterThan(before));
             Assert.That(sawBlast, Is.EqualTo(round == 15));
             Assert.That(battle.clip, Is.Null);
+            var cue = round == 5 ? 49.88f : 5.57f;
+            Assert.That(firstAudibleTime, Is.EqualTo(cue).Within(.5f));
             Assert.That(main.pitch, Is.GreaterThanOrEqualTo(.99f));
             Assert.That(main.volume, Is.GreaterThanOrEqualTo(sounds.MusicVolume * .19f));
             Assert.That(games.GetSingleton<GameState>().IsPlaying, Is.True);

@@ -1896,6 +1896,10 @@ MonoBehaviour:
     TapeStopSeconds: 1.5
     FadeInSeconds: 2
     BossPitchDrop: 0.32
+    BossReturnSeconds: 4
+    BossReturnCues:
+    - 49.88
+    - 5.57
   flanger:
     MinDelaySeconds: 0.0003
     MaxDelaySeconds: 0.01

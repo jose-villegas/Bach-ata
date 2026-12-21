@@ -167,7 +167,7 @@ namespace BachAta.Presentation.Audio
             echoes = CreateVoices(echoVoices);
             musicVoice = CreateVoices(1)[0];
             musicVoice.loop = true;
-            battle = new BattleMusic(CreateVoices(1)[0]);
+            battle = new BattleMusic(musicVoice, CreateVoices(1)[0]);
             for (var i = 0; i < flangeVoices.Length; i++)
             {
                 flangeVoices[i] = CreateVoices(1)[0];
@@ -462,10 +462,7 @@ namespace BachAta.Presentation.Audio
             MusicFlow.Tick(ref musicState, WeaponFraction(), Time.deltaTime, musicTuning);
             var volume = MusicFlow.Volume(musicState, musicTuning) * musicVolume;
             var pitch = MusicFlow.Pitch(musicState, musicTuning);
-            var fadeStep = musicTuning.FadeInSeconds > 0f ? Time.deltaTime / musicTuning.FadeInSeconds : 1f;
-            battle.Update(state, volume, pitch, fadeStep);
-            musicVoice.pitch = pitch * (1f - musicTuning.BossPitchDrop * battle.Slowdown);
-            musicVoice.volume = volume * battle.Normal;
+            battle.Update(state, volume, pitch, Time.deltaTime, musicTuning);
             if (musicState.Stop >= 1f)
             {
                 musicVoice.Pause();
