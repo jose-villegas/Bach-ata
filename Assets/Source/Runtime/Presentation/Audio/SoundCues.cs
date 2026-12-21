@@ -455,9 +455,10 @@ namespace BachAta.Presentation.Audio
 
             MusicFlow.Tick(ref musicState, WeaponFraction(), Time.deltaTime, musicTuning);
             var volume = MusicFlow.Volume(musicState, musicTuning) * musicVolume;
-            musicVoice.pitch = MusicFlow.Pitch(musicState, musicTuning);
+            var pitch = MusicFlow.Pitch(musicState, musicTuning);
             var fadeStep = musicTuning.FadeInSeconds > 0f ? Time.deltaTime / musicTuning.FadeInSeconds : 1f;
-            battle.Update(state, volume, musicVoice.pitch, fadeStep);
+            battle.Update(state, volume, pitch, fadeStep);
+            musicVoice.pitch = pitch * (1f - musicTuning.BossPitchDrop * battle.Slowdown);
             musicVoice.volume = volume * battle.Normal;
             if (musicState.Stop >= 1f)
             {

@@ -8,27 +8,31 @@ namespace BachAta.Presentation.Audio
 {
     internal struct BattleMix
     {
-        internal float Normal;
-        internal float Boss;
+        private float blend;
+        internal float Slowdown;
+
+        internal readonly float Normal => Mathf.Max(0f, Mathf.Cos(blend * Mathf.PI * .5f));
+        internal readonly float Boss => Mathf.Sin(blend * Mathf.PI * .5f);
 
         internal void Tick(in GameState game, bool ready, float fadeStep)
         {
-            if (game.BossIncoming)
+            if (game.Phase == GamePhase.GameOver)
             {
-                // Leave a short silence before the first downbeat.
-                Normal = Mathf.SmoothStep(1f, 0f, game.Stage.Warning / 0.85f);
-                Boss = 0f;
+                return;
             }
-            else if (game.IsPlaying && game.Objective != BossGoal.None && ready)
+
+            if (game.IsPlaying && game.Objective != BossGoal.None && ready)
             {
-                // On time, start at full volume. If the browser decoded late, fade out the fallback.
-                Normal = game.Stage.Active ? Mathf.MoveTowards(Normal, 0f, fadeStep) : 0f;
-                Boss = 1f - Normal;
+                // Keep the main theme audible through the last sweep. Limit the change if
+                // the browser only finishes decoding halfway through the warning.
+                var target = game.BossIncoming ? Mathf.SmoothStep(0f, 1f, game.Stage.Warning) : 1f;
+                blend = game.Stage.Active ? Mathf.MoveTowards(blend, target, fadeStep) : 1f;
+                Slowdown = game.Stage.Active ? blend : 0f;
             }
-            else if (game.Phase != GamePhase.GameOver)
+            else
             {
-                Normal = Mathf.MoveTowards(Normal, 1f, fadeStep);
-                Boss = Mathf.MoveTowards(Boss, 0f, fadeStep);
+                Slowdown = 0f;
+                blend = Mathf.MoveTowards(blend, 0f, fadeStep);
             }
         }
     }
@@ -38,9 +42,10 @@ namespace BachAta.Presentation.Audio
         private readonly AudioSource voice;
         private AsyncOperationHandle<AudioClip> regular;
         private AsyncOperationHandle<AudioClip> major;
-        private BattleMix mix = new() { Normal = 1f };
+        private BattleMix mix;
 
         internal float Normal => mix.Normal;
+        internal float Slowdown => mix.Slowdown;
         internal AudioSource Lead => mix.Boss > 0.5f ? voice : null;
 
         internal BattleMusic(AudioSource voice)
@@ -76,7 +81,7 @@ namespace BachAta.Presentation.Audio
         internal void Stop()
         {
             StopVoice();
-            mix = new BattleMix { Normal = 1f };
+            mix = default;
         }
 
         internal void Release()

@@ -1,12 +1,8 @@
 using System;
-using BachAta.Combat;
 using BachAta.Enemies;
-using BachAta.Looms;
 using BachAta.Rules;
 using BachAta.Simulation;
-using BachAta.Worms;
 using Unity.Burst;
-using Unity.Collections.LowLevel.Unsafe;
 using Unity.Entities;
 using Unity.Mathematics;
 
@@ -70,16 +66,11 @@ namespace BachAta.Bosses
     [BurstCompile]
     [UpdateInGroup(typeof(GameplaySystemGroup))]
     [UpdateAfter(typeof(GameRulesSystem))]
-    [UpdateAfter(typeof(LoomDissolveSystem))]
-    [UpdateBefore(typeof(DeathSystem))]
     internal partial struct BossStageSystem : ISystem
     {
-        private EntityQuery outgoing;
-
         [BurstCompile]
         public void OnCreate(ref SystemState state)
         {
-            outgoing = SystemAPI.QueryBuilder().WithAny<EnemyBulletTag, WormHole, WormLink, LoomFold, LoomDissolve>().Build();
             state.RequireForUpdate<GameState>();
             state.RequireForUpdate<BossStages>();
             state.RequireForUpdate<EndFixedStepSimulationEntityCommandBufferSystem.Singleton>();
@@ -100,7 +91,6 @@ namespace BachAta.Bosses
                 Game = SystemAPI.GetSingletonEntity<GameState>(),
                 DeltaTime = SystemAPI.Time.DeltaTime,
                 Stress = stress.IsActive,
-                Outgoing = outgoing,
                 Commands = SystemAPI.GetSingleton<EndFixedStepSimulationEntityCommandBufferSystem.Singleton>()
                     .CreateCommandBuffer(state.WorldUnmanaged),
             }.Schedule();
@@ -113,8 +103,6 @@ namespace BachAta.Bosses
             public Entity Game;
             public float DeltaTime;
             public bool Stress;
-            // Only record this system-owned handle. The ECB evaluates the query on the main thread.
-            [NativeDisableUnsafePtrRestriction] public EntityQuery Outgoing;
             public EntityCommandBuffer Commands;
 
             private void Execute(in EnemySpawner spawner, in BossStages settings)
@@ -142,12 +130,6 @@ namespace BachAta.Bosses
                 }
 
                 game.Stage = Stress ? default : settings.Next(game.RoundsCleared);
-                if (game.Stage.Active)
-                {
-                    // Include projectiles and special encounters still queued by this same step.
-                    Commands.DestroyEntity(Outgoing, EntityQueryCaptureMode.AtPlayback);
-                    game.WormDropsThisStep = 0;
-                }
             }
         }
     }

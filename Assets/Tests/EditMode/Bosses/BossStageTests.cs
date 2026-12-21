@@ -80,7 +80,7 @@ namespace BachAta.Tests.Bosses
         }
 
         [Test]
-        public void WarningWaitsForClearThenRemovesOutgoingThreatsIncludingQueuedSpawns()
+        public void WarningLetsExistingThreatsAndAlreadyQueuedShotsFinish()
         {
             StageRun(3);
             var scout = manager.CreateEntity(typeof(EnemyTag));
@@ -97,11 +97,12 @@ namespace BachAta.Tests.Bosses
             StepRound();
             Assert.That(ReadRun().BossIncoming, Is.True);
             Assert.That(ReadRun().Kills + ReadRun().Score, Is.Zero);
-            Assert.That(manager.Exists(hole) || manager.Exists(worm) || manager.Exists(fold) || manager.Exists(bullet), Is.False);
+            Assert.That(manager.Exists(hole) && manager.Exists(worm) && manager.Exists(fold) && manager.Exists(bullet), Is.True);
             using var bullets = manager.CreateEntityQuery(typeof(EnemyBulletTag));
             using var folds = manager.CreateEntityQuery(typeof(LoomFold));
-            Assert.That(bullets.IsEmptyIgnoreFilter && folds.IsEmptyIgnoreFilter, Is.True);
             EnterStage();
+            Assert.That(bullets.CalculateEntityCount(), Is.EqualTo(2));
+            Assert.That(folds.CalculateEntityCount(), Is.EqualTo(2));
             Assert.That(ReadRun().BossRemaining, Is.EqualTo(HealthOf(Part(BossRole.Core))));
         }
 
@@ -278,7 +279,7 @@ namespace BachAta.Tests.Bosses
         }
 
         [Test]
-        public void WarningCrestsMoveDownTheGridAndFadeToSilenceBeforeArrival()
+        public void WarningCrestsMoveDownTheGridAsTheThemesOverlapAndTheOutgoingTrackSlows()
         {
             var stages = EnemySpawnerAuthoring.DefaultStages;
             var stage = stages.Next(4);
@@ -286,18 +287,20 @@ namespace BachAta.Tests.Bosses
             var original = new float4(0, 0, 0, 1);
             var top = new float2(0, 4);
             var bottom = -top;
-            var mix = new BattleMix { Normal = 1f };
+            var mix = new BattleMix();
             var previous = 1f;
             for (var frame = 0; frame <= 240; frame++)
             {
                 stage.Warning = frame / 240f;
                 mix.Tick(new GameState { Stage = stage }, true, .01f);
                 Assert.That(mix.Normal, Is.InRange(0f, previous));
-                Assert.That(mix.Boss, Is.Zero);
+                Assert.That(mix.Normal * mix.Normal + mix.Boss * mix.Boss, Is.EqualTo(1f).Within(.00001f));
                 previous = mix.Normal;
-                if (frame >= 216)
+                if (frame is 120 or 216)
                 {
-                    Assert.That(mix.Normal, Is.Zero);
+                    Assert.That(mix.Normal, Is.Positive);
+                    Assert.That(mix.Boss, Is.GreaterThan(.6f));
+                    Assert.That(mix.Slowdown, Is.GreaterThanOrEqualTo(.5f));
                 }
             }
 
@@ -324,12 +327,13 @@ namespace BachAta.Tests.Bosses
             var mix = new BattleMix();
             var state = new GameState { Stage = EnemySpawnerAuthoring.DefaultStages.Next(14), BossRemaining = 100 };
             mix.Tick(state, false, .5f);
-            Assert.That(mix.Normal, Is.EqualTo(.5f));
+            Assert.That(mix.Normal, Is.EqualTo(1f));
+            Assert.That(mix.Slowdown, Is.Zero);
             Assert.That(mix.Boss, Is.Zero);
             mix.Tick(state, true, .25f);
-            Assert.That(mix.Normal, Is.EqualTo(.25f));
-            Assert.That(mix.Boss, Is.EqualTo(.75f));
-            mix.Tick(state, true, .25f);
+            Assert.That(mix.Normal, Is.GreaterThan(mix.Boss));
+            Assert.That(mix.Boss, Is.Positive);
+            mix.Tick(state, true, .75f);
             state.Phase = GamePhase.GameOver;
             mix.Tick(state, false, .5f);
             Assert.That(mix.Boss, Is.EqualTo(1f));
@@ -337,8 +341,8 @@ namespace BachAta.Tests.Bosses
             state.Phase = GamePhase.Victory;
             state.Stage = default;
             mix.Tick(state, false, .5f);
-            Assert.That(mix.Boss, Is.EqualTo(.5f));
-            Assert.That(mix.Normal, Is.EqualTo(.5f));
+            Assert.That(mix.Boss, Is.EqualTo(mix.Normal).Within(.0001f));
+            Assert.That(mix.Slowdown, Is.Zero);
             mix.Tick(state, false, .5f);
             Assert.That(mix.Boss, Is.Zero);
             Assert.That(mix.Normal, Is.EqualTo(1f));

@@ -1,3 +1,4 @@
+using BachAta.Bosses;
 using BachAta.Combat;
 using BachAta.Effects;
 using BachAta.Enemies;
@@ -72,6 +73,29 @@ namespace BachAta.Tests.Worms
         {
             world.Dispose();
             scarShape.Dispose();
+        }
+
+        [Test]
+        public void BossWarningWithdrawsLiveWormsWithoutGrowingReplacingOrFreezingThem()
+        {
+            Tick(180);
+            var hole = Holes()[0];
+            var before = entityManager.GetComponentData<WormHole>(hole);
+            Assert.That(LiveLinks().Length, Is.Positive);
+            var clock = entityManager.GetComponentData<WormSpawner>(spawner);
+            using var games = entityManager.CreateEntityQuery(typeof(GameState));
+            games.SetSingleton(new GameState { Stage = EnemySpawnerAuthoring.DefaultStages.Next(4) });
+            Tick(2);
+            var after = entityManager.GetComponentData<WormHole>(hole);
+            Assert.That(after.Phase, Is.EqualTo(WormPhase.Withdrawing));
+            Assert.That(after.Emerged, Is.LessThan(before.Emerged));
+            Assert.That(after.Links, Is.EqualTo(before.Links));
+            Assert.That(LiveLinks().Length, Is.Positive);
+            entityManager.CreateSingleton(new BossBody());
+            Tick(600);
+            Assert.That(Holes().Length, Is.Zero);
+            Assert.That(LiveLinks().Length, Is.Zero);
+            Assert.That(entityManager.GetComponentData<WormSpawner>(spawner), Is.EqualTo(clock));
         }
 
         [Test]

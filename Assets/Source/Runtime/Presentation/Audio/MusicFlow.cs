@@ -47,6 +47,9 @@ namespace BachAta.Presentation.Audio
             public float TapeStopSeconds;
             public float FadeInSeconds;
 
+            [Tooltip("Pitch drop of the outgoing theme as the boss track fades in.")]
+            [Range(0f, 0.7f)] public float BossPitchDrop;
+
             public static Tuning Default => new()
             {
                 KillGain = 0.05f,
@@ -62,6 +65,7 @@ namespace BachAta.Presentation.Audio
                 Smoothing = 2f,
                 TapeStopSeconds = 1.5f,
                 FadeInSeconds = 2f,
+                BossPitchDrop = 0.32f,
             };
         }
 

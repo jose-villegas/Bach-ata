@@ -105,7 +105,7 @@ namespace BachAta.Tests.PlayMode
             yield return null;
             Assert.That(games.GetSingleton<GameState>().Stage.Warning, Is.EqualTo(warning.Stage.Warning));
             GameScene.HudButton("DoneButton").onClick.Invoke();
-            while (games.GetSingleton<GameState>().Stage.Warning < .9f && Time.realtimeSinceStartup < deadline)
+            while (games.GetSingleton<GameState>().Stage.Warning < .72f && Time.realtimeSinceStartup < deadline)
             {
                 yield return null;
             }
@@ -114,7 +114,10 @@ namespace BachAta.Tests.PlayMode
             var sounds = Object.FindAnyObjectByType<SoundCues>();
             var voices = sounds.GetComponents<AudioSource>();
             var main = voices.First(v => v.loop && v.clip != null && v.clip.name == "FugueForAVectorPilot");
-            Assert.That(main.volume, Is.Zero.Within(.0001f));
+            var battle = voices.First(v => v.loop && v.clip != null && v.clip.name == track);
+            Assert.That(main.volume, Is.Positive);
+            Assert.That(battle.volume, Is.GreaterThan(main.volume));
+            Assert.That(main.pitch, Is.LessThan(battle.pitch * .9f));
             while (bodies.IsEmptyIgnoreFilter && Time.realtimeSinceStartup < deadline)
             {
                 yield return null;
@@ -125,7 +128,6 @@ namespace BachAta.Tests.PlayMode
             Assert.That(encounters.GetSingleton<WormSpawner>(), Is.EqualTo(cycle));
             Assert.That(holes.IsEmptyIgnoreFilter && folds.IsEmptyIgnoreFilter, Is.True);
             Assert.That(games.GetSingleton<GameState>().Practice, Is.EqualTo(BossGoal.None));
-            var battle = voices.First(v => v.loop && v.clip != null && v.clip.name == track);
             Assert.That(battle.clip.loadState, Is.EqualTo(AudioDataLoadState.Loaded));
             Assert.That(battle.volume, Is.GreaterThanOrEqualTo(sounds.MusicVolume * .19f));
             Assert.That(main.volume, Is.Zero.Within(.0001f));
@@ -158,6 +160,7 @@ namespace BachAta.Tests.PlayMode
             }
 
             Assert.That(battle.clip, Is.Null);
+            Assert.That(main.pitch, Is.GreaterThanOrEqualTo(.99f));
             Assert.That(main.volume, Is.GreaterThanOrEqualTo(sounds.MusicVolume * .19f));
             Assert.That(games.GetSingleton<GameState>().IsPlaying, Is.True);
             Assert.That(games.GetSingleton<GameState>().RoundsCleared, Is.EqualTo(round));
