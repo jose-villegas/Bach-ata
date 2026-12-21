@@ -47,6 +47,21 @@ Under **Boss → Specials**, tune **Warning** for the special attack, **Shot War
 
 **Web Depth** pulls the centre inward like a wormhole (0 is flat, −0.99 is deepest). **Web Twist Degrees** sets the clockwise turn, up to 90°. **Web Tint** sets the active colour and **Web Fade Cells** controls how far it spreads past the slowed area. The web follows the grid through ripples and scrolling.
 
+### Break the combinations
+
+[Watch four more attacks](BossSpecials.webp) · [Watch both combinations](BossCombos.webp)
+
+The boss alternates the original four attacks with the following four, skipping any that lack a live module. The seed picks where to start in the second group. Amber arrows show which way the pink edges will move.
+
+- **19 · Shock Ring.** A projector (an aimed gun in dismantle mode) opens a broken ring. Move sideways toward the gap as it expands.
+- **20 · Pincers.** Two drives close jaws from both walls. Escape above or below the teeth. Breaking a drive removes its jaw immediately.
+- **30 · Mines.** A brood pod marks three blast zones. The shrinking amber circles count down to separate detonations, 0.75 s apart. Leave the whole pink disc clear.
+- **23 · Rotor.** A fan or spiral gun spins four beams around a safe hub. Slip into the centre during the warning or stay outside the tips.
+
+With **Chain** enabled, dodging the ring can lead straight into the rotor, and escaping the pincers can trigger mines. The next module aims again and gives a full warning. Destroy it to prevent the follow-up. A hit costs one life or shield point and ends the combination.
+
+Set **Boss → Specials → Patterns → Opening** to practise an attack on a compatible body. **None** restores the usual rotation. Both clips use the listed seeds, a chosen opening and a protected ship following a scripted path.
+
 ## Follow the movement
 
 Watch the short amber trails under the modules before a fast dive. **171** swoops on wings, **21** lunges on claws, **26** follows the ship in steps, **937** weaves and **23** strafes. A swinging tail also supports a swoop; ribs can weave. Hybrids alternate their available moves.

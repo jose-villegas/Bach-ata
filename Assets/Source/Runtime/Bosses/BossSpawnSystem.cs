@@ -87,7 +87,7 @@ namespace BachAta.Bosses
             commands.RemoveComponent<BossRequest>(root);
             body.Route.Clock = -settings.Routes.FirstMove;
             commands.AddComponent(root, body);
-            commands.AddComponent(root, new BossSpecial { Clock = -settings.Specials.FirstMove });
+            commands.AddComponent(root, BossSpecial.Create(seed, settings.Specials));
             commands.AddComponent<WebOutline>(root);
             commands.AddComponent(root, new BossArm { Age = -settings.Arms.FirstMove, Width = link.Width * body.Scale });
             commands.AddComponent<Dead>(root);

@@ -44,6 +44,12 @@ namespace BachAta.Rendering
                 return;
             }
 
+            if (special.Pieces > 0)
+            {
+                DrawPattern(special, scale);
+                return;
+            }
+
             for (var i = 0; i < special.Mounts.Length; i++)
             {
                 var mount = special.Mounts[i];
@@ -56,6 +62,126 @@ namespace BachAta.Rendering
                 {
                     Sweep(special, i, a, b, scale);
                 }
+            }
+        }
+
+        private void DrawPattern(in BossSpecial special, float scale)
+        {
+            for (var i = 0; i < special.Pieces; i++)
+            {
+                var piece = special.Hazard(i);
+                if (piece.Radius <= 0f)
+                {
+                    continue;
+                }
+
+                if (special.Kind == SpecialKind.Mines)
+                {
+                    Mine(piece, special, scale);
+                }
+                else if (piece.Elapsed < 0f)
+                {
+                    WarnPattern(piece, special, i, scale);
+                }
+                else
+                {
+                    PatternEdge(piece, special, i, scale);
+                }
+            }
+        }
+
+        private void WarnPattern(in BossHazard piece, in BossSpecial special, int index, float scale)
+        {
+            var batch = batches[Warning];
+            var width = scale * (1.6f + special.Charge * 2f);
+            if (special.Kind == SpecialKind.ShockRing)
+            {
+                if (index % 2 == 0)
+                {
+                    batch.Stroke(piece.A, piece.B, width);
+                }
+            }
+            else
+            {
+                Dashes(batch, piece.A, piece.B, width);
+            }
+
+            var cue = special.Kind switch
+            {
+                SpecialKind.Pincers => piece.A.y != piece.B.y,
+                SpecialKind.ShockRing => index % 6 == 0,
+                _ => true,
+            };
+            if (cue)
+            {
+                PreviewMotion(piece, special, index, width);
+            }
+
+            if (index == 0 || (special.Kind == SpecialKind.Pincers && index == special.Pieces / 2))
+            {
+                var mount = special.Mounts[index == 0 ? 0 : 1];
+                Dashes(batch, mount.Shoulder, piece.A, scale * 1.1f);
+            }
+        }
+
+        private void PreviewMotion(in BossHazard piece, in BossSpecial special, int index, float width)
+        {
+            var next = special.Hazard(index, -special.Clock + special.Tuning.SweepTime * 0.1f);
+            var axis = math.normalizesafe(next.B - piece.B);
+            var size = piece.Radius;
+            var origin = special.Kind == SpecialKind.Pincers ? (piece.A + piece.B) * 0.5f : piece.B;
+            var centre = origin + axis * size * (1f + 2f * special.Charge);
+            var cross = new float2(-axis.y, axis.x) * size;
+            var tip = centre + axis * size;
+            batches[Warning].Stroke(centre - cross, tip, width);
+            batches[Warning].Stroke(centre + cross, tip, width);
+        }
+
+        private void PatternEdge(in BossHazard piece, in BossSpecial special, int index, float scale)
+        {
+            var batch = batches[Danger];
+            var axis = math.normalizesafe(piece.B - piece.A);
+            var edge = new float2(-axis.y, axis.x) * piece.Radius;
+            var span = special.Kind == SpecialKind.Rotor ? 1 : special.Pieces / special.Mounts.Length;
+            var start = index % span == 0;
+            var end = (index + 1) % span == 0;
+            // Cover the outer corners where two straight segments meet.
+            var join = special.Kind == SpecialKind.Pincers ? piece.Radius : scale;
+            var a = start ? piece.A : piece.A - axis * join;
+            var b = end ? piece.B : piece.B + axis * join;
+            batch.Stroke(a - edge, b - edge, scale * 2.3f);
+            batch.Stroke(a + edge, b + edge, scale * 2.3f);
+            batch.Stroke(piece.A, piece.B, scale * 3f);
+            if (start)
+            {
+                Circle(batch, piece.A, piece.Radius, scale * 1.7f, false);
+            }
+
+            if (end)
+            {
+                Circle(batch, piece.B, piece.Radius, scale * 1.7f, false);
+            }
+        }
+
+        private void Mine(in BossHazard piece, in BossSpecial special, float scale)
+        {
+            var solid = piece.Elapsed >= 0f;
+            var batch = batches[solid ? Danger : Warning];
+            Circle(batch, piece.A, piece.Radius, scale * 3f, !solid);
+            if (!solid)
+            {
+                var charge = BossPulse.WindUp(-piece.Elapsed, special.Tuning.Warning);
+                Circle(batch, piece.A, piece.Radius * (1f - charge), scale * 2f, false);
+                Dashes(batch, special.Mounts[0].Shoulder, piece.A, scale);
+                return;
+            }
+
+            Circle(batch, piece.A, piece.Radius * piece.Elapsed / special.Tuning.Patterns.MineHold, scale * 2f, false);
+            for (var i = 0; i < 6; i++)
+            {
+                math.sincos(i * math.PI / 6f, out var s, out var c);
+                var ray = new float2(c, s) * piece.Radius;
+                batch.Stroke(piece.A - ray, piece.A + ray, scale * 1.5f);
             }
         }
 

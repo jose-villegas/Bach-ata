@@ -88,6 +88,13 @@ namespace BachAta.Bosses
                         ref var pulse = ref joints.ElementAt(mount.Joint).Pulse;
                         var release = special.Kind == SpecialKind.Barrage ? 0f : Tuning.Release;
                         pulse.Cast(special.Elapsed(i), special.Tuning.Warning, release);
+                        if (special.Kind == SpecialKind.Mines)
+                        {
+                            for (var mine = 1; mine < BossSpecial.MineCount; mine++)
+                            {
+                                pulse.Cast(special.Clock - mine * special.Tuning.Patterns.MineDelay, special.Tuning.Warning, release);
+                            }
+                        }
                     }
                 }
             }

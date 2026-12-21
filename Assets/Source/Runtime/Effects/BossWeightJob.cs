@@ -143,6 +143,12 @@ namespace BachAta.Effects
                 return;
             }
 
+            if (special.Pieces > 0)
+            {
+                PressPattern(special, density);
+                return;
+            }
+
             for (var i = 0; i < special.Mounts.Length; i++)
             {
                 if (!special.Segment(i, 0f, out var a, out var b))
@@ -159,6 +165,29 @@ namespace BachAta.Effects
                 for (var link = 0; link < BossSpecial.Links; link++)
                 {
                     Press(special.Link(i, link, a, b), density);
+                }
+            }
+        }
+
+        private void PressPattern(in BossSpecial special, float density)
+        {
+            for (var i = 0; i < special.Pieces; i++)
+            {
+                var piece = special.Hazard(i);
+                if (piece.Radius <= 0f)
+                {
+                    continue;
+                }
+
+                var load = BossPulse.WindUp(-piece.Elapsed, special.Tuning.Warning);
+                if (special.Kind == SpecialKind.Mines)
+                {
+                    var area = math.PI * piece.Radius * piece.Radius;
+                    Stamp(piece.A, piece.Radius, area * load * density, piece.Elapsed < 0f ? 1f : -1f);
+                }
+                else
+                {
+                    Press(new BossSpan(piece.A, piece.B, 2f * piece.Radius, 0f), density * load);
                 }
             }
         }

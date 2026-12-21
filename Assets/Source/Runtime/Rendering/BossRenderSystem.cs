@@ -87,7 +87,7 @@ namespace BachAta.Rendering
             batches[Guard] = new Batch(template, settings.Projector.Tint * new float3(0.35f, 0.8f, 1f), 96);
             batches[Strands] = new Batch(template, settings.Specials.WebTint, 96);
             batches[Warning] = new Batch(template, settings.Drive.Tint, 512);
-            batches[Danger] = new Batch(template, settings.Core.Tint, 160);
+            batches[Danger] = new Batch(template, settings.Core.Tint, 192);
             batches[Flash] = new Batch(template, settings.Fan.Tint, 256);
             foreach (var joint in joints)
             {

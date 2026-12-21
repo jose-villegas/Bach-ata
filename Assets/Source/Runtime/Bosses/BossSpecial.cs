@@ -30,6 +30,7 @@ namespace BachAta.Bosses
         public float SpinDegrees;
         public float ShotWarning;
         public float Release;
+        public PatternSettings Patterns;
     }
 
     internal enum SpecialKind : byte
@@ -39,6 +40,10 @@ namespace BachAta.Bosses
         Web,
         Laser,
         Barrage,
+        ShockRing,
+        Pincers,
+        Mines,
+        Rotor,
     }
 
     internal struct SpecialMount
@@ -49,7 +54,7 @@ namespace BachAta.Bosses
     }
 
     // Each tendril owns one side of a moving gate. Removing its socket opens that side immediately.
-    internal struct BossSpecial : IComponentData
+    internal partial struct BossSpecial : IComponentData
     {
         internal const int Links = 20;
         internal const int MaxMounts = 6;
@@ -61,7 +66,9 @@ namespace BachAta.Bosses
         public SpecialSettings Tuning;
         public BossWeb Web;
         public bool Spent;
-        private SpecialKind previous;
+        private int nextAnatomy;
+        private int nextPattern;
+        private bool preferPattern;
         private float side;
         private float duration;
         private bool firing;
@@ -70,6 +77,19 @@ namespace BachAta.Bosses
         internal readonly float Radius => Kind == SpecialKind.Laser ? Tuning.BeamRadius : Tuning.TentacleRadius;
         internal readonly float Charge => math.saturate(1f + Clock / math.max(0.01f, Tuning.Warning));
         internal readonly bool WebBound => Kind == SpecialKind.Web && Web.Rings > 0 && Mounts[0].Part != Entity.Null;
+
+        internal static BossSpecial Create(uint seed, in SpecialSettings settings)
+        {
+            var first = (int)settings.Patterns.Opening;
+            var pattern = first >= (int)SpecialKind.ShockRing;
+            return new BossSpecial
+            {
+                Clock = -settings.FirstMove,
+                nextAnatomy = pattern ? 0 : math.max(0, first - 1),
+                nextPattern = pattern ? first - (int)SpecialKind.ShockRing : (int)(seed % PatternCount),
+                preferPattern = pattern,
+            };
+        }
 
         internal void Step(float dt, DynamicBuffer<BossJoint> joints, float2 player, float2 bounds, bool busy,
             ref ComponentLookup<Emitter> emitters, in BossSettings settings)
@@ -98,6 +118,11 @@ namespace BachAta.Bosses
 
             if (!live || Clock >= duration)
             {
+                if (live && !Spent && Tuning.Patterns.Chain && FollowUp(joints, player))
+                {
+                    return;
+                }
+
                 Kind = SpecialKind.None;
                 Clock = -Tuning.Recovery;
                 firing = false;
@@ -107,18 +132,21 @@ namespace BachAta.Bosses
 
         internal readonly bool Touches(float2 point, float radius, float ahead = 0f)
         {
-            if (Spent || Kind is not (SpecialKind.Laser or SpecialKind.Tentacles))
+            if (Spent || !Damaging)
             {
                 return false;
+            }
+
+            if (Pieces > 0)
+            {
+                return PatternTouches(point, radius, ahead);
             }
 
             for (var i = 0; i < Mounts.Length; i++)
             {
                 if (Contact(i, ahead) && Segment(i, ahead, out var a, out var b))
                 {
-                    var line = b - a;
-                    var t = math.saturate(math.dot(point - a, line) / math.max(0.00001f, math.lengthsq(line)));
-                    if (math.distance(a + t * line, point) <= Radius + radius)
+                    if (new BossHazard(a, b, Radius, Elapsed(i) + ahead).Touches(point, radius))
                     {
                         return true;
                     }
@@ -205,29 +233,72 @@ namespace BachAta.Bosses
             Tuning.TentacleRadius = math.clamp(tuning.TentacleRadius, 0.05f, 0.5f);
             Tuning.GateWidth = math.clamp(tuning.GateWidth, 2f * Tuning.TentacleRadius + 0.9f, bounds.x);
             Tuning.WebRadius = math.clamp(tuning.WebRadius, 0.1f, bounds.x);
+            Tuning.Patterns.Limit(bounds, Tuning.BeamRadius);
             Web = default;
             Bounds = bounds;
-            Target = player;
-            const int kinds = (int)SpecialKind.Barrage;
-            for (var i = 0; i < kinds; i++)
+            if (!Choose(joints, player, preferPattern) && !Choose(joints, player, !preferPattern))
             {
-                var candidate = (SpecialKind)(1 + ((int)previous + i) % kinds);
+                Clock = -Tuning.Recovery;
+            }
+        }
+
+        private bool Choose(DynamicBuffer<BossJoint> joints, float2 player, bool pattern)
+        {
+            var first = pattern ? SpecialKind.ShockRing : SpecialKind.Tentacles;
+            var count = pattern ? PatternCount : (int)SpecialKind.Barrage;
+            var start = pattern ? nextPattern : nextAnatomy;
+            for (var i = 0; i < count; i++)
+            {
+                var index = (start + i) % count;
+                var candidate = (SpecialKind)((int)first + index);
                 Collect(candidate, joints);
                 if (Mounts.Length == 0)
                 {
                     continue;
                 }
 
-                Kind = candidate;
-                previous = candidate;
-                Spent = false;
-                Clock = -Tuning.Warning;
-                side = Mounts[0].Shoulder.x >= 0f ? 1f : -1f;
-                duration = Duration();
-                return;
+                // Keep both rotations moving even when a hybrid can chain two casts.
+                nextAnatomy = pattern ? nextAnatomy : index + 1;
+                nextPattern = pattern ? index + 1 : nextPattern;
+                preferPattern = !pattern;
+                Cast(candidate, player);
+                return true;
             }
 
-            Clock = -Tuning.Recovery;
+            return false;
+        }
+
+        private bool FollowUp(DynamicBuffer<BossJoint> joints, float2 player)
+        {
+            var next = Kind switch
+            {
+                SpecialKind.ShockRing => SpecialKind.Rotor,
+                SpecialKind.Pincers => SpecialKind.Mines,
+                _ => SpecialKind.None,
+            };
+            if (next == SpecialKind.None)
+            {
+                return false;
+            }
+
+            Collect(next, joints);
+            if (Mounts.Length == 0)
+            {
+                return false;
+            }
+
+            Cast(next, player);
+            return true;
+        }
+
+        private void Cast(SpecialKind kind, float2 player)
+        {
+            Kind = kind;
+            Target = player;
+            Spent = false;
+            Clock = -Tuning.Warning;
+            side = Mounts[0].Shoulder.x >= 0f ? 1f : -1f;
+            duration = Duration();
         }
 
         private readonly float Duration()
@@ -236,6 +307,7 @@ namespace BachAta.Bosses
             {
                 SpecialKind.Tentacles => Tuning.SweepTime + (Mounts.Length / 2 - 1) * Tuning.WaveDelay,
                 SpecialKind.Web => math.max(0.1f, Tuning.WebSeconds),
+                SpecialKind.Mines => Tuning.Patterns.MineHold + (MineCount - 1) * Tuning.Patterns.MineDelay,
                 SpecialKind.Barrage => math.max(0.08f, Tuning.BurstInterval) * math.clamp(Tuning.BurstCount, 1, 24),
                 _ => Tuning.SweepTime,
             };
@@ -244,7 +316,12 @@ namespace BachAta.Bosses
         private void Collect(SpecialKind candidate, DynamicBuffer<BossJoint> joints)
         {
             Mounts.Clear();
-            var max = candidate == SpecialKind.Barrage ? 2 : 1;
+            var max = candidate switch
+            {
+                SpecialKind.Tentacles => MaxMounts,
+                SpecialKind.Pincers or SpecialKind.Barrage => 2,
+                _ => 1,
+            };
             for (var i = 1; i < joints.Length; i++)
             {
                 var joint = joints[i];
@@ -253,7 +330,7 @@ namespace BachAta.Bosses
                     continue;
                 }
 
-                if (candidate == SpecialKind.Tentacles)
+                if (candidate is SpecialKind.Tentacles or SpecialKind.Pincers)
                 {
                     AddPair(joints, i);
                 }
@@ -262,7 +339,7 @@ namespace BachAta.Bosses
                     Add(i, joint);
                 }
 
-                if (Mounts.Length >= (candidate == SpecialKind.Tentacles ? MaxMounts : max))
+                if (Mounts.Length >= max)
                 {
                     return;
                 }
@@ -276,7 +353,11 @@ namespace BachAta.Bosses
                 SpecialKind.Tentacles => joint.Trait == BossTrait.Octopus,
                 SpecialKind.Web => joint.Trait == BossTrait.Spider,
                 SpecialKind.Laser => joint.Trait is BossTrait.Wing or BossTrait.Carrier or BossTrait.Pincer or BossTrait.Halo,
-                _ => joint.Role is BossRole.Fan or BossRole.Spiral,
+                SpecialKind.ShockRing => joint.Role is BossRole.Projector or BossRole.Aimed,
+                SpecialKind.Pincers => joint.Role == BossRole.Drive,
+                SpecialKind.Mines => joint.Role == BossRole.Brood,
+                SpecialKind.Barrage or SpecialKind.Rotor => joint.Role is BossRole.Fan or BossRole.Spiral,
+                _ => false,
             };
         }
 
