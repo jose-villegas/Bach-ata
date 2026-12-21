@@ -71,7 +71,7 @@ namespace BachAta.Tests.Bosses
                 }
 
                 Assert.That(guards, Is.EqualTo(2));
-                if (body.Family == BossFamily.Comet)
+                if (body.Family is BossFamily.Comet or BossFamily.Spider)
                 {
                     Assert.That(pods, Is.EqualTo(1));
                 }
@@ -81,12 +81,12 @@ namespace BachAta.Tests.Bosses
                 }
             }
 
-            Assert.That(families, Is.EqualTo(63));
+            Assert.That(families, Is.EqualTo(255));
         }
 
         [TestCase(BossGoal.Core)]
         [TestCase(BossGoal.Dismantle)]
-        public void BroodUsesACompletePairOrTheCometTailWithoutChangingTheFrame(BossGoal goal)
+        public void BroodUsesACompletePairOrOneTerminalSocketWithoutChangingTheFrame(BossGoal goal)
         {
             var gunsOnly = Settings;
             gunsOnly.Swarm.Count = 0;
@@ -124,7 +124,145 @@ namespace BachAta.Tests.Bosses
                     Assert.That(joint, Is.EqualTo(expected[i]), $"seed {seed}, joint {i}");
                 }
 
-                Assert.That(pods, Is.EqualTo(body.Family == BossFamily.Comet ? 1 : 2));
+                Assert.That(pods, Is.EqualTo(body.Family is BossFamily.Comet or BossFamily.Spider ? 1 : 2));
+            }
+        }
+
+        [Test]
+        public void PracticeKeepsTheOriginalTourThenAddsTwoFamiliesAndRepeats()
+        {
+            var tour = new[] { BossFamily.Halo, BossFamily.Spine, BossFamily.Pincer, BossFamily.Comet,
+                BossFamily.Wing, BossFamily.Carrier, BossFamily.Octopus, BossFamily.Spider };
+            for (uint seed = 1; seed <= 42; seed++)
+            {
+                var index = seed < 19 ? (seed - 1) % 6 : (seed - 19) % 8;
+                var body = BossGenerator.Build(seed, BossGoal.Core, Field, Settings, joints);
+                Assert.That(body.Family, Is.EqualTo(tour[index]), $"seed {seed}");
+            }
+        }
+
+        [Test]
+        public void OctopusHasEightMirroredChainsWithWavesThatReachTheirTipsLast()
+        {
+            for (uint seed = 25; seed < 200; seed += 8)
+            {
+                var body = BossGenerator.Build(seed, BossGoal.Core, Field, Settings, joints);
+                var arms = 0;
+                var left = 0;
+                var pods = 0;
+                for (var i = 1; i < joints.Length; i++)
+                {
+                    var joint = joints[i];
+                    if (joint.Fin == 0)
+                    {
+                        continue;
+                    }
+
+                    if (joint.Parent == 0)
+                    {
+                        arms++;
+                        left += joint.Offset.x < 0f ? 1 : 0;
+                    }
+                    else
+                    {
+                        var parent = joints[joint.Parent];
+                        Assert.That(joint.Lag, Is.GreaterThan(parent.Lag));
+                        Assert.That(math.abs(joint.Fin), Is.LessThan(math.abs(parent.Fin)));
+                    }
+
+                    pods += joint.Role == BossRole.Brood ? 1 : 0;
+                }
+
+                Assert.That(arms, Is.EqualTo(8));
+                Assert.That(left, Is.EqualTo(4));
+                Assert.That(pods, Is.EqualTo(2));
+                body.Phase = 0.31f;
+                body.Pose(joints);
+                var pairs = (joints.Length - 2) / 2;
+                for (var i = 2; i < 2 + pairs; i++)
+                {
+                    var a = joints[i].Position - joints[0].Position;
+                    var b = joints[i + pairs].Position - joints[0].Position;
+                    Assert.That(math.distance(a, new float2(-b.x, b.y)), Is.LessThan(1e-5f));
+                }
+            }
+        }
+
+        [Test]
+        public void SpiderPlantsFourFeetWhileTheOtherFourLiftAndKeepsOneAbdominalSocket()
+        {
+            for (uint seed = 26; seed < 200; seed += 8)
+            {
+                var body = BossGenerator.Build(seed, BossGoal.Core, Field, Settings, joints);
+                var before = joints.AsNativeArray().ToArray();
+                body.Phase = 0.05f;
+                body.Pose(joints);
+                var feet = 0;
+                var lifted = 0;
+                foreach (var joint in joints)
+                {
+                    feet += joint.StepGroup == 0 ? 0 : 1;
+                    lifted += joint.Lift > 0f ? 1 : 0;
+                }
+
+                Assert.That(feet, Is.EqualTo(8));
+                Assert.That(lifted, Is.EqualTo(4));
+                Assert.That(math.distance(joints[0].Position, before[0].Position), Is.GreaterThan(0.05f));
+                var podCount = 0;
+                for (var i = 1; i < joints.Length; i++)
+                {
+                    var joint = joints[i];
+                    if (joint.Role == BossRole.Brood)
+                    {
+                        podCount++;
+                        Assert.That(joint.Offset.x, Is.Zero);
+                        Assert.That(joint.Position.y, Is.GreaterThan(joints[0].Position.y));
+                    }
+
+                    if (joint.StepGroup != 0 && joint.Lift == 0f)
+                    {
+                        Assert.That(math.distance(joint.Position, before[i].Position), Is.LessThan(1e-5f));
+                    }
+                }
+
+                Assert.That(podCount, Is.EqualTo(1));
+                body.Phase = 0.125f;
+                body.Pose(joints);
+                for (var i = 1; i < joints.Length; i++)
+                {
+                    if (joints[i].StepGroup != 0)
+                    {
+                        Assert.That(joints[i].Lift + before[i].Lift, Is.EqualTo(1f).Within(1e-5f));
+                    }
+                }
+            }
+        }
+
+        [Test]
+        public void SpiderSwingsTheBroodPodClearOfTheDefendedCoreAndFangs()
+        {
+            for (uint seed = 26; seed <= 2400; seed += 8)
+            {
+                var body = BossGenerator.Build(seed, BossGoal.Core, Field, Settings, joints);
+                var socket = 0;
+                for (var i = 1; i < joints.Length; i++)
+                {
+                    if (joints[i].Role == BossRole.Brood)
+                    {
+                        socket = i;
+                    }
+                }
+
+                Assert.That(socket, Is.Positive);
+                var clear = 0;
+                for (var frame = 0; frame < 60; frame++)
+                {
+                    body.Phase = frame / 60f;
+                    body.Pose(joints);
+                    clear += HasFiringLane(socket, body.Scale) ? 1 : 0;
+                }
+
+                Assert.That(clear, Is.GreaterThanOrEqualTo(6), $"seed {seed}");
             }
         }
 
@@ -139,6 +277,7 @@ namespace BachAta.Tests.Bosses
             for (uint seed = 1; seed <= 2400; seed++)
             {
                 var body = BossGenerator.Build(seed, goal, Field, brood, joints);
+                var ceiling = body.Family is BossFamily.Octopus or BossFamily.Spider ? Field.y * 0.76f : Field.y;
                 for (var frame = 0; frame < 60; frame++)
                 {
                     body.Phase = frame / 60f;
@@ -147,7 +286,7 @@ namespace BachAta.Tests.Bosses
                     {
                         var joint = joints[i];
                         var radius = Settings.Module(joint.Role).Radius * body.Scale;
-                        if (!math.all(math.abs(joint.Position) + radius < Field) || joint.Position.y - radius < 0)
+                        if (math.abs(joint.Position.x) + radius >= Field.x || joint.Position.y + radius >= ceiling || joint.Position.y - radius < 0)
                         {
                             Assert.Fail($"Off field: {seed}, {frame}, {i}, {joint.Position}");
                         }
@@ -194,20 +333,7 @@ namespace BachAta.Tests.Bosses
                 {
                     body.Phase = frame / (float)frames;
                     body.Pose(joints);
-                    var centre = joints[0].Position;
-                    var clear = true;
-                    for (var i = 1; i < joints.Length; i++)
-                    {
-                        var joint = joints[i];
-                        var reach = Settings.Module(joint.Role).Radius * body.Scale + 0.15f;
-                        if (joint.Role != BossRole.Frame && joint.Position.y < centre.y && math.abs(joint.Position.x - centre.x) < reach)
-                        {
-                            clear = false;
-                            break;
-                        }
-                    }
-
-                    openFrames += clear ? 1 : 0;
+                    openFrames += HasFiringLane(0, body.Scale) ? 1 : 0;
                 }
 
                 Assert.That(openFrames, Is.Positive, $"{body.Family} seed {seed}");
@@ -234,7 +360,8 @@ namespace BachAta.Tests.Bosses
                     Assert.That(plate.Visible(joint), Is.EqualTo(joint.Role == BossRole.Frame));
                     joint.Part = new Entity { Index = 1 };
                     Assert.That(plate.Visible(joint), Is.True);
-                    if (plate.From == joint.Parent && plate.Kind != PlateKind.Blade)
+                    // Spider claws span the actual lower leg; the other blades are fins.
+                    if (plate.From == joint.Parent && (plate.Kind != PlateKind.Blade || joint.StepGroup != 0))
                     {
                         covered[plate.To] = true;
                         var axis = math.normalize(joint.Position - joints[plate.From].Position);
@@ -398,6 +525,21 @@ namespace BachAta.Tests.Bosses
                     Assert.That(peak, Is.EqualTo(1f).Within(0.001f));
                 }
             }
+        }
+
+        private bool HasFiringLane(int target, float scale)
+        {
+            var centre = joints[target].Position;
+            foreach (var joint in joints)
+            {
+                var reach = Settings.Module(joint.Role).Radius * scale + 0.15f;
+                if (joint.Role != BossRole.Frame && joint.Position.y < centre.y && math.abs(joint.Position.x - centre.x) < reach)
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
     }
 }

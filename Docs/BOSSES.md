@@ -11,7 +11,16 @@ Move with **WASD** or the arrow keys, fire with **Space** or **Z**, and hold **L
 
 **Start** launches a regular run. In practice, **Continue** advances the seed, **Play again** restores the first seed and **Quit** returns to the menu. Practice results stay off the scoreboard.
 
-Seeds **19–24**: Halo, Spine, Pincer, Comet, Wing, Carrier. Later seeds repeat the families with new proportions, attachments and gun choices. Change **Boss → First Seed** on `EnemySpawnerAuthoring` in the Gameplay subscene to start elsewhere.
+Seeds **19–26**: Halo, Spine, Pincer, Comet, Wing, Carrier, Octopus, Spider. The cycle repeats every eight seeds with new proportions, attachments and gun choices. Set **Boss → First Seed** on `EnemySpawnerAuthoring` in the Gameplay subscene to **25** to try the new pair first.
+
+## Eight moving limbs
+
+![Octopus passes a bend down each arm. Spider plants four feet as the others step.](BossLimbs.gif)
+
+- **Octopus · 25** — follow the bend from the mantle to the tips. The outer arms curl back on themselves. The other three pairs carry violet projectors, green pods and cyan guns, from outside in.
+- **Spider · 26** — watch the grid release under the lifting feet. The cyan fangs fire in turns. A single green pod rides on the abdomen.
+
+[Four seeds of each family](BossLimbs.png) · [Both in combat](BossLimbsCombat.gif). The first clip delays attacks so you can follow the joints.
 
 ## Read the grid
 
@@ -38,10 +47,11 @@ One arm acts at a time. Each surviving mount contributes its **Boss → Arms** w
 - **Halo, Spine, Pincer and Wing** take matching guns or pods on the lower rim, jaws, claws and wingtips respectively.
 - **Carrier** pairs its outer bays. When the inner guns are present, the outer bays always carry pods.
 - **Comet** carries a single pod at the end of its tail and keeps its nose gun.
+- **Octopus** carries two pods and keeps its inner guns. **Spider** keeps both fangs and carries one pod on its abdomen.
 
 **Boss → Swarm → Pair Chance** is 0.5 for frames with one gun pair. The comparison and clip use 1 to show every pod placement. Set **Count** or **Limit** to zero to keep all guns. All variants use the original joints, spars, drives and projector mounts.
 
-One pod swells and releases five minions at **2.4 s**. Its partner answers **0.65 s** later. Comet's lone pod plays both beats. The rhythm repeats every **6 s**, with at most **12** minions alive across the boss. The clip delays arm attacks to show the chase.
+One pod swells and releases five minions at **2.4 s**. Its partner answers **0.65 s** later. A lone pod plays both beats. The rhythm repeats every **6 s**, with at most **12** minions alive across the boss. The clip delays arm attacks to show the chase.
 
 The young turn toward the ship, match nearby headings and spread apart when crowded. They hurt on contact and die in one hit. Destroying a pod clears its own minions and silences its beat. Its partner keeps going. Only the pods count toward dismantling.
 

@@ -130,6 +130,21 @@ namespace BachAta.Bosses
                     var hull = joint.Fin == 0;
                     plates.Add(new BossPlate(PlateKind.Ridge, joint.Parent, i, start, span, 16f, side * (hull ? 2.1f : 1f)));
                     break;
+                case BossFamily.Octopus:
+                    var hood = joint.Fin == 0;
+                    plates.Add(new BossPlate(hood ? PlateKind.Mantle : PlateKind.Shell, joint.Parent, i, start, span,
+                        14f, hood ? 1.08f : joint.Fin * 0.81f));
+                    break;
+                case BossFamily.Spider:
+                    if (joint.Fin == 0)
+                    {
+                        plates.Add(new BossPlate(PlateKind.Mantle, i, i, 0f, 0f, 146f, 1.03f));
+                    }
+
+                    var claw = joint.StepGroup != 0;
+                    plates.Add(new BossPlate(claw ? PlateKind.Blade : PlateKind.Ridge, joint.Parent, i, start, span,
+                        12f, side * (claw ? 0.56f : 0.84f)));
+                    break;
                 default:
                     plates.Add(new BossPlate(PlateKind.Shell, joint.Parent, i, start, span, 18f, side));
                     break;
