@@ -102,7 +102,7 @@ namespace BachAta.Combat
 
         internal void Exclude(in BossSpecial special)
         {
-            if (special.Kind is not (SpecialKind.Laser or SpecialKind.Tentacles) || special.Spent || special.Clock < -horizon)
+            if (!special.Damaging || special.Spent || special.Clock < -horizon)
             {
                 return;
             }

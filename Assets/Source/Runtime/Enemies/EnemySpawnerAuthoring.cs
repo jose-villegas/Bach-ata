@@ -96,6 +96,13 @@ namespace BachAta.Enemies
                 WebTint = new float3(0.56f, 0.49f, 1.65f), WebSpeed = 0.42f, WebSeconds = 3.6f,
                 BurstInterval = 0.21f, BurstCount = 9, Shots = 16, SpinDegrees = 9f,
                 ShotWarning = 0.48f, Release = 0.32f,
+                Patterns = new PatternSettings
+                {
+                    Chain = true, PivotDistance = 2.8f,
+                    RingReach = 6.5f, GapDegrees = 62f, JawHeight = 3.2f,
+                    MineRadius = 1.1f, MineDelay = 0.75f, MineHold = 0.43f,
+                    RotorRadius = 3.7f, RotorHub = 0.95f, RotorDegrees = 165f,
+                },
             },
             Arms = new ArmSettings
             {

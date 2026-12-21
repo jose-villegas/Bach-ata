@@ -331,13 +331,13 @@ namespace BachAta.Tests.Bosses
         }
 
         [Test]
-        public void HybridCyclesAllFourSpecialsWithoutOverlappingTheOriginalArm()
+        public void HybridCyclesAllEightSpecialsWithoutOverlappingTheOriginalArm()
         {
             PreparePattern(20);
             var seen = new System.Collections.Generic.HashSet<SpecialKind>();
             var armMoves = 0;
             var last = ArmIntent.None;
-            for (var frame = 0; frame < 2100; frame++)
+            for (var frame = 0; frame < 5100; frame++)
             {
                 Tick<BossMotionSystem>();
                 var attack = manager.GetComponentData<BossSpecial>(root);
@@ -356,7 +356,11 @@ namespace BachAta.Tests.Bosses
             }
 
             Assert.That(armMoves, Is.GreaterThanOrEqualTo(2));
-            Assert.That(seen, Is.EquivalentTo(new[] { SpecialKind.Tentacles, SpecialKind.Web, SpecialKind.Laser, SpecialKind.Barrage }));
+            Assert.That(seen, Is.EquivalentTo(new[]
+            {
+                SpecialKind.Tentacles, SpecialKind.Web, SpecialKind.Laser, SpecialKind.Barrage,
+                SpecialKind.ShockRing, SpecialKind.Pincers, SpecialKind.Mines, SpecialKind.Rotor,
+            }));
         }
 
         [Test]
