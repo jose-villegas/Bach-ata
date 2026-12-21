@@ -154,6 +154,150 @@ namespace BachAta.Tests.Bosses
         }
 
         [Test]
+        public void PlatesFollowTheLiveFrameAndRetireWithTheirMount()
+        {
+            for (uint seed = 1; seed <= 120; seed++)
+            {
+                var body = BossGenerator.Build(seed, BossGoal.Core, Field, Settings, joints);
+                var plates = BossPlateLayout.Build(body, joints, Settings);
+                var covered = new bool[joints.Length];
+                body.Phase = 0.35f;
+                body.Pose(joints);
+                foreach (var plate in plates)
+                {
+                    var joint = joints[plate.To];
+                    var profile = BossPlating.Default.Profile(plate.Kind);
+                    var shape = new BossPlateShape(seed, plate.Kind, profile);
+                    plate.Pose(joints, body.Scale, shape.Width, out var centre, out var angle, out var size);
+                    Assert.That(math.all(math.isfinite(centre)) && math.isfinite(angle), Is.True);
+                    Assert.That(math.all(math.abs(size) > 0f), Is.True);
+                    Assert.That(plate.Visible(joint), Is.EqualTo(joint.Role == BossRole.Frame));
+                    joint.Part = new Entity { Index = 1 };
+                    Assert.That(plate.Visible(joint), Is.True);
+                    if (plate.From == joint.Parent && plate.Kind != PlateKind.Blade)
+                    {
+                        covered[plate.To] = true;
+                        var axis = math.normalize(joint.Position - joints[plate.From].Position);
+                        var tip = centre + axis * (0.5f * size.x);
+                        var radius = Settings.Module(joint.Role).Radius * body.Scale;
+                        Assert.That(math.distance(tip, joint.Position - axis * radius), Is.LessThan(body.Scale * 10f));
+                    }
+                }
+
+                for (var i = 1; i < covered.Length; i++)
+                {
+                    Assert.That(covered[i], Is.True, $"missing link on seed {seed}, joint {i}");
+                }
+            }
+        }
+
+        [Test]
+        public void PlatesHaveANeonEdgeAndTransparentInteriors()
+        {
+            for (var kind = PlateKind.Spar; kind <= PlateKind.Arm; kind++)
+            {
+                for (uint seed = 1; seed <= 120; seed++)
+                {
+                    var shape = new BossPlateShape(seed, kind, BossPlating.Default.Profile(kind));
+                    Assert.That(shape.Paint(0f).a, Is.Zero, $"{kind} seed {seed}");
+                    var peak = 0;
+                    for (var i = 0; i <= 64; i++)
+                    {
+                        peak = math.max(peak, shape.Paint(new float2(i / 64f, 0)).a);
+                    }
+
+                    Assert.That(peak, Is.GreaterThan(100));
+                }
+            }
+        }
+
+        [Test]
+        public void ShellAndBladeContoursVaryBySeedAndRepeatExactly()
+        {
+            foreach (var kind in new[] { PlateKind.Shell, PlateKind.Blade, PlateKind.Mantle })
+            {
+                var profile = BossPlating.Default.Profile(kind);
+                var point = new float2(0.35f, 0.4f);
+                var first = new BossPlateShape(1, kind, profile).Distance(point);
+                for (uint i = 2; i < 80; i++)
+                {
+                    var shape = new BossPlateShape(i, kind, profile);
+                    Assert.That(shape.Distance(point), Is.EqualTo(new BossPlateShape(i, kind, profile).Distance(point)));
+                    Assert.That(shape.Distance(point), Is.Not.EqualTo(first));
+                    Assert.That(shape.Distance(0f), Is.LessThan(1f));
+                    Assert.That(shape.Width, Is.InRange(profile.Width.x, profile.Width.y));
+                }
+            }
+        }
+
+        [TestCase(BossGoal.Core)]
+        [TestCase(BossGoal.Dismantle)]
+        public void WeightedMovesAreRepeatableAndNeverUseDestroyedMounts(BossGoal goal)
+        {
+            var seen = 0;
+            for (uint seed = 1; seed <= 240; seed++)
+            {
+                var body = BossGenerator.Build(seed, goal, Field, Settings, joints);
+                for (var i = 1; i < joints.Length; i++)
+                {
+                    if (joints[i].Role != BossRole.Frame)
+                    {
+                        joints.ElementAt(i).Part = new Entity { Index = i };
+                    }
+                }
+
+                var player = new float2(seed % 2 == 0 ? 4.2f : -4.2f, -7.7f);
+                var a = new BossArm();
+                var b = new BossArm();
+                a.Step(0.02f, body, joints, Settings, player, Field);
+                b.Step(0.02f, body, joints, Settings, player, Field);
+                Assert.That(a.Intent, Is.EqualTo(b.Intent));
+                Assert.That(a.Owner, Is.EqualTo(b.Owner));
+                Assert.That(a.Target, Is.EqualTo(b.Target));
+                Assert.That(a.Intent, Is.Not.EqualTo(ArmIntent.None));
+                Assert.That(math.all(math.abs(a.Target) + new float2(0, a.HalfLength) + a.Action.Radius <= Field + 0.001f), Is.True);
+                seen |= 1 << (int)a.Intent;
+                joints.ElementAt(a.Owner.Index).Part = Entity.Null;
+                a.Step(0.02f, body, joints, Settings, player, Field);
+                Assert.That(a.Intent, Is.EqualTo(ArmIntent.None));
+                a.Step(2f, body, joints, Settings, player, Field);
+                Assert.That(a.Owner, Is.Not.EqualTo(b.Owner));
+            }
+
+            var expected = (1 << (int)ArmIntent.Strike) | (1 << (int)ArmIntent.Pin);
+            Assert.That(seen, Is.EqualTo(goal == BossGoal.Core ? expected | (1 << (int)ArmIntent.Guard) : expected));
+        }
+
+        [Test]
+        public void TargetContoursLeaveTheGridVisibleAndGrowBackIntoTheSpar()
+        {
+            for (var role = BossRole.Core; role <= BossRole.Aimed; role++)
+            {
+                var module = Settings.Module(role);
+                for (uint seed = 1; seed <= 120; seed++)
+                {
+                    var outline = new BossOutline(seed, module);
+                    Assert.That(outline.Paint(0f).a, Is.Zero, $"{role} seed {seed}");
+                    if (role == BossRole.Core)
+                    {
+                        continue;
+                    }
+
+                    // Across the neck the line has two sides, and no seam through its middle.
+                    var neck = new float2(-1.25f, module.Neck * 0.8f);
+                    Assert.That(outline.Paint(neck).a, Is.GreaterThan(100));
+                    Assert.That(outline.Paint(new float2(neck.x, -neck.y)).a, Is.GreaterThan(100));
+                    Assert.That(outline.Paint(new float2(neck.x, 0f)).a, Is.LessThan(32));
+                    Assert.That(outline.Paint(new float2(-BossOutline.Padding, neck.y)).a, Is.Zero);
+                    for (var i = 0; i <= 16; i++)
+                    {
+                        Assert.That(outline.Distance(new float2(i * neck.x / 16f, 0)), Is.Negative);
+                    }
+                }
+            }
+        }
+
+        [Test]
         public void RoleOutlinesAreClosedNormalizedAndStableAcrossRepeatedBuilds()
         {
             for (var role = BossRole.Core; role <= BossRole.Aimed; role++)

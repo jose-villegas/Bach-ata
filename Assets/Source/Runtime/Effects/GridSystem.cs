@@ -1,3 +1,4 @@
+using BachAta.Bosses;
 using BachAta.Combat;
 using BachAta.Looms;
 using BachAta.Player;
@@ -131,7 +132,8 @@ namespace BachAta.Effects
             }
 
             // Where each point is held, worked out once: the springs read it five times per point.
-            var flat = holeQuery.IsEmptyIgnoreFilter && foldQuery.IsEmptyIgnoreFilter;
+            var hasArm = SystemAPI.TryGetSingletonEntity<BossArm>(out var boss);
+            var flat = !hasArm && holeQuery.IsEmptyIgnoreFilter && foldQuery.IsEmptyIgnoreFilter;
             var held = CollectionHelper.CreateNativeArray<float2>(flat ? 0 : settings.Count, state.WorldUpdateAllocator);
             if (held.Length > 0)
             {
@@ -143,6 +145,9 @@ namespace BachAta.Effects
                     Holes = holes,
                     Held = held,
                     Folds = folds,
+                    Boss = boss,
+                    Arms = SystemAPI.GetComponentLookup<BossArm>(true),
+                    Velocity = velocity,
                 }.Schedule(settings.Count, BatchSize, JobHandle.CombineDependencies(gathered, pulled));
             }
 
@@ -215,6 +220,9 @@ namespace BachAta.Effects
         [BurstCompile]
         private struct HoldJob : IJobParallelFor
         {
+            public Entity Boss;
+            [ReadOnly] public ComponentLookup<BossArm> Arms;
+            public NativeArray<float2> Velocity;
             [ReadOnly] public NativeList<LoomFold> Folds;
             public Grid Grid;
             [ReadOnly] public NativeList<GridHole> Holes;
@@ -234,8 +242,41 @@ namespace BachAta.Effects
                     held += Hold(point, hole.Position, hole.Radius, hole.Strength, hole.Twist);
                 }
 
+                if (Boss != Entity.Null)
+                {
+                    var velocity = Velocity[index];
+                    held += ArmPressure(Arms[Boss], point, ref velocity);
+                    Velocity[index] = velocity;
+                }
+
                 Held[index] = held;
             }
+        }
+
+        internal static float2 ArmPressure(in BossArm arm, float2 point, ref float2 velocity)
+        {
+            if (arm.Intent == ArmIntent.None || arm.Action.PullRadius <= 0f)
+            {
+                return float2.zero;
+            }
+
+            var offset = arm.Offset(point);
+            var radius = arm.Action.PullRadius;
+            var falloff = math.saturate(1f - math.lengthsq(offset) / (radius * radius));
+            if (arm.Landed)
+            {
+                // One impulse on contact. The normal springs carry the wave past the footprint.
+                velocity += offset / radius * (arm.Action.Impact * falloff * falloff);
+            }
+
+            var grip = math.clamp(arm.Action.PullStrength, 0f, -MinHoldStrength);
+            var load = math.smoothstep(0f, 1f, arm.Charge) * (1f - arm.Return);
+            if (arm.Intent == ArmIntent.Strike && arm.UntilContact <= 0f)
+            {
+                load = -load;
+            }
+
+            return -offset * (grip * load * falloff * falloff);
         }
 
         [BurstCompile]

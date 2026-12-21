@@ -71,6 +71,7 @@ namespace BachAta.Bosses
             SystemAPI.GetSingletonRW<GameState>().ValueRW.BossRemaining = game.Practice == BossGoal.Core ? math.max(1, settings.Core.Health) : mounted;
             commands.RemoveComponent<BossRequest>(root);
             commands.AddComponent(root, body);
+            commands.AddComponent(root, new BossArm { Age = -settings.Arms.FirstMove });
             commands.AddComponent<Dead>(root);
             commands.SetComponentEnabled<Dead>(root, false);
             // The first gameplay tick must already see the body and suppress ordinary waves.

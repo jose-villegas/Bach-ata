@@ -176,6 +176,124 @@ namespace BachAta.Tests.Bosses
         }
 
         [Test]
+        public void ProjectorInterceptionsSpendProjectorHealthAndFollowTheCore()
+        {
+            PrepareArm(ArmIntent.Guard);
+            var guard = Land();
+            var core = Part(BossRole.Core);
+            var projectorHealth = HealthOf(guard.Owner);
+            Assert.That(guard.Target.x, Is.EqualTo(manager.GetComponentData<LocalTransform>(core).Position.x));
+            Assert.That(guard.Target.y, Is.LessThan(manager.GetComponentData<LocalTransform>(core).Position.y));
+            ShootAt(LocalTransform.FromPosition(new float3(guard.Target, 0)), 4);
+            Assert.That(HealthOf(guard.Owner), Is.EqualTo(projectorHealth - 4));
+            Assert.That(HealthOf(core), Is.EqualTo(EnemySpawnerAuthoring.DefaultBoss.Core.Health));
+            Shoot(guard.Owner, 1000);
+            Assert.That(manager.GetComponentData<BossArm>(root).Intent, Is.EqualTo(ArmIntent.None));
+        }
+
+        [Test]
+        public void StrikeLocksDuringWarningAndCannotHitADodge()
+        {
+            var ship = PrepareArm(ArmIntent.Strike);
+            var warning = manager.GetComponentData<BossArm>(root);
+            Tick<CollisionSystem>();
+            Assert.That(HealthOf(ship), Is.EqualTo(3));
+            var dodge = warning.Target + new float2(1.5f, 0f);
+            manager.SetComponentData(ship, LocalTransform.FromPosition(new float3(dodge, 0)));
+            var strike = Land();
+            Assert.That(strike.Target, Is.EqualTo(warning.Target));
+            Assert.That(math.distance(strike.Link(1), strike.Target), Is.LessThan(1e-5f));
+            Assert.That(strike.Link(0), Is.EqualTo(strike.Shoulder));
+            Tick<CollisionSystem>();
+            Assert.That(HealthOf(ship), Is.EqualTo(3));
+            Tick<BossMotionSystem>();
+            Assert.That(manager.GetComponentData<BossArm>(root).Landed, Is.False);
+        }
+
+        [Test]
+        public void DestroyingTheStrikingGunOnContactCancelsTheHitAndGridImpulse()
+        {
+            var ship = PrepareArm(ArmIntent.Strike);
+            var strike = Land();
+            Shoot(strike.Owner, 1000);
+            var arm = manager.GetComponentData<BossArm>(root);
+            Assert.That(arm.Landed || arm.Active, Is.False);
+            Assert.That(HealthOf(ship), Is.EqualTo(3));
+        }
+
+        [TestCase(ArmIntent.Pin, false)]
+        [TestCase(ArmIntent.Strike, false)]
+        [TestCase(ArmIntent.Strike, true)]
+        public void ContactCostsOneHitOrShieldPointPerAction(ArmIntent intent, bool shielded)
+        {
+            var ship = PrepareArm(intent);
+            var attack = Land();
+            var point = attack.Target + new float2(0f, attack.HalfLength);
+            if (intent == ArmIntent.Pin)
+            {
+                Assert.That(attack.Touches(manager.GetComponentData<LocalTransform>(ship).Position.xy, 0.1f), Is.False);
+                Assert.That(attack.HalfLength, Is.Positive);
+            }
+
+            manager.SetComponentData(ship, LocalTransform.FromPosition(new float3(point, 0)));
+            manager.AddComponentData(ship, new Shield { Points = shielded ? 2 : 0, Level = 1 });
+            Tick<CollisionSystem>();
+            Tick<CollisionSystem>();
+            Assert.That(HealthOf(ship), Is.EqualTo(shielded ? 3 : 2));
+            Assert.That(manager.GetComponentData<Shield>(ship).Points, Is.EqualTo(shielded ? 1 : 0));
+            Assert.That(manager.GetComponentData<BossArm>(root).Spent, Is.True);
+        }
+
+        [Test]
+        public void PinExcludesTheCrossingRouteOnlyDuringItsHold()
+        {
+            PrepareArm(ArmIntent.Pin);
+            var pin = Land();
+            var start = pin.Target - new float2(1f, 0f);
+            var options = DodgeOptions.Create(start, 10f, 4f, 3f, 0.1f, 0f, 0.5f);
+            var all = options.Mask;
+            pin.Age = 0f;
+            options.Exclude(pin);
+            Assert.That(options.Mask, Is.EqualTo(all));
+            pin.Age = pin.Action.Warning;
+            options.Exclude(pin);
+            Assert.That(options.Mask, Is.Not.Zero.And.Not.EqualTo(all));
+            Assert.That(new DodgePath(start, new float2(4, 0), 0f, 0.5f).Crosses(pin, 0.1f), Is.True);
+            Assert.That(new DodgePath(start, new float2(-4, 0), 0f, 0.5f).Crosses(pin, 0.1f), Is.False);
+        }
+
+        [TestCase(ArmIntent.Guard)]
+        [TestCase(ArmIntent.Pin)]
+        [TestCase(ArmIntent.Strike)]
+        public void ArmMovesSpringGridAndReleasesItAfterRecovery(ArmIntent intent)
+        {
+            PrepareArm(intent);
+            var arm = Land();
+            var grid = manager.CreateSingleton(new Grid
+            {
+                Origin = arm.Target - new float2(3f, 3f), Spacing = 0.5f, Columns = 13, Rows = 13,
+                Stiffness = 60f, Damping = 2.5f, Anchor = 4f,
+            });
+            manager.AddBuffer<GridDisplacement>(grid).Resize(169, NativeArrayOptions.ClearMemory);
+            manager.AddBuffer<GridVelocity>(grid).Resize(169, NativeArrayOptions.ClearMemory);
+            Tick<GridSystem>();
+            var moved = manager.GetBuffer<GridDisplacement>(grid)[85].Value;
+            Assert.That(math.length(moved), Is.Positive);
+            var point = arm.Target + new float2(0.5f, 0f);
+            var velocity = float2.zero;
+            var held = GridSystem.ArmPressure(arm, point, ref velocity);
+            Assert.That(velocity.x, Is.Positive);
+            Assert.That(held.x > 0f, Is.EqualTo(intent == ArmIntent.Strike));
+            arm.Landed = false;
+            arm.Age = arm.Action.Warning * 0.8f;
+            velocity = float2.zero;
+            Assert.That(GridSystem.ArmPressure(arm, point, ref velocity).x, Is.Negative);
+            Assert.That(velocity, Is.EqualTo(float2.zero));
+            arm.Age = arm.Action.Warning + arm.Action.Hold + arm.Retract + 0.1f;
+            Assert.That(GridSystem.ArmPressure(arm, point, ref velocity), Is.EqualTo(float2.zero));
+        }
+
+        [Test]
         public void RamAndLifeLossWaveCannotEraseModulesAndRestartRestoresThem()
         {
             Start(BossGoal.Core);
@@ -204,6 +322,43 @@ namespace BachAta.Tests.Bosses
             commands.Update();
             Assert.That(bodies.IsEmptyIgnoreFilter && parts.IsEmptyIgnoreFilter, Is.True);
             Assert.That(manager.GetComponentData<GameState>(game).Practice, Is.EqualTo(BossGoal.None));
+        }
+
+        private Entity PrepareArm(ArmIntent intent)
+        {
+            using var config = manager.CreateEntityQuery(typeof(BossSettings));
+            var settings = config.GetSingleton<BossSettings>();
+            settings.Arms.FirstMove = 0;
+            settings.Arms.Guard.Weight = intent == ArmIntent.Guard ? 1 : 0;
+            settings.Arms.Pin.Weight = intent == ArmIntent.Pin ? 1 : 0;
+            settings.Arms.Strike.Weight = intent == ArmIntent.Strike ? 1 : 0;
+            config.SetSingleton(settings);
+            Start(BossGoal.Core);
+            var ship = manager.CreateEntity(typeof(PlayerTag), typeof(LocalTransform), typeof(CircleCollider), typeof(Health));
+            manager.SetComponentData(ship, LocalTransform.FromPosition(new float3(0f, -5f, 0f)));
+            manager.SetComponentData(ship, new CircleCollider { Radius = 0.1f });
+            manager.SetComponentData(ship, new Health { Value = 3 });
+            Tick<BossMotionSystem>();
+            var arm = manager.GetComponentData<BossArm>(root);
+            Assert.That(arm.Intent, Is.EqualTo(intent));
+            Assert.That(arm.Active, Is.False);
+            return ship;
+        }
+
+        private BossArm Land()
+        {
+            for (var i = 0; i < 120; i++)
+            {
+                Tick<BossMotionSystem>();
+                var arm = manager.GetComponentData<BossArm>(root);
+                if (arm.Landed)
+                {
+                    return arm;
+                }
+            }
+
+            Assert.Fail("Arm did not land");
+            return default;
         }
 
         private void Start(BossGoal goal)
@@ -244,8 +399,13 @@ namespace BachAta.Tests.Bosses
 
         private void Shoot(Entity target, int damage)
         {
+            ShootAt(manager.GetComponentData<LocalTransform>(target), damage);
+        }
+
+        private void ShootAt(LocalTransform pose, int damage)
+        {
             var bullet = manager.CreateEntity(typeof(PlayerBulletTag), typeof(LocalTransform), typeof(CircleCollider), typeof(ContactDamage), typeof(Dead));
-            manager.SetComponentData(bullet, manager.GetComponentData<LocalTransform>(target));
+            manager.SetComponentData(bullet, pose);
             manager.SetComponentData(bullet, new CircleCollider { Radius = 0.1f });
             manager.SetComponentData(bullet, new ContactDamage { Value = damage });
             manager.SetComponentEnabled<Dead>(bullet, false);

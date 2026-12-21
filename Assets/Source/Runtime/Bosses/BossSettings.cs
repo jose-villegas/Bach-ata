@@ -14,6 +14,10 @@ namespace BachAta.Bosses
         public float2 Curvature;
         public float2 Aspect;
         public float3 Tint;
+        public float Neck;
+        public float Flare;
+        public float Curl;
+        public float Bend;
 
         internal BossModule(int health, float radius, int2 symmetry, float2 radial, float2 curvature, float2 aspect, float3 tint)
         {
@@ -24,6 +28,10 @@ namespace BachAta.Bosses
             Curvature = curvature;
             Aspect = aspect;
             Tint = tint;
+            Neck = 0f;
+            Flare = 0f;
+            Curl = 0f;
+            Bend = 0f;
         }
     }
 
@@ -44,6 +52,7 @@ namespace BachAta.Bosses
         public int SpiralCount;
         public float SpreadDegrees;
         public float SpinDegrees;
+        public ArmSettings Arms;
         public BossModule Core;
         public BossModule Projector;
         public BossModule Drive;

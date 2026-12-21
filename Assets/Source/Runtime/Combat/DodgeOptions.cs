@@ -1,3 +1,4 @@
+using BachAta.Bosses;
 using BachAta.Looms;
 using Unity.Collections;
 using Unity.Mathematics;
@@ -76,6 +77,23 @@ namespace BachAta.Combat
             {
                 var index = math.tzcnt(bits);
                 if (paths[index].Crosses(fold, radius))
+                {
+                    Mask &= ~(1u << index);
+                }
+            }
+        }
+
+        internal void Exclude(in BossArm arm)
+        {
+            if (arm.Intent < ArmIntent.Pin || arm.Spent || arm.UntilContact > horizon || arm.UntilRelease <= 0f)
+            {
+                return;
+            }
+
+            for (var bits = Mask; bits != 0; bits &= bits - 1)
+            {
+                var index = math.tzcnt(bits);
+                if (paths[index].Crosses(arm, radius))
                 {
                     Mask &= ~(1u << index);
                 }

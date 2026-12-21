@@ -19,13 +19,17 @@ namespace BachAta.Bosses
         {
             state.RequireForUpdate<BossBody>();
             state.RequireForUpdate<BossSettings>();
+            state.RequireForUpdate<Playfield>();
         }
 
         [BurstCompile]
         public void OnUpdate(ref SystemState state)
         {
+            SystemAPI.TryGetSingletonEntity<PlayerTag>(out var player);
             new PoseJob
             {
+                Player = player,
+                Bounds = SystemAPI.GetSingleton<Playfield>().HalfExtents,
                 Settings = SystemAPI.GetSingleton<BossSettings>(),
                 Transforms = SystemAPI.GetComponentLookup<LocalTransform>(),
                 Protection = SystemAPI.GetComponentLookup<Invulnerability>(),
@@ -38,11 +42,13 @@ namespace BachAta.Bosses
         private partial struct PoseJob : IJobEntity
         {
             public BossSettings Settings;
+            public Entity Player;
+            public float2 Bounds;
             public ComponentLookup<LocalTransform> Transforms;
             public ComponentLookup<Invulnerability> Protection;
             public float DeltaTime;
 
-            private void Execute(ref BossBody body, ref DynamicBuffer<BossJoint> joints)
+            private void Execute(ref BossBody body, ref BossArm arm, ref DynamicBuffer<BossJoint> joints)
             {
                 var projectors = 0;
                 var lostDrives = 0;
@@ -60,6 +66,11 @@ namespace BachAta.Bosses
                 var travel = Settings.Travel * math.saturate(1f - lostDrives * Settings.DriveShare);
                 body.Travel = math.lerp(body.Travel, travel, math.saturate(DeltaTime * 4f));
                 body.Pose(joints);
+                if (Transforms.HasComponent(Player))
+                {
+                    arm.Step(DeltaTime, body, joints, Settings, Transforms[Player].Position.xy, Bounds);
+                }
+
                 Place(body, joints);
             }
 

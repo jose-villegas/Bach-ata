@@ -50,7 +50,8 @@ namespace BachAta.Combat
         public void OnUpdate(ref SystemState state)
         {
             // Unfiltered count: an upper bound for capacity that needs no sync on the Dead bits.
-            var capacity = math.max(1, enemyQuery.CalculateEntityCountWithoutFiltering());
+            var hasArm = SystemAPI.TryGetSingletonEntity<BossArm>(out var boss);
+            var capacity = math.max(1, enemyQuery.CalculateEntityCountWithoutFiltering() + (hasArm ? 1 : 0));
             var grid = new NativeParallelMultiHashMap<int, Target>(capacity, state.WorldUpdateAllocator);
             var hits = new NativeQueue<Hit>(state.WorldUpdateAllocator);
 
@@ -60,8 +61,9 @@ namespace BachAta.Combat
             var invulnerability = SystemAPI.GetComponentLookup<Invulnerability>(true);
             var shields = SystemAPI.GetComponentLookup<Shield>(true);
 
+            var guard = hasArm ? new GuardJob { Grid = grid }.Schedule(state.Dependency) : state.Dependency;
             var hashed = new HashTargetsJob { Grid = grid.AsParallelWriter() }
-                .ScheduleParallel(enemyQuery, state.Dependency);
+                .ScheduleParallel(enemyQuery, guard);
 
             var playerBullets = new PlayerBulletsJob { Grid = grid, Hits = hits.AsParallelWriter() }
                 .ScheduleParallel(hashed);
@@ -89,6 +91,8 @@ namespace BachAta.Combat
             SystemAPI.TryGetSingleton<WinRules>(out var rules);
             state.Dependency = new ApplyHitsJob
             {
+                Boss = boss,
+                Arms = SystemAPI.GetComponentLookup<BossArm>(),
                 // Only entity IDs are needed here. Check the Dead bits after the shots land.
                 Diamonds = foldQuery.ToEntityArray(state.WorldUpdateAllocator),
                 Folds = SystemAPI.GetComponentLookup<LoomFold>(),
@@ -188,6 +192,26 @@ namespace BachAta.Combat
                         Radius = Colliders[Player].Radius,
                     },
                 };
+            }
+        }
+
+        [BurstCompile]
+        private partial struct GuardJob : IJobEntity
+        {
+            public NativeParallelMultiHashMap<int, Target> Grid;
+
+            private void Execute(in BossArm arm)
+            {
+                if (arm.Active && arm.Intent == ArmIntent.Guard)
+                {
+                    // A second hitbox for the same projector: intercepts still cost it health.
+                    Grid.Add(CellKey(CellOf(arm.Target)), new Target
+                    {
+                        Entity = arm.Owner,
+                        Position = arm.Target,
+                        Radius = arm.Action.Radius,
+                    });
+                }
             }
         }
 
@@ -361,6 +385,8 @@ namespace BachAta.Combat
         [BurstCompile]
         private struct ApplyHitsJob : IJob
         {
+            public Entity Boss;
+            public ComponentLookup<BossArm> Arms;
             [ReadOnly] public NativeArray<Entity> Diamonds;
             public ComponentLookup<LoomFold> Folds;
             [ReadOnly] public NativeReference<PlayerSnapshot> Snapshot;
@@ -402,6 +428,11 @@ namespace BachAta.Combat
                     Apply(hit, gameState);
                 }
 
+                if (Boss != Entity.Null)
+                {
+                    ResolveArm(ref Arms.GetRefRW(Boss).ValueRW, gameState);
+                }
+
                 // A shot on the crossing tick releases just that diamond's side before contact.
                 foreach (var diamond in Diamonds)
                 {
@@ -410,6 +441,32 @@ namespace BachAta.Combat
                         SpendPass();
                         break;
                     }
+                }
+            }
+
+            private void ResolveArm(ref BossArm arm, RefRW<GameState> gameState)
+            {
+                if (arm.Intent == ArmIntent.None)
+                {
+                    return;
+                }
+
+                if (!Dead.HasComponent(arm.Owner) || Dead.IsComponentEnabled(arm.Owner))
+                {
+                    arm.Cancel(arm.Retract);
+                    return;
+                }
+
+                var player = Snapshot.Value;
+                var position = player.Target.Position;
+                if (player.Shielded && arm.Touches(position, player.ShieldRadius) && SpendShield(1, gameState) > 0)
+                {
+                    arm.Spent = true;
+                }
+                else if (player.Valid && arm.Touches(position, player.Target.Radius))
+                {
+                    DamageTarget(new Hit { Target = Player, Damage = 1, Position = position }, gameState);
+                    arm.Spent = true;
                 }
             }
 

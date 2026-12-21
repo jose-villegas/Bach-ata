@@ -13,18 +13,34 @@ Move with **WASD** or the arrow keys, fire with **Space** or **Z**, and hold **L
 
 Seeds **19–24**: Halo, Spine, Pincer, Comet, Wing, Carrier. Later seeds repeat the families with new proportions, attachments and gun choices. Change **Boss → First Seed** on `EnemySpawnerAuthoring` in the Gameplay subscene to start elsewhere.
 
+## Read the grid
+
+![Guard, pin and strike in Unity practice](BossArms.gif)
+
+The arm coils as the grid tightens. **Dashed** marks show where it will land. A **solid pink** edge costs one hit or shield point, once per move. The blue links are safe to cross. Destroying the part at the shoulder cancels the move, even on the landing tick.
+
+- **Guard · violet projector** — catches shots below the core for 1.5 s. Shots into the violet disc damage the projector. The grid pulls inward around its grip.
+- **Pin · amber drive** — grips a strip beside the ship for 1.65 s. The grid bunches along the strip. Dodge around the free end or take the open side.
+- **Strike · cyan gun** — locks the ship's position, winds up for 1.15 s and punches the field outward. Leave the marked circle before impact.
+
+One arm acts at a time. Each surviving mount contributes its **Boss → Arms** weight. Nearby lanes get more weight, an exposed core favors guarding, and repeats get 18% of their usual weight. Set a weight to zero to disable that move. **Pull Radius**, **Pull Strength** and **Impact** tune the grid independently of the hitbox.
+
 ## What the silhouette tells you
 
 | Part | HP | Outline | What its loss changes |
 |---|---:|---|---|
-| Core | 120 | Pulsing pink hexagon | Ends a core fight. |
-| Projector | 32 | Violet diamond | More time to hit the core. |
-| Drive | 28 | Amber rounded box | Less sideways travel. |
-| Fan | 36 | Broad cyan triangle | Removes a spread. |
-| Spiral | 42 | Rotating cyan star | Removes a rotating volley. |
-| Aimed | 30 | Tapered cyan spindle | Removes tracking fire. |
+| Core | 120 | Pulsing pink rosette | Ends a core fight. |
+| Projector | 32 | Lobed violet shell | One fewer guard arm and more time to hit the core. |
+| Drive | 28 | Swept amber fin | One fewer pinning arm and less sideways travel. |
+| Fan | 36 | Flared cyan jaws | Removes a spread and a striking arm. |
+| Spiral | 42 | Curled cyan petals | Removes a rotating volley and a striking arm. |
+| Aimed | 30 | Tapered cyan beak | Removes tracking fire and a striking arm. |
 
-The [Gielis superformula](https://doi.org/10.3732/ajb.90.3.333) supplies one contour per role and seed. The [mobile sketch](https://htmlpreview.github.io/?https://github.com/jose-villegas/Bach-ata/blob/b635f84a17a1de702c2e552b6f11b74e585eb9ed/Docs/BossStudy.html) lets you vary it and hide the color. Unity uses circular hitboxes and independent health pools. The sketch removes a whole part per tap.
+The [Gielis superformula](https://doi.org/10.3732/ajb.90.3.333) supplies the hollow neon outlines. A second edge suggests thickness. Each colored tip grows from its spar, turning with it. Its circular hitbox stays centered on the lobe. The blue frame has no health or collision.
+
+Tune spars, blades, shells, ridges and the central mantle under **Plating**. Each module under **Boss** has its own neck width, flare, curl and bend.
+
+The [mobile sketch](https://htmlpreview.github.io/?https://github.com/jose-villegas/Bach-ata/blob/b635f84a17a1de702c2e552b6f11b74e585eb9ed/Docs/BossStudy.html) explores target shapes and color. The plated bodies and arm actions are in Unity.
 
 ## How the fight changes
 
@@ -35,8 +51,4 @@ The generator connects joints in parent-first order. Each joint inherits its par
 | Projectors: core open per 6 s | 1.5 s | 3.6 s | Always |
 | Drives: sideways travel | 100% | 70% | 40% |
 
-## First playtest
-
-In scripted starter-gun runs on seeds 19–24, targeting a projector first cleared the core in about 10–15 seconds. Clearing guns and projectors first took 13–15 seconds and cost no lives. Rushing the core took 23–24 seconds. Dismantling took 11–13 seconds.
-
-Try the same routes by hand: can you read the next target while dodging, and does rushing the core feel worth the risk?
+Try taking out a drive first to remove a pinning arm, or let a guard catch shots while you line up the core. Can you tell where the next strike will land while dodging gunfire?

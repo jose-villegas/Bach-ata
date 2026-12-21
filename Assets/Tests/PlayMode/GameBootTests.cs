@@ -142,6 +142,7 @@ namespace BachAta.Tests.PlayMode
                 using var stress = manager.CreateEntityQuery(typeof(Stress));
                 Assert.That(stress.TryGetSingleton<Stress>(out var load) && load.IsActive, Is.False);
                 var firstSeed = settings.GetSingleton<BossSettings>().FirstSeed;
+                Assert.That(manager.GetComponentData<BossPlating>(settings.GetSingletonEntity()).Shell.Width.x, Is.Positive);
                 Assert.That(bodies.GetSingleton<BossBody>().Seed, Is.EqualTo(firstSeed));
                 var mounted = parts.CalculateEntityCount();
                 Assert.That(mounted, Is.GreaterThan(1));
@@ -156,6 +157,7 @@ namespace BachAta.Tests.PlayMode
                 }
 
                 Assert.That(bullets.IsEmptyIgnoreFilter, Is.False);
+                Assert.That(manager.HasComponent<BossArm>(root), Is.True);
                 Assert.That(enemies.CalculateEntityCount(), Is.EqualTo(parts.CalculateEntityCount()));
                 Assert.That(manager.GetComponentData<LocalTransform>(core).Position, Is.Not.EqualTo(centre));
                 while (bodies.GetSingleton<BossBody>().Shielded && Time.realtimeSinceStartup < deadline)
