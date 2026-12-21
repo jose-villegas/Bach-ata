@@ -54,13 +54,34 @@ namespace BachAta.Bosses
         internal float Life;
         internal float FinalScale;
 
-        internal readonly float Shrink => math.lerp(1f, FinalScale, math.smoothstep(.55f * Life, Life, Age));
+        internal readonly float Shrink => math.lerp(1f, FinalScale, Progress);
+
+        private readonly float Progress
+        {
+            get
+            {
+                var t = math.saturate(Age / Life);
+                return t * (2f - t);
+            }
+        }
 
         internal void Place(in BossSpan span)
         {
             Position = span.Centre;
             Angle = math.atan2(span.Axis.y, span.Axis.x);
             Size = span.Size;
+        }
+
+        internal void Advance(float deltaTime, float gravity)
+        {
+            // Integrate the arc in eased time so the landing point is independent of step size.
+            var before = Progress;
+            Age += deltaTime;
+            var dt = (Progress - before) * Life;
+            Position += Velocity * dt;
+            Position.y -= .5f * gravity * dt * dt;
+            Velocity.y -= gravity * dt;
+            Angle += Spin * dt;
         }
     }
 

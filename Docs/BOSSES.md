@@ -33,7 +33,9 @@ All entrance waves are safe. Shots pass through the boss until it settles. Conta
 
 Destroy a module and its attack stops immediately. The module falls first. Its plates peel away toward the body, leaving coloured trails on the springs. A shared shoulder holds until its last working branch breaks.
 
-Each falling piece stamps its Gielis outline on the grid as it disappears. Majors leave longer scars and erupt in eight bursts, ending at the centre. The debris and blasts are harmless. **Boss → Breakup** controls the fall, final size, trails and explosions.
+Each piece shrinks and its trail dims as soon as it breaks free. Halfway through the fall it’s about **44%** of its original size. The fall and spin slow to a stop, leaving a quarter-size Gielis outline on the grid.
+
+Majors leave longer scars and erupt in eight bursts, ending at the centre. The debris and blasts are harmless. **Boss → Breakup** controls the fall, final size, trails and explosions.
 
 ## Collect the rewards
 

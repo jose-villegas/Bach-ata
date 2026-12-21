@@ -64,8 +64,52 @@ namespace BachAta.Tests.Bosses
             var link = manager.GetBuffer<BossPlate>(root)[pending.Plate];
             var moved = link.Pose(manager.GetBuffer<BossJoint>(root), bodies.GetSingleton<BossBody>().Scale);
             Assert.That(pending.Age, Is.Negative);
+            Assert.That(pending.Shrink, Is.EqualTo(1f));
             Assert.That(math.distance(pending.Position, oldPosition), Is.GreaterThan(.01f));
             Assert.That(math.distance(pending.Position, moved.Centre), Is.LessThan(.0001f));
+        }
+
+        [Test]
+        public void DebrisShrinksFromReleaseAndSlowsDownBeforeItDisappears()
+        {
+            var tuning = EnemySpawnerAuthoring.DefaultBoss.Breakup;
+            var piece = new BossFragment { Life = tuning.FallSeconds, FinalScale = tuning.FinalScale, Spin = 1f };
+            var step = piece.Life * .25f;
+            piece.Advance(step, tuning.Gravity);
+            Assert.That(piece.Shrink, Is.InRange(.6f, .75f));
+            piece.Advance(step, tuning.Gravity);
+            Assert.That(piece.Shrink, Is.InRange(.4f, .5f));
+            var halfway = piece;
+            piece.Advance(step, tuning.Gravity);
+            var late = piece;
+            piece.Advance(step, tuning.Gravity);
+            Assert.That(piece.Shrink, Is.EqualTo(.25f).Within(.00001f));
+            Assert.That(halfway.Shrink, Is.GreaterThan(late.Shrink));
+            Assert.That(late.Shrink, Is.GreaterThan(piece.Shrink));
+            var drop = late.Position.y - piece.Position.y;
+            Assert.That(drop, Is.Positive.And.LessThan((halfway.Position.y - late.Position.y) * .5f));
+            Assert.That(piece.Angle - late.Angle, Is.Positive.And.LessThan(late.Angle - halfway.Angle));
+        }
+
+        [Test]
+        public void DebrisCrossingReleaseAndExpiryKeepsTheSameArcAcrossStepSizes()
+        {
+            var piece = new BossFragment
+            {
+                Age = -.1f, Life = 1f, Velocity = new float2(2f, 1f), Spin = -3f, FinalScale = .3f,
+            };
+            var single = piece;
+            single.Advance(1.2f, 10f);
+            piece.Advance(.05f, 10f);
+            Assert.That(piece.Position, Is.EqualTo(float2.zero));
+            Assert.That(piece.Shrink, Is.EqualTo(1f));
+            piece.Advance(.55f, 10f);
+            Assert.That(piece.Position.x, Is.EqualTo(1.5f).Within(.00001f));
+            piece.Advance(.6f, 10f);
+            Assert.That(math.distance(piece.Position, new float2(2f, -4f)), Is.LessThan(.00001f));
+            Assert.That(math.distance(piece.Position, single.Position), Is.LessThan(.00001f));
+            Assert.That(piece.Angle, Is.EqualTo(-3f).Within(.00001f));
+            Assert.That(piece.Shrink, Is.EqualTo(piece.FinalScale).Within(.00001f));
         }
 
         [Test]
@@ -241,7 +285,7 @@ namespace BachAta.Tests.Bosses
             var piece = new BossFragment
             {
                 Role = BossRole.Frame, Kind = PlateKind.Blade, Position = new float2(-1, 3),
-                Angle = .73f, Size = new float2(1.42f, -.61f), Age = 1, Life = 1, FinalScale = .72f,
+                Angle = .73f, Size = new float2(1.42f, -.61f), Age = 1, Life = 1, FinalScale = settings.Breakup.FinalScale,
             };
             BossScars.Fragment(loops, piece, debris, settings, plating);
             piece.Role = BossRole.Core;
