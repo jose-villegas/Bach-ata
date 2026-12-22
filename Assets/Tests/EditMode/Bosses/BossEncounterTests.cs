@@ -56,12 +56,35 @@ namespace BachAta.Tests.Bosses
             world.Dispose();
         }
 
+        [TestCase(5, BossRole.Drive, 35)]
+        [TestCase(5, BossRole.Projector, 40)]
+        [TestCase(5, BossRole.Fan, 45)]
+        [TestCase(5, BossRole.Brood, 48)]
+        [TestCase(10, BossRole.Aimed, 40)]
+        [TestCase(15, BossRole.Spiral, 79)]
+        [TestCase(60, BossRole.Spiral, 107)]
+        public void OuterModulePaysForItsFullHealthOnlyOnTheLastHit(int round, BossRole role, int hp)
+        {
+            StageRun(round - 2);
+            StepRound();
+            EnterStage();
+            var target = Part(role);
+            Assert.That(manager.GetComponentData<Health>(target).Max, Is.EqualTo(hp));
+            Shoot(target, hp - 1);
+            Assert.That(HealthOf(target), Is.EqualTo(1));
+            Assert.That(ReadRun().Score, Is.Zero);
+            Shoot(target, 1);
+            Assert.That(manager.Exists(target), Is.False);
+            Assert.That(ReadRun().Score, Is.EqualTo(hp * EnemySpawnerAuthoring.DefaultBoss.ScorePerHealth));
+        }
+
         [Test]
         public void ProjectorsExtendTheWindowAndCoreKillShutsDownEverything()
         {
             Start(BossGoal.Core);
             var core = Part(BossRole.Core);
             var hp = HealthOf(core);
+            Assert.That(hp, Is.EqualTo(120));
             var first = Part(BossRole.Projector);
             SetPhase(0.5f);
             Shoot(core, 1000);

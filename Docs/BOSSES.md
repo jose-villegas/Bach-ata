@@ -189,12 +189,14 @@ Destroying a pod clears its own minions and silences its beat. Its partner keeps
 | Part | Base HP | Outline | What its loss changes |
 |---|---:|---|---|
 | Core | 120 | Pulsing pink rosette | Ends a core fight. |
-| Projector | 32 | Lobed violet shell | One fewer guard arm and more time to hit the core. |
-| Drive | 28 | Swept amber fin | One fewer pinning arm and less sideways travel. |
-| Brood | 38 | Swelling green pod | Clears its minions and stops hatching. |
-| Fan | 36 | Flared cyan jaws | Removes a spread and a striking arm. |
-| Spiral | 42 | Curled cyan petals | Removes a rotating volley and a striking arm. |
-| Aimed | 30 | Tapered cyan beak | Removes tracking fire and a striking arm. |
+| Projector | 40 | Lobed violet shell | One fewer guard arm and more time to hit the core. |
+| Drive | 35 | Swept amber fin | One fewer pinning arm and less sideways travel. |
+| Brood | 48 | Swelling green pod | Clears its minions and stops hatching. |
+| Fan | 45 | Flared cyan jaws | Removes a spread and a striking arm. |
+| Spiral | 53 | Curled cyan petals | Removes a rotating volley and a striking arm. |
+| Aimed | 38 | Tapered cyan beak | Removes tracking fire and a striking arm. |
+
+Regular bosses reach **1.5×** base HP on round 55. Majors reach **2.025×** on round 60, putting the outer modules at **71–107 HP**. At full power, a stationary spiral gun directly above the muzzle takes 15 hits per second at eight units and 45 at three units.
 
 The [Gielis superformula](https://doi.org/10.3732/ajb.90.3.333) supplies the hollow neon outlines. A second edge suggests thickness. Each colored tip grows from its spar, turning with it. Its circular hitbox stays centered on the lobe. The blue frame has no health or collision.
 
