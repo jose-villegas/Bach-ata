@@ -183,6 +183,8 @@ namespace BachAta.Tests.PlayMode
             spawner.Phase = SpawnerPhase.Clearing;
             waves.SetSingleton(spawner);
             var game = games.GetSingleton<GameState>();
+            // These fights check the authored walker and the major with brood pods.
+            game.Seed = default;
             // Both core payouts must fit below the level target to exercise the post-fight break.
             game.Wins = 4;
             game.RoundsCleared = round - 2;

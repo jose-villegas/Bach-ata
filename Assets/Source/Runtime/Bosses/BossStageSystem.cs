@@ -26,7 +26,7 @@ namespace BachAta.Bosses
             return interval >= 2 && (cleared + 1) % interval == 0;
         }
 
-        internal readonly BossStage Next(int cleared)
+        internal readonly BossStage Next(int cleared, RunSeed seed = default)
         {
             if (!Due(cleared, EveryRounds))
             {
@@ -39,6 +39,7 @@ namespace BachAta.Bosses
             return new BossStage
             {
                 Number = number,
+                SeedOffset = seed.BossOffset(number),
                 Major = major,
                 HealthScale = growth * (major ? math.max(1f, MajorHealthScale) : 1f),
             };
@@ -48,6 +49,7 @@ namespace BachAta.Bosses
     internal struct BossStage
     {
         internal int Number;
+        internal uint SeedOffset;
         internal bool Major;
         internal float HealthScale;
         internal float Warning;
@@ -129,7 +131,7 @@ namespace BachAta.Bosses
                     return;
                 }
 
-                game.Stage = Stress ? default : settings.Next(game.RoundsCleared);
+                game.Stage = Stress ? default : settings.Next(game.RoundsCleared, game.Seed);
             }
         }
     }

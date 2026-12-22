@@ -47,6 +47,7 @@ namespace BachAta.Presentation.Hud
         private InputAction submit;
         private InputAction practiceKey;
         private InputAction pauseKey;
+        private Unity.Mathematics.Random runSeeds;
         private bool quitting;
         private int startingLives;
         private HighScoreEntry runEntry;
@@ -61,6 +62,7 @@ namespace BachAta.Presentation.Hud
         // The HUD is instantiated by the loader after the world exists, and destroyed with the scene.
         private void Awake()
         {
+            runSeeds = new Unity.Mathematics.Random((uint)Random.Range(1, int.MaxValue));
             var localizer = GameLanguage.Current;
             model = new HudModel(localizer) { LowHealthFraction = lowHealthFraction };
             objectives = new ObjectiveFormatter(localizer);
@@ -173,6 +175,17 @@ namespace BachAta.Presentation.Hud
                 playerQuery.Dispose();
                 rulesQuery.Dispose();
             }
+        }
+
+        internal RestartRequest NewRun(BossGoal practice)
+        {
+            return new RestartRequest
+            {
+                Wins = highScores.Wins,
+                Practice = practice,
+                // NextUInt excludes uint.MaxValue, so shifting by one reserves zero.
+                Seed = practice == BossGoal.None ? new RunSeed(runSeeds.NextUInt() + 1u) : default,
+            };
         }
 
         // One board entry per run: a run that continued past a victory replaces its earlier one.
@@ -297,7 +310,7 @@ namespace BachAta.Presentation.Hud
             SetPaused(false);
             if (world.IsCreated)
             {
-                world.EntityManager.AddComponentData(world.EntityManager.CreateEntity(), new RestartRequest { Wins = highScores.Wins, Practice = practice });
+                world.EntityManager.AddComponentData(world.EntityManager.CreateEntity(), NewRun(practice));
             }
 
             runRecorded = false;
@@ -360,7 +373,7 @@ namespace BachAta.Presentation.Hud
             if (pending.IsEmptyIgnoreFilter)
             {
                 var practice = gameStateQuery.GetSingleton<GameState>().Practice;
-                entityManager.AddComponentData(entityManager.CreateEntity(), new RestartRequest { Wins = highScores.Wins, Practice = practice });
+                entityManager.AddComponentData(entityManager.CreateEntity(), NewRun(practice));
                 runRecorded = false;
                 runWon = false;
             }

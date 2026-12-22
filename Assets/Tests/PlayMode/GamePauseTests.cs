@@ -24,6 +24,8 @@ namespace BachAta.Tests.PlayMode
         {
             yield return GameScene.Boot();
             Assert.That(GameScene.Booted(), Is.True, "the game never started");
+            Assert.That(GameScene.TryGetState(out var first), Is.True);
+            Assert.That(first.Seed.Value, Is.Not.Zero);
 
             GameScene.HudButton("OptionsButton").onClick.Invoke();
             yield return null;
@@ -38,6 +40,8 @@ namespace BachAta.Tests.PlayMode
             yield return new WaitForSecondsRealtime(PlaySeconds);
             Assert.That(GameScene.Paused(), Is.False, "RESUME left the round paused");
             Assert.That(Elapsed(), Is.GreaterThan(pausedAt), "the round's clock didn't run again after RESUME");
+            Assert.That(GameScene.TryGetState(out var resumed), Is.True);
+            Assert.That(resumed.Seed, Is.EqualTo(first.Seed));
 
             GameScene.HudButton("OptionsButton").onClick.Invoke();
             yield return null;
@@ -59,6 +63,8 @@ namespace BachAta.Tests.PlayMode
             Assert.That(GameScene.Paused(), Is.False, "START after a quit left the game paused");
             Assert.That(GameScene.Phase(), Is.EqualTo(GamePhase.Playing));
             Assert.That(Elapsed(), Is.LessThan(quitAt), "START after a quit didn't begin a new run");
+            Assert.That(GameScene.TryGetState(out var restarted), Is.True);
+            Assert.That(restarted.Seed.Value, Is.Not.Zero.And.Not.EqualTo(first.Seed.Value));
         }
 
         private static float Elapsed()

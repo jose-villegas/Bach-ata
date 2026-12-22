@@ -49,14 +49,6 @@ namespace BachAta.Rules
             commands.DestroyEntity(bossQuery, EntityQueryCaptureMode.AtPlayback);
             commands.DestroyEntity(requestQuery, EntityQueryCaptureMode.AtPlayback);
 
-            var wins = 0;
-            var practice = BossGoal.None;
-            foreach (var request in SystemAPI.Query<RefRO<RestartRequest>>())
-            {
-                wins = math.max(wins, request.ValueRO.Wins);
-                practice = request.ValueRO.Practice;
-            }
-
             // A wave frozen mid-flight by the game over would resume into the new round and clear it.
             foreach (var wave in SystemAPI.Query<RefRW<Shockwave>>())
             {
@@ -73,23 +65,7 @@ namespace BachAta.Rules
                 loops.Clear();
             }
 
-            foreach (var (gameState, initial) in SystemAPI.Query<RefRW<GameState>, RefRO<InitialGameState>>())
-            {
-                gameState.ValueRW = initial.ValueRO.Value;
-                gameState.ValueRW.Wins = practice == BossGoal.None ? wins : 0;
-                gameState.ValueRW.Practice = practice;
-                BossRequest.Post(commands, gameState.ValueRO);
-            }
-
-            foreach (var (spawner, initial) in SystemAPI.Query<RefRW<EnemySpawner>, RefRO<InitialEnemySpawner>>())
-            {
-                spawner.ValueRW = initial.ValueRO.Value;
-            }
-
-            foreach (var (spawner, initial) in SystemAPI.Query<RefRW<WormSpawner>, RefRO<InitialWormSpawner>>())
-            {
-                spawner.ValueRW = initial.ValueRO.Value;
-            }
+            ResetRun(ref state, commands);
 
             foreach (var (health, invulnerability) in SystemAPI.Query<RefRW<Health>, RefRW<Invulnerability>>().WithAll<PlayerTag>())
             {
@@ -131,6 +107,40 @@ namespace BachAta.Rules
 
             commands.Playback(state.EntityManager);
             commands.Dispose();
+        }
+
+        private void ResetRun(ref SystemState state, EntityCommandBuffer commands)
+        {
+            var wins = 0;
+            var practice = BossGoal.None;
+            var seed = default(RunSeed);
+            foreach (var request in SystemAPI.Query<RefRO<RestartRequest>>())
+            {
+                wins = math.max(wins, request.ValueRO.Wins);
+                practice = request.ValueRO.Practice;
+                seed = practice == BossGoal.None ? request.ValueRO.Seed : default;
+            }
+
+            foreach (var (gameState, initial) in SystemAPI.Query<RefRW<GameState>, RefRO<InitialGameState>>())
+            {
+                gameState.ValueRW = initial.ValueRO.Value;
+                gameState.ValueRW.Wins = practice == BossGoal.None ? wins : 0;
+                gameState.ValueRW.Practice = practice;
+                gameState.ValueRW.Seed = seed;
+                BossRequest.Post(commands, gameState.ValueRO);
+            }
+
+            foreach (var (spawner, initial) in SystemAPI.Query<RefRW<EnemySpawner>, RefRO<InitialEnemySpawner>>())
+            {
+                spawner.ValueRW = initial.ValueRO.Value;
+                spawner.ValueRW.Random = seed.Stream(initial.ValueRO.Value.Random);
+            }
+
+            foreach (var (spawner, initial) in SystemAPI.Query<RefRW<WormSpawner>, RefRO<InitialWormSpawner>>())
+            {
+                spawner.ValueRW = initial.ValueRO.Value;
+                spawner.ValueRW.Random = seed.Stream(initial.ValueRO.Value.Random);
+            }
         }
     }
 }

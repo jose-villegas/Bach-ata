@@ -1,7 +1,9 @@
 using BachAta.Effects;
+using BachAta.Enemies;
 using BachAta.Player;
 using BachAta.Rules;
 using BachAta.Simulation;
+using BachAta.Worms;
 using NUnit.Framework;
 using Unity.Entities;
 using Unity.Mathematics;
@@ -58,6 +60,27 @@ namespace BachAta.Tests.Rules
             Assert.That(state.Lives, Is.EqualTo(2));
             Assert.That(WinConditions.Progress(WinConditionKind.ReachScore, state), Is.EqualTo(0f), "objectives start over");
             Assert.That(WinConditions.Progress(WinConditionKind.ClearRounds, state), Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void ContinuePreservesTheRunSeedAndBothAdvancedStreams()
+        {
+            var state = entityManager.GetComponentData<GameState>(game);
+            state.Seed = new RunSeed(123);
+            entityManager.SetComponentData(game, state);
+            var waves = state.Seed.Stream(Random.CreateFromIndex(1942));
+            var worms = state.Seed.Stream(Random.CreateFromIndex(7));
+            waves.NextUInt();
+            worms.NextUInt();
+            var enemies = entityManager.CreateSingleton(new EnemySpawner { Random = waves });
+            var holes = entityManager.CreateSingleton(new WormSpawner { Random = worms });
+            entityManager.CreateEntity(typeof(ContinueRequest));
+
+            system.Update(world.Unmanaged);
+
+            Assert.That(entityManager.GetComponentData<GameState>(game).Seed, Is.EqualTo(state.Seed));
+            Assert.That(entityManager.GetComponentData<EnemySpawner>(enemies).Random.state, Is.EqualTo(waves.state));
+            Assert.That(entityManager.GetComponentData<WormSpawner>(holes).Random.state, Is.EqualTo(worms.state));
         }
 
         [Test]

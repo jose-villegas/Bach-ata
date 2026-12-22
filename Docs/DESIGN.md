@@ -345,7 +345,7 @@ classDiagram
 | [Boss stages](BOSSES.md) | Every fifth round, spawns stop while worms withdraw and Looms finish their sweep. After four seconds `BossSpawnSystem` builds the next seed. `BossMotionSystem` enables combat after the entrance. `BossVictorySystem` counts one round; only practice guarantees the victory screen. |
 | Boss debris | `BossBreakup` releases plates from broken branches up to the nearest live support. `BossDebrisSystem` moves the pieces and posts scar strokes and major explosions even behind the victory dialog. |
 | Rounds | spawner: spawn N → wait until the field is clear → break → next round: +2 enemies (cap 30), 12% faster (floor 0.35 s) |
-| Flank waves | from round 2, a growing share of enemies (+10% a round, up to 50%) enters from a side edge at mid-height, angled inward and down (`SpawnLanes`, tuned on `EnemySpawnerAuthoring`). A wide fan parked at the bottom centre no longer covers every entry. Off under stress, and round 1 replays the same seed |
+| Flank waves | Round 1 enters from above. From round 2, a growing share of enemies (+10% a round, up to 50%) enters from a side edge at mid-height, angled inward and down (`SpawnLanes`, tuned on `EnemySpawnerAuthoring`). Off under stress. |
 | Endless progression | target = `Target + GrowthPerWin × wins` (rounds 5 → 10 → 15). Wins are saved with the high scores and passed in on `RestartRequest`; losing keeps the target |
 | Deeper rounds pay more | kill score × (1 + rounds cleared × `scoreBonusPerRound`), so the score condition races the round count |
 | Score labels | kills, heals and power-ups append `ScorePopup` to a 32-entry ring. The HUD labels (pool of 24: pop, drift, fade) and the sound cues each keep their own `Sequence` cursor and never write back |
@@ -359,16 +359,16 @@ sequenceDiagram
     participant UI as HUD (button or Enter)
     participant R as RestartSystem
     participant W as ECS world
-    UI->>W: create RestartRequest entity
+    UI->>W: create RestartRequest with a fresh seed for normal play
     R->>W: destroy enemies, bullets, sparks, pickups
-    R->>W: GameState = InitialGameState, spawner = initial
+    R->>W: reset GameState and seed the enemy and worm spawners
     R->>W: player health, position, i-frames, lean, weapon level reset
     R->>W: consume request
 ```
 
-`RestartSystem` resets the run in one frame without a scene reload. After a victory, CONTINUE
-sends `ContinueRequest` instead: `ContinueSystem` keeps the score, lives, weapon and rounds,
-raises the targets and starts counting each objective from the new level's starting values.
+**Start** and **Play Again** give each normal run a fresh seed. `RestartSystem` resets the run in one frame without a scene reload. Waves and worms draw independently. Bosses use the run seed and encounter number. Practice, bots, benchmarks and showcases keep the authored sequences.
+
+**Continue** keeps the seed, both spawners' progress, score, lives, weapon and rounds. `ContinueSystem` raises the targets and starts counting each objective from the new level's starting values.
 
 ## High scores
 

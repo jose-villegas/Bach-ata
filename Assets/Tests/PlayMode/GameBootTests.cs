@@ -43,6 +43,38 @@ namespace BachAta.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator PlayAgainAfterGameOverStartsWithAFreshSeed()
+        {
+            yield return GameScene.Boot();
+            Assert.That(GameScene.Booted(), Is.True);
+            var manager = World.DefaultGameObjectInjectionWorld.EntityManager;
+            using var games = manager.CreateEntityQuery(typeof(GameState));
+            var first = games.GetSingleton<GameState>();
+            Assert.That(first.Seed.Value, Is.Not.Zero);
+            first.Score = 0;
+            first.Phase = GamePhase.GameOver;
+            games.SetSingleton(first);
+            var deadline = Time.realtimeSinceStartup + GameScene.TimeoutSeconds;
+            while (GameScene.MenuButton("PlayAgainButton") == null && Time.realtimeSinceStartup < deadline)
+            {
+                yield return null;
+            }
+
+            var button = GameScene.MenuButton("PlayAgainButton");
+            Assert.That(button, Is.Not.Null);
+            button.onClick.Invoke();
+            while (!GameScene.Booted() && Time.realtimeSinceStartup < deadline)
+            {
+                yield return null;
+            }
+
+            var next = games.GetSingleton<GameState>();
+            Assert.That(next.IsPlaying, Is.True);
+            Assert.That(next.Seed.Value, Is.Not.Zero.And.Not.EqualTo(first.Seed.Value));
+            Assert.That(next.Wins, Is.EqualTo(first.Wins));
+        }
+
+        [UnityTest]
         public IEnumerator GameScene_BakesWeightedRostersAndLaunchesTheLoomAfterWorms()
         {
             yield return GameScene.Boot();
@@ -151,6 +183,8 @@ namespace BachAta.Tests.PlayMode
             try
             {
                 yield return LaunchPractice(new KeyboardState(Key.G), BossGoal.Core);
+                Assert.That(GameScene.TryGetState(out var practice), Is.True);
+                Assert.That(practice.Seed.Value, Is.Zero);
                 var manager = World.DefaultGameObjectInjectionWorld.EntityManager;
                 using var settings = manager.CreateEntityQuery(typeof(BossSettings));
                 using var bodies = manager.CreateEntityQuery(typeof(BossBody));
@@ -262,6 +296,7 @@ namespace BachAta.Tests.PlayMode
 
                 Assert.That(GameScene.TryGetState(out var regular), Is.True);
                 Assert.That(regular.IsPlaying && regular.Practice == BossGoal.None, Is.True);
+                Assert.That(regular.Seed.Value, Is.Not.Zero);
                 Assert.That(parts.IsEmptyIgnoreFilter && bodies.IsEmptyIgnoreFilter, Is.True);
             }
             finally

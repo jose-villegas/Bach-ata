@@ -34,10 +34,38 @@ namespace BachAta.Simulation
         }
     }
 
+    // The default seed preserves the authored sequences for practice and unattended runs.
+    internal readonly struct RunSeed
+    {
+        internal readonly uint Value;
+
+        internal RunSeed(uint value)
+        {
+            Value = value;
+        }
+
+        internal Random Stream(Random initial)
+        {
+            return Value == 0 ? initial : Derive(initial.state);
+        }
+
+        internal uint BossOffset(int number)
+        {
+            // Extra spawns and missed kills must not reroll the next boss.
+            return Value == 0 ? (uint)(number - 1) : Derive((uint)number).NextUInt();
+        }
+
+        private Random Derive(uint key)
+        {
+            return new Random(math.max(1u, math.hash(new uint2(Value, key))));
+        }
+    }
+
     /// <summary>Singleton: the round's state and stats. The HUD reads this; nothing else in UI touches entities.</summary>
     public struct GameState : IComponentData
     {
         public GamePhase Phase;
+        internal RunSeed Seed;
         internal BossGoal Practice;
         internal BossStage Stage;
         internal int BossRemaining;
@@ -113,6 +141,7 @@ namespace BachAta.Simulation
     public struct RestartRequest : IComponentData
     {
         internal BossGoal Practice;
+        internal RunSeed Seed;
 
         /// <summary>The saved win count (the UI owns persistence), so the new round's targets match it.</summary>
         public int Wins;

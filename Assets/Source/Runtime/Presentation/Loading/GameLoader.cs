@@ -64,8 +64,8 @@ namespace BachAta.Presentation.Loading
 
                 loadingScreen.SetProgress(1f);
                 await Awaitable.WaitForSecondsAsync(Mathf.Max(0f, minimumDisplaySeconds - (Time.unscaledTime - shownAt)), destroyCancellationToken);
-                var practice = await WaitForStart();
-                await StartGame(practice);
+                var request = await WaitForStart();
+                await StartGame(request);
                 loadingScreen.Hide();
             }
             catch (OperationCanceledException)
@@ -163,11 +163,12 @@ namespace BachAta.Presentation.Loading
         // The start menu (the HUD's dialog: top scores, volume, START) over the waiting scene. The
         // START tap is also the user activation browsers require before audio plays, so the round
         // never opens silent. The unattended benchmark, showcase and bots skip it.
-        private async Awaitable<BossGoal> WaitForStart()
+        private async Awaitable<RestartRequest> WaitForStart()
         {
             if ((!Application.isEditor && Array.IndexOf(Environment.GetCommandLineArgs(), "-benchmark") >= 0) || Showcase.ShowcaseDirector.IsRequested || Showcase.WormShotDirector.IsRequested || Bots.BotLaunch.IsRequested)
             {
-                return BossGoal.None;
+                // Automated runs keep the baked sequences. Bots always start at level one.
+                return new RestartRequest { Wins = Bots.BotLaunch.IsRequested ? 0 : new HighScores(HighScores.PlayerPrefsKey).Wins };
             }
 
             var hud = hudHandle.Result;
@@ -194,15 +195,13 @@ namespace BachAta.Presentation.Loading
             }
 
             hudView.HideStart();
-            return selected.Value;
+            return hud.GetComponent<HudPresenter>().NewRun(selected.Value);
         }
 
         // The round starts as a restart from the baked initial state: one path for "start" and "play again".
-        // A bot always starts from level 1, whatever this device has won.
-        private async Awaitable StartGame(BossGoal practice)
+        private async Awaitable StartGame(RestartRequest request)
         {
-            var wins = Bots.BotLaunch.IsRequested ? 0 : new HighScores(HighScores.PlayerPrefsKey).Wins;
-            world.EntityManager.AddComponentData(world.EntityManager.CreateEntity(), new RestartRequest { Wins = wins, Practice = practice });
+            world.EntityManager.AddComponentData(world.EntityManager.CreateEntity(), request);
             while (!gameStateQuery.GetSingleton<GameState>().IsPlaying)
             {
                 await Awaitable.NextFrameAsync(destroyCancellationToken);

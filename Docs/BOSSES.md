@@ -4,6 +4,8 @@
 
 Every fifth round is a boss. **Continue** keeps the count across levels, even if you reached a score target early. A new run starts at round 1. Defeating a boss clears one round. If you met a level target during the fight, victory appears when the boss falls.
 
+Each normal run gets a fresh seed. The seed and encounter number determine the boss layout and entrance. The objective, major rounds and health scaling follow the same schedule every run.
+
 ## Read the warning
 
 ![Violet sweeps on round 5 and gold chevrons on round 15](BossWarnings.webp)
@@ -80,7 +82,7 @@ Majors leave longer scars and erupt in eight bursts, ending at the centre. The d
 
 ![Unity captures of walking tentacles, winged legs, a swinging tail and a carrier with curling arms](BossHybrids.gif)
 
-[Compare 24 seeds](BossHybrids.png). The clip delays attacks so you can follow the joints. Every boss grows from the same rules, starting with seed **19**.
+[Compare 24 seeds](BossHybrids.png). The clip delays attacks so you can follow the joints. Practice starts with seed **19** by default.
 
 | Start | Objective |
 |---|---|

@@ -1,3 +1,4 @@
+using BachAta.Bosses;
 using BachAta.Combat;
 using BachAta.Effects;
 using BachAta.Enemies;
@@ -124,6 +125,28 @@ namespace BachAta.Tests.Rules
         }
 
         [Test]
+        public void RunSeedVariesBothStreamsAndReplaysFromTheBakedValues()
+        {
+            var enemies = new EnemySpawner { Random = Random.CreateFromIndex(1942), RoundTarget = 8 };
+            var worms = new WormSpawner { Random = Random.CreateFromIndex(7), Cycle = -4f };
+            entityManager.SetComponentData(spawner, new InitialEnemySpawner { Value = enemies });
+            var holes = entityManager.CreateEntity(typeof(WormSpawner), typeof(InitialWormSpawner));
+            entityManager.SetComponentData(holes, new InitialWormSpawner { Value = worms });
+
+            var first = RestartWithSeed(holes, 1);
+            var second = RestartWithSeed(holes, uint.MaxValue);
+            Assert.That(first.x, Is.Not.Zero.And.Not.EqualTo(first.y));
+            Assert.That(first.y, Is.Not.Zero);
+            Assert.That(second.x, Is.Not.Zero.And.Not.EqualTo(first.x));
+            Assert.That(second.y, Is.Not.Zero.And.Not.EqualTo(first.y));
+            Assert.That(RestartWithSeed(holes, 1), Is.EqualTo(first));
+
+            var baked = new uint2(enemies.Random.state, worms.Random.state);
+            Assert.That(RestartWithSeed(holes, 0), Is.EqualTo(baked));
+            Assert.That(RestartWithSeed(holes, 1, BossGoal.Core), Is.EqualTo(baked));
+        }
+
+        [Test]
         public void Update_Requested_AShipStillCruisingStaysWhereItIs_ToFlyItselfHome()
         {
             entityManager.AddComponent<Cruising>(player);
@@ -202,6 +225,20 @@ namespace BachAta.Tests.Rules
 
             Assert.That(Count<WormHole>(), Is.EqualTo(0));
             Assert.That(entityManager.GetComponentData<WormSpawner>(worms).Timer, Is.EqualTo(4f));
+        }
+
+        private uint2 RestartWithSeed(Entity holes, uint seed, BossGoal practice = BossGoal.None)
+        {
+            var request = new RestartRequest { Seed = new RunSeed(seed), Practice = practice };
+            entityManager.AddComponentData(entityManager.CreateEntity(), request);
+            system.Update(world.Unmanaged);
+            var game = entityManager.GetComponentData<GameState>(rules);
+            Assert.That(game.Seed.Value, Is.EqualTo(practice == BossGoal.None ? seed : 0u));
+            var wave = entityManager.GetComponentData<EnemySpawner>(spawner);
+            var worms = entityManager.GetComponentData<WormSpawner>(holes);
+            Assert.That(wave.RoundTarget, Is.EqualTo(8));
+            Assert.That(worms.Cycle, Is.EqualTo(-4f));
+            return new uint2(wave.Random.state, worms.Random.state);
         }
 
         private void Request()
