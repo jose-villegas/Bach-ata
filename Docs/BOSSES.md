@@ -19,14 +19,14 @@ After the last ordinary enemy leaves, reinforcements stop. Worms wind back into 
 
 The main theme fades back over **four seconds**. The boss music fades out over **15 seconds**, reaching half volume at 7.5 seconds and about 10% at 12 seconds. The HUD’s **Music Tuning** sets each duration separately.
 
-[Hear the opening build-up lead into two different passages](BossOpening.mp3) · **0:00** to the pickup at **1:34.50**, **0:30** to the passage at **1:01.27**. Listen at **0:20** and **0:50** for the joins.
+[Compare the opening cuts](BossOpening.mp3) · **0:00** and **0:20** cut before the drum hit at **0:16.64**. **0:10** and **0:30** keep the hit. Hear the full revised bridges at **0:40** and **1:10**.
 
 Successive wins cycle through five returns. Each jump blends the two phrases over the last 160 ms before the cut.
 
-1. Opening **0:00 → 0:16.87**, then **1:34.50**.
+1. Opening **0:00 → 0:15.94**, then **1:34.50**.
 2. Breakdown **0:49.88**, playing straight through.
 3. Breakdown **0:47.10 → 1:01.27**, then **1:34.50**.
-4. Opening **0:00 → 0:16.87**, then **1:01.27**.
+4. Opening **0:00 → 0:15.94**, then **1:01.27**.
 5. Quiet opening **0:05.57**, playing straight through.
 
 [Compare the two endings](BossReprise.mp3) · **0:00** original continuation, **0:30** new bridge. Both use the original four-second boss fade. Listen at **0:17** and **0:47** for where the paths diverge.

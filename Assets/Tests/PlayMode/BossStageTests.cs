@@ -28,7 +28,7 @@ namespace BachAta.Tests.PlayMode
         {
             var cues = MusicFlow.Tuning.Default.BossReturnCues;
             yield return CheckBridge(cues[2], 33.23f, 94.5f);
-            yield return CheckBridge(cues[3], 44.4f, 61.27f);
+            yield return CheckBridge(cues[3], 45.33f, 61.27f);
         }
 
         private static IEnumerator CheckBridge(MusicFlow.ReturnCue cue, float offset, float entry)
@@ -283,6 +283,7 @@ namespace BachAta.Tests.PlayMode
                 Assert.That(lead, Is.Not.Null);
                 Assert.That(lead.isPlaying, Is.True);
                 Assert.That(main.volume, Is.Zero);
+                Assert.That(main.time - lead.time, Is.EqualTo(78.56f).Within(.05f));
                 while (lead.clip != null && Time.realtimeSinceStartup < deadline)
                 {
                     yield return null;

@@ -392,16 +392,19 @@ namespace BachAta.Tests.Bosses
 
         [TestCase(0, 94.5f)]
         [TestCase(3, 61.27f)]
-        public void OpeningKeepsTheLastHitAndHandsOffBeforeTheNextNote(int index, float entry)
+        public void OpeningHandsOffAfterTheBossFadeAndBeforeTheDrums(int index, float entry)
         {
-            var cue = MusicFlow.Tuning.Default.BossReturnCues[index];
+            var tuning = MusicFlow.Tuning.Default;
+            var cue = tuning.BossReturnCues[index];
             Assert.That(cue.CanSplice(175f), Is.True);
             Assert.That(cue.Start, Is.Zero);
-            Assert.That(cue.Exit, Is.EqualTo(16.87f));
+            Assert.That(cue.Exit - cue.Overlap, Is.GreaterThan(tuning.BossFadeOutSeconds * (1f + tuning.MaxSpeedUp)));
+            Assert.That(cue.Exit, Is.EqualTo(15.94f));
             Assert.That(cue.EntryStart + cue.Exit, Is.EqualTo(entry).Within(.001f));
-            Assert.That(cue.Blend(16.64f), Is.Zero);
-            Assert.That(cue.Blend(16.79f), Is.EqualTo(.5f).Within(.001f));
-            Assert.That(cue.Blend(16.87f), Is.EqualTo(1f));
+            Assert.That(cue.Blend(15.77f), Is.Zero);
+            Assert.That(cue.Blend(15.86f), Is.EqualTo(.5f).Within(.001f));
+            Assert.That(cue.Blend(15.94f), Is.EqualTo(1f));
+            Assert.That(cue.Blend(16.64f), Is.EqualTo(1f));
         }
 
         [Test]

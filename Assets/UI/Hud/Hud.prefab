@@ -1900,7 +1900,7 @@ MonoBehaviour:
     BossFadeOutSeconds: 15
     BossReturnCues:
     - Start: 0
-      Exit: 16.87
+      Exit: 15.94
       Entry: 94.5
       Overlap: 0.16
     - Start: 49.88
@@ -1912,7 +1912,7 @@ MonoBehaviour:
       Entry: 94.5
       Overlap: 0.16
     - Start: 0
-      Exit: 16.87
+      Exit: 15.94
       Entry: 61.27
       Overlap: 0.16
     - Start: 5.57

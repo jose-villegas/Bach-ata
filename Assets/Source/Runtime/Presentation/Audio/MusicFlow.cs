@@ -79,10 +79,10 @@ namespace BachAta.Presentation.Audio
                 BossFadeOutSeconds = 15f,
                 BossReturnCues = new[]
                 {
-                    new ReturnCue { Start = 0f, Exit = 16.87f, Entry = 94.5f, Overlap = .16f },
+                    new ReturnCue { Start = 0f, Exit = 15.94f, Entry = 94.5f, Overlap = .16f },
                     new ReturnCue { Start = 49.88f },
                     new ReturnCue { Start = 47.1f, Exit = 61.27f, Entry = 94.5f, Overlap = .16f },
-                    new ReturnCue { Start = 0f, Exit = 16.87f, Entry = 61.27f, Overlap = .16f },
+                    new ReturnCue { Start = 0f, Exit = 15.94f, Entry = 61.27f, Overlap = .16f },
                     new ReturnCue { Start = 5.57f },
                 },
             };
