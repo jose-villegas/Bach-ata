@@ -12,13 +12,8 @@ using UnityEngine.Rendering;
 namespace BachAta.Effects
 {
     /// <summary>
-    /// Draws the grid as one line mesh in one call. Each frame a Burst job writes every point's
-    /// position (rest + displacement, scrolled) and a brightness that rises with displacement, so
-    /// ripples glow through Bloom. Topology and indices are built once. The same job writes every
-    /// point's displacement into a small half-float texture, published as <c>_GridWarpTex</c> with
-    /// the grid's scrolled origin and spacing: the space the sparks' dither lives in, so their
-    /// pattern bends with the grid. A second submesh of triangles over the same points, with UVs in
-    /// mesh space, shows the death-scar map (<see cref="GridScarSystem"/>).
+    /// Subdivides the spring mesh for finer lighting and dots. Scars use the same surface.
+    /// Sparks sample the original spring displacements in <c>_GridWarpTex</c>.
     /// </summary>
     [UpdateInGroup(typeof(PresentationSystemGroup))]
     public partial class GridRenderSystem : SystemBase
@@ -28,6 +23,7 @@ namespace BachAta.Effects
 
         // Behind every sprite (they sit near z = 0; the camera looks down +z).
         private const float Depth = 5f;
+        private const int Subdivision = 2;
 
         private static readonly int WarpTextureId = Shader.PropertyToID("_GridWarpTex");
         private static readonly int WarpParamsId = Shader.PropertyToID("_GridWarpParams");
@@ -35,7 +31,6 @@ namespace BachAta.Effects
 
         private Mesh mesh;
         private NativeArray<Vertex> vertices;
-        private NativeArray<half2> warpPixels;
         private Texture2D warp;
 
         protected override void OnCreate()
@@ -51,15 +46,9 @@ namespace BachAta.Effects
                 vertices.Dispose();
             }
 
-            if (warpPixels.IsCreated)
-            {
-                warpPixels.Dispose();
-            }
-
             // No grid, no warp: the sparks fall back to screen-space dither.
             Shader.SetGlobalVector(WarpParamsId, Vector4.zero);
             DestroyAsset(warp);
-
             DestroyAsset(mesh);
         }
 
@@ -85,7 +74,7 @@ namespace BachAta.Effects
             }
 
             SystemAPI.TryGetSingleton<MineBurst>(out var burst);
-            new FillJob
+            var surface = new FillJob
             {
                 Grid = grid,
                 Web = web,
@@ -93,14 +82,20 @@ namespace BachAta.Effects
                 Burst = burst,
                 Displacement = displacement,
                 Vertices = vertices,
-                Warp = warpPixels,
-            }.Schedule(grid.Count, 64).Complete();
+            }.Schedule(vertices.Length, 64);
+            var springs = new WarpJob
+            {
+                Displacement = displacement,
+                Pixels = warp.GetPixelData<half2>(0),
+            }.Schedule(grid.Count, 64);
 
-            warp.SetPixelData(warpPixels, 0);
+            // Both uploads need their buffers this frame. Only the surface has extra vertices.
+            JobHandle.CombineDependencies(surface, springs).Complete();
             warp.Apply(false);
             Shader.SetGlobalTexture(WarpTextureId, warp);
             Shader.SetGlobalVector(WarpParamsId, new Vector4(grid.Origin.x, grid.Origin.y - grid.Scroll, grid.Spacing, 1f));
-            Shader.SetGlobalVector(WarpSizeId, new Vector4(grid.Columns, grid.Rows, 0f, 0f));
+            // Sparks and scars address the original grid. Only the dotted shader uses the finer scale.
+            Shader.SetGlobalVector(WarpSizeId, new Vector4(grid.Columns, grid.Rows, grid.Columns * Subdivision, grid.Rows * Subdivision));
 
             mesh.SetVertexBufferData(vertices, 0, 0, vertices.Length, 0,
                 MeshUpdateFlags.DontValidateIndices | MeshUpdateFlags.DontRecalculateBounds | MeshUpdateFlags.DontNotifyMeshUsers);
@@ -108,8 +103,45 @@ namespace BachAta.Effects
             Graphics.RenderMesh(new RenderParams(material) { shadowCastingMode = ShadowCastingMode.Off, layer = Layer }, mesh, 0, Matrix4x4.identity);
             if (SystemAPI.TryGetSingleton<GridScarSettings>(out var scars) && scars.Visible && scars.Surface.IsValid())
             {
-                Graphics.RenderMesh(new RenderParams(scars.Surface.Value) { shadowCastingMode = ShadowCastingMode.Off, layer = Layer }, mesh, 1, Matrix4x4.identity);
+                Graphics.RenderMesh(new RenderParams(scars.Surface.Value) { shadowCastingMode = ShadowCastingMode.Off, layer = Layer }, mesh, 0, Matrix4x4.identity);
             }
+        }
+
+        internal static int2 SurfaceSize(in Grid grid)
+        {
+            return (new int2(grid.Columns, grid.Rows) - 1) * Subdivision + 1;
+        }
+
+        internal static float2 SurfaceOffset(int2 vertex, int columns, NativeArray<float2> displacement)
+        {
+            // Even coordinates reuse a spring. An odd coordinate bisects an edge. At the centre
+            // of a square bisect the right-to-upper diagonal used by ScarMapping.
+            var lower = vertex.y / Subdivision * columns + vertex.x / Subdivision;
+            var right = lower + vertex.x % Subdivision;
+            var upper = lower + vertex.y % Subdivision * columns;
+            return (displacement[right] + displacement[upper]) * 0.5f;
+        }
+
+        internal static int[] Triangles(int2 size)
+        {
+            var indices = new int[(size.x - 1) * (size.y - 1) * 6];
+            var next = 0;
+            for (var row = 0; row + 1 < size.y; row++)
+            {
+                for (var column = 0; column + 1 < size.x; column++)
+                {
+                    var lower = row * size.x + column;
+                    var upper = lower + size.x;
+                    indices[next++] = lower;
+                    indices[next++] = upper;
+                    indices[next++] = lower + 1;
+                    indices[next++] = lower + 1;
+                    indices[next++] = upper;
+                    indices[next++] = upper + 1;
+                }
+            }
+
+            return indices;
         }
 
         private WarningTint Incoming()
@@ -142,9 +174,8 @@ namespace BachAta.Effects
 
         private void Build(in Grid grid)
         {
-            vertices = new NativeArray<Vertex>(grid.Count, Allocator.Persistent);
-            warpPixels = new NativeArray<half2>(grid.Count, Allocator.Persistent);
-
+            var size = SurfaceSize(grid);
+            vertices = new NativeArray<Vertex>(size.x * size.y, Allocator.Persistent);
             // One texel per grid point (x = column, y = row). Half floats filter bilinearly on WebGL 2
             // without extensions, so a lookup between points blends the four around it.
             warp = new Texture2D(grid.Columns, grid.Rows, TextureFormat.RGHalf, false, true)
@@ -154,62 +185,18 @@ namespace BachAta.Effects
                 filterMode = FilterMode.Bilinear,
                 wrapMode = TextureWrapMode.Clamp,
             };
-            mesh = new Mesh { name = "Grid", hideFlags = HideFlags.HideAndDontSave };
-            mesh.SetVertexBufferParams(grid.Count,
+            mesh = new Mesh
+            {
+                name = "Grid",
+                hideFlags = HideFlags.HideAndDontSave,
+                indexFormat = vertices.Length > ushort.MaxValue ? IndexFormat.UInt32 : IndexFormat.UInt16,
+            };
+            mesh.SetVertexBufferParams(vertices.Length,
                 new VertexAttributeDescriptor(VertexAttribute.Position, VertexAttributeFormat.Float32, 3),
                 new VertexAttributeDescriptor(VertexAttribute.Color, VertexAttributeFormat.Float32, 4),
                 new VertexAttributeDescriptor(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 2));
-            mesh.subMeshCount = 2;
-            mesh.SetIndices(Lines(grid), MeshTopology.Lines, 0, false);
-            mesh.SetIndices(Triangles(grid), MeshTopology.Triangles, 1, false);
+            mesh.SetIndices(Triangles(size), MeshTopology.Triangles, 0, false);
             mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 1000f);
-        }
-
-        // Every point joins its right and upper neighbour.
-        private static int[] Lines(in Grid grid)
-        {
-            var indices = new System.Collections.Generic.List<int>(grid.Count * 4);
-            for (var row = 0; row < grid.Rows; row++)
-            {
-                for (var column = 0; column < grid.Columns; column++)
-                {
-                    var index = row * grid.Columns + column;
-                    if (column + 1 < grid.Columns)
-                    {
-                        indices.Add(index);
-                        indices.Add(index + 1);
-                    }
-
-                    if (row + 1 < grid.Rows)
-                    {
-                        indices.Add(index);
-                        indices.Add(index + grid.Columns);
-                    }
-                }
-            }
-
-            return indices.ToArray();
-        }
-
-        // Two triangles per grid square: the surface the scar map is shown on.
-        private static int[] Triangles(in Grid grid)
-        {
-            var indices = new System.Collections.Generic.List<int>((grid.Columns - 1) * (grid.Rows - 1) * 6);
-            for (var row = 0; row + 1 < grid.Rows; row++)
-            {
-                for (var column = 0; column + 1 < grid.Columns; column++)
-                {
-                    var index = row * grid.Columns + column;
-                    indices.Add(index);
-                    indices.Add(index + grid.Columns);
-                    indices.Add(index + 1);
-                    indices.Add(index + 1);
-                    indices.Add(index + grid.Columns);
-                    indices.Add(index + grid.Columns + 1);
-                }
-            }
-
-            return indices.ToArray();
         }
 
         internal readonly struct WarningTint
@@ -288,6 +275,18 @@ namespace BachAta.Effects
         }
 
         [BurstCompile]
+        private struct WarpJob : IJobParallelFor
+        {
+            [ReadOnly] public NativeArray<float2> Displacement;
+            [WriteOnly] public NativeArray<half2> Pixels;
+
+            public void Execute(int index)
+            {
+                Pixels[index] = new half2(Displacement[index]);
+            }
+        }
+
+        [BurstCompile]
         private struct FillJob : IJobParallelFor
         {
             public Grid Grid;
@@ -296,20 +295,21 @@ namespace BachAta.Effects
             public MineBurst Burst;
             [ReadOnly] public NativeArray<float2> Displacement;
             [WriteOnly] public NativeArray<Vertex> Vertices;
-            [WriteOnly] public NativeArray<half2> Warp;
 
             public void Execute(int index)
             {
-                var offset = Displacement[index];
-                var position = Grid.Rest(index) + offset - new float2(0f, Grid.Scroll);
+                var columns = SurfaceSize(Grid).x;
+                var vertex = new int2(index % columns, index / columns);
+                var cell = (float2)vertex / Subdivision;
+                var offset = SurfaceOffset(vertex, Grid.Columns, Displacement);
+                var position = Grid.Origin + cell * Grid.Spacing + offset - new float2(0f, Grid.Scroll);
                 var brightness = 1f + Grid.GlowPerUnit * math.length(offset);
                 Vertices[index] = new Vertex
                 {
                     Position = new float3(position, Depth),
                     Color = Warning.Color(position, Web.Color(position, brightness)) * Visibility(position),
-                    Uv = new float2((float)(index % Grid.Columns) / Grid.Columns, (float)(index / Grid.Columns + Grid.Wraps) / Grid.Rows),
+                    Uv = new float2(cell.x / Grid.Columns, (cell.y + Grid.Wraps) / Grid.Rows),
                 };
-                Warp[index] = new half2(offset);
             }
 
             private readonly float Visibility(float2 point)
