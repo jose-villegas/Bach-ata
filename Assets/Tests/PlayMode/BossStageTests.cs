@@ -87,6 +87,40 @@ namespace BachAta.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator HoverStartsInvisibleWhenRenderedBeforeTheFirstFixedStep()
+        {
+            yield return GameScene.Boot();
+            Assert.That(GameScene.Booted(), Is.True);
+            var world = World.DefaultGameObjectInjectionWorld;
+            var manager = world.EntityManager;
+            using var games = manager.CreateEntityQuery(typeof(GameState));
+            using var bodies = manager.CreateEntityQuery(typeof(BossBody));
+            using var looks = manager.CreateEntityQuery(typeof(BossLook));
+            var shader = looks.GetSingleton<BossLook>().Material.Value.shader;
+            var game = games.GetSingleton<GameState>();
+            game.Stage = EnemySpawnerAuthoring.DefaultStages.Next(34);
+            games.SetSingleton(game);
+            manager.CreateEntity(typeof(BossRequest));
+            world.Unmanaged.GetExistingUnmanagedSystem<BossSpawnSystem>().Update(world.Unmanaged);
+            var body = bodies.GetSingleton<BossBody>();
+            Assert.That(body.Entrance.Kind, Is.EqualTo(EntranceKind.Hover));
+            Assert.That(body.Entrance.Beat, Is.Zero);
+
+            var renderer = world.GetExistingSystemManaged<BossRenderSystem>();
+            renderer.Update();
+            var initial = Resources.FindObjectsOfTypeAll<Material>()
+                .Where(m => m.shader == shader).ToDictionary(m => m, m => m.GetVector("_Reveal").x);
+            body.Entrance.Beat = 1f;
+            bodies.SetSingleton(body);
+            renderer.Update();
+
+            // Only batches that draw during the fade participate; unused effects keep the template opacity.
+            var fading = initial.Where(pair => pair.Key.GetVector("_Reveal").x is > 0f and < 1f).ToArray();
+            Assert.That(fading, Is.Not.Empty);
+            Assert.That(fading.Select(pair => pair.Value), Is.All.Zero);
+        }
+
+        [UnityTest]
         public IEnumerator RegularRunPausesTheWarningSwitchesBothTracksAndResumesWaves()
         {
             var key = HighScores.PlayerPrefsKey;
