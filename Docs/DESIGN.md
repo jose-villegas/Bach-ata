@@ -232,12 +232,13 @@ flowchart LR
 
 ## Shield
 
-The player's `Shield` is one pool of points. A shield pickup adds 10 to it (`PerLevel`, on
-`ShieldAuthoring`) and raises its level by one, up to 4, as many as the gun's upgrades. The level
-only sets the most the pool can hold, level × 10: what it would hold had it lost none. So two
-pickups make level 2, at most 20, though the pool may hold 17 if the first had lost 3 before the
-second came. Run dry, the shield is gone, level and all; it never drops a level while it holds
-points. As it goes, `ShieldBreakSystem` leaves its outline on the grid where the ship was, four
+Each shield pickup adds **12 points** and raises the shield one level, up to four levels
+and **48 points**. At level four, pickups still refill lost points. `ShieldAuthoring`
+sets the points per level and the level limit. A fresh shield can ram a 10 HP Gunship
+and keep 2 points. The next pickup brings it to 14 of 24 points at level two.
+
+The shield keeps its level until it runs out of points, then resets to level zero.
+`ShieldBreakSystem` leaves its outline on the grid where the ship was, four
 times 0.07 s apart, each 1.35 times bigger than the last, so the loss spreads out from the ship. "SHIELD n" shows the new level; reaching the top level, or taking a pickup there, shows
 "MAX SHIELD". The enemies drop it at half their power chance (Scout 2.5%, Turret 6%,
 Gunship 12%), rolled after health and power.

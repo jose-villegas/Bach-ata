@@ -45,7 +45,7 @@ The Loom gets Scouts and Gunships at 2:1. Turrets stop spawning 4 seconds before
 | Sweep · 3.9 s | The threads turn solid and sweep down, trailing sparks along their full length. Fly between the diamonds or shoot one to release its side. |
 | Recovery · 0.15 s | The grid springs back. The opening shifts to the opposite side for the next pass. |
 
-Five passes over 27 seconds. Each diamond takes 25 damage and scores 500 before round bonuses.
+Five passes over 27 seconds. Each diamond has 20 HP and scores 500 before round bonuses.
 Each diamond you destroy has a **25%** base chance to drop a heart. Missing health raises the chance.
 Diamonds that finish their sweep or vanish in a shockwave drop nothing.
 Breaking one releases its side immediately, even on the crossing tick. The harmless thread
@@ -127,7 +127,7 @@ long, after about two and a half minutes, stops where it is.
   `WormLink` (its hole, its place in the chain) and a `HealthOwner` pointing at the hole.
 - **Two sprites alternate**: a loop seen face-on and a bar seen edge-on that reaches into the loops
   either side, each turned along the path, so it reads as a metal chain.
-- **Health is one pool**, on the hole's entity (80 hits). `CollisionSystem` sends a link's hit
+- **Health is one pool**, on the hole's entity (60 hits). `CollisionSystem` sends a link's hit
   there; the kill scores once (2,500, scaled like other kills) and counts as one kill. A ram only
   hurts the player.
 - **A link's hitbox shrinks with it**, so the part still deep in the hole is hard to hit.

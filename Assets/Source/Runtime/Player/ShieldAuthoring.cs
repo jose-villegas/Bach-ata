@@ -8,7 +8,7 @@ namespace BachAta.Player
     public class ShieldAuthoring : MonoBehaviour
     {
         [Tooltip("Points one shield pickup adds to the pool, and how many more each level lets it hold.")]
-        [SerializeField, Min(1)] private int pointsPerLevel = 10;
+        [SerializeField, Min(1)] private int pointsPerLevel = 12;
 
         [Tooltip("The most levels it holds: as many as the gun's upgrades.")]
         [SerializeField, Min(1)] private int levels = 4;
