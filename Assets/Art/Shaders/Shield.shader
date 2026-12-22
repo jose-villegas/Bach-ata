@@ -24,7 +24,7 @@ Shader "BachAta/Shield"
         _LowKeep ("Pixels Kept Running Out", Range(0, 1)) = 0.3125
         _ShipScale ("Ship Quad / Shield Quad", Range(0.1, 1)) = 0.6
         _Offset ("Distance from the Ship (ship quads)", Range(0, 0.4)) = 0.26
-        _Thickness ("Thickness per Level (ship quads)", Range(0, 0.05)) = 0.016
+        _Thickness ("Thickness per Level (ship quads)", Range(0, 0.05)) = 0.0192
         _Glow ("Glow", Range(0, 2)) = 0.5
         _GlowWidth ("Glow Width (ship quads)", Range(0.005, 0.2)) = 0.04
         _Slices ("Glitch Slices", Range(2, 64)) = 18
@@ -49,8 +49,8 @@ Shader "BachAta/Shield"
 
     SubShader
     {
-        Tags { "RenderType" = "Transparent" "Queue" = "Transparent" "RenderPipeline" = "UniversalPipeline" }
-        Blend One One
+        Tags { "RenderType" = "Transparent" "Queue" = "Transparent-5" "RenderPipeline" = "UniversalPipeline" }
+        Blend One OneMinusSrcAlpha
         ZWrite Off
         Cull Off
 
@@ -196,6 +196,8 @@ Shader "BachAta/Shield"
                     Band(ShipDistance(p + float2(split, 0.0)), halfWidth, aa),
                     Band(green, halfWidth, aa),
                     Band(ShipDistance(p - float2(split, 0.0)), halfWidth, aa));
+                // Only the rim masks the grid. The animated field inside still adds light over the ship.
+                half rim = saturate(lit.g);
 
                 // Static: specks near the band, flickering on and off with the ticks.
                 float speck = step(0.985 - 0.05 * hit, Hash(floor(input.uv * 90.0) + tick));
@@ -235,8 +237,8 @@ Shader "BachAta/Shield"
                 keep = lerp(keep, _AlarmKeep, step(_Left, _Alarm));
                 keep = lerp(keep, _LowKeep, step(_Left, _Bare));
                 uint2 pixel = uint2(input.positionCS.xy) & 3u;
-                colour *= step(Bayer[pixel.y * 4u + pixel.x], keep - 1e-4);
-                return half4(colour * lit * flicker * scan * (1.0 + hit), 1.0);
+                half visible = step(Bayer[pixel.y * 4u + pixel.x], keep - 1e-4);
+                return half4(colour * lit * flicker * scan * (1.0 + hit), rim) * visible;
             }
             ENDHLSL
         }

@@ -39,7 +39,7 @@ Material:
     - _Slices: 18
     - _Split: 0.012
     - _Static: 0.5
-    - _Thickness: 0.016
+    - _Thickness: 0.0192
     m_Colors:
     - _BaseColor: {r: 0.6, g: 1.6, b: 2.6, a: 1}
   m_BuildTextureStacks: []

@@ -1,4 +1,4 @@
-"""Draw one Loom diamond in white with a soft alpha halo, like the other neon sprites."""
+"""Draw a Loom diamond with a solid neon rim and a soft halo."""
 from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
@@ -9,8 +9,8 @@ def main():
     corners = [(10, 32), (32, 10), (54, 32), (32, 54)]
     path = [(x * scale, y * scale) for x, y in corners + corners[:2]]
     mask = Image.new("L", (64 * scale, 64 * scale))
-    ImageDraw.Draw(mask).line(path, 255, width=2 * scale, joint="curve")
-    glow = mask.filter(ImageFilter.GaussianBlur(3.2 * scale)).point(lambda a: a * 0.72)
+    ImageDraw.Draw(mask).line(path, 255, width=5 * scale, joint="curve")
+    glow = mask.filter(ImageFilter.GaussianBlur(3.2 * scale)).point(lambda a: a * 0.30)
     sprite = Image.new("RGBA", (64, 64), "white")
     sprite.putalpha(ImageChops.lighter(mask, glow).resize(sprite.size, Image.Resampling.BOX))
     sprite.save(Path("Assets/Art/Neon/Loom.png"))

@@ -357,21 +357,31 @@ namespace BachAta.Tests.Bosses
         }
 
         [Test]
-        public void PlatesHaveANeonEdgeAndTransparentInteriors()
+        public void PlatesHaveASolidRimAndTransparentInteriors()
         {
             for (var kind = PlateKind.Spar; kind <= PlateKind.Arm; kind++)
             {
                 for (uint seed = 1; seed <= 120; seed++)
                 {
                     var shape = new BossPlateShape(seed, kind, BossPlating.Default.Profile(kind));
-                    Assert.That(shape.Paint(0f).a, Is.Zero, $"{kind} seed {seed}");
-                    var peak = 0;
-                    for (var i = 0; i <= 64; i++)
+                    var label = $"{kind} seed {seed}";
+                    Assert.That(shape.Paint(0f).a, Is.Zero, label);
+                    Assert.That(shape.Paint(BossPlateShape.Padding).a, Is.Zero, label);
+                    for (var i = 0; i < 16; i++)
                     {
-                        peak = math.max(peak, shape.Paint(new float2(i / 64f, 0)).a);
+                        var rim = shape.Point(i * math.PI / 8f);
+                        Assert.That(shape.Paint(rim).a, Is.EqualTo(255), label);
                     }
 
-                    Assert.That(peak, Is.GreaterThan(100));
+                    // A single bright texel vanishes when minified. Check both sides of the rim at midspan.
+                    var top = shape.Point(math.PI * 0.5f);
+                    var step = (top - shape.Point(-math.PI * 0.5f)) * 0.02f;
+                    Assert.That(shape.Paint(top - step).a, Is.EqualTo(255), label);
+                    Assert.That(shape.Paint(top + step).a, Is.EqualTo(255), label);
+                    Assert.That(shape.Paint(top - step).b, Is.LessThan(127), label);
+                    Assert.That(shape.Paint(top + step).b, Is.GreaterThan(128), label);
+                    Assert.That(shape.Paint(top).g, Is.GreaterThan(128), label);
+                    Assert.That(shape.Paint(shape.Point(-math.PI * 0.5f)).g, Is.LessThan(127), label);
                 }
             }
         }
@@ -464,7 +474,7 @@ namespace BachAta.Tests.Bosses
 
                         Assert.That(outline.Distance(edge), Is.GreaterThanOrEqualTo(0f), label);
                         Assert.That(math.abs(edge.y), Is.InRange(0.5f * module.Neck, 1.6f * module.Neck), label);
-                        Assert.That(outline.Paint(edge).a, Is.GreaterThan(150), label);
+                        Assert.That(outline.Paint(edge).a, Is.EqualTo(255), label);
                         Assert.That(outline.Paint(new float2(-BossOutline.Padding, edge.y)).a, Is.Zero, label);
                     }
 

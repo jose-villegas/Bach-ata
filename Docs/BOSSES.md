@@ -202,7 +202,7 @@ Destroying a pod clears its own minions and silences its beat. Its partner keeps
 
 Regular bosses reach **1.5×** base HP on round 55. Majors reach **2.025×** on round 60, putting the outer modules at **71–107 HP**. At full power, a stationary spiral gun directly above the muzzle takes 15 hits per second at eight units and 45 at three units.
 
-The [Gielis superformula](https://doi.org/10.3732/ajb.90.3.333) supplies the hollow neon outlines. A second edge suggests thickness. Each colored tip grows from its spar, turning with it. Its circular hitbox stays centered on the lobe. The blue frame has no health or collision.
+The [Gielis superformula](https://doi.org/10.3732/ajb.90.3.333) shapes the thick neon rims around hollow plates and modules. The [blue bevels](BossFinish.webp) catch the light as they turn. A [soft shadow](BossShadows.webp) separates overlapping strokes. Each colored tip grows from its spar, turning with it. Its circular hitbox stays centered on the lobe. The blue frame has no health or collision.
 
 Tune spars, blades, shells, ridges and the central mantle under **Plating**. Each module under **Boss** has its own neck width, flare, curl and bend.
 

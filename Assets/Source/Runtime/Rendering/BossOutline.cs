@@ -75,10 +75,12 @@ namespace BachAta.Rendering
         internal Color32 Paint(float2 point)
         {
             var d = math.abs(Distance(point));
-            // A detached lobe is only a few pixels across, with no trailing attachment to fade.
-            var line = 1f - math.smoothstep(0.036f, 0.092f, small ? d * 0.58f : d);
+            // Leave room between the two sides of the neck even on the narrowest attachment.
+            var stem = neck > 0f ? math.smoothstep(0.85f, 1.25f, -point.x) : 0f;
+            var width = small ? 0.16f : math.lerp(0.12f, 0.085f, stem);
+            var line = 1f - math.smoothstep(width - 0.028f, width + 0.028f, d);
             var glow = 0.36f * math.exp(-10f * d);
-            var fade = small ? 1f : 1f - math.smoothstep(1f, 1.62f, -point.x);
+            var fade = neck > 0f ? 1f - math.smoothstep(1.32f, 1.62f, -point.x) : 1f;
             var opacity = math.saturate(line + glow) * fade;
             return new Color32(255, 255, 255, (byte)(255f * opacity));
         }
@@ -100,7 +102,7 @@ namespace BachAta.Rendering
             return p * aspect;
         }
 
-        // Rasterize once per role and seed. All copies use the same unlit, additive quad.
+        // Rasterize once per role and seed. All copies share the same unlit quad.
         internal Texture2D Texture()
         {
             var texture = new Texture2D(Size, Size, TextureFormat.RGBA32, true, true)

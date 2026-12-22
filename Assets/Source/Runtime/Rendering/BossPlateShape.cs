@@ -10,7 +10,7 @@ namespace BachAta.Rendering
     internal readonly struct BossPlateShape
     {
         private const int Size = 128;
-        internal static readonly float2 Padding = new(1.14f, 1.68f);
+        internal static readonly float2 Padding = new(1.28f, 1.68f);
         private readonly BossOutline outline;
         private readonly float taper;
         private readonly float bend;
@@ -53,31 +53,36 @@ namespace BachAta.Rendering
             return texture;
         }
 
-        // A second, offset contour shows only along the far edge. The centre stays transparent.
         internal Color32 Paint(float2 p)
         {
-            var d = Distance(p);
+            // Narrow links need proportionally more ink to keep a solid rim when minified.
             var width = kind switch
             {
-                PlateKind.Mantle => 0.041f,
-                PlateKind.Spar => 0.12f,
-                PlateKind.Arm => 0.09f,
-                PlateKind.Blade => 0.082f,
-                _ => 0.073f,
+                PlateKind.Mantle => 0.046f,
+                PlateKind.Spar => 0.134f,
+                PlateKind.Arm => 0.10f,
+                PlateKind.Blade => 0.092f,
+                _ => 0.082f,
             };
-            var rim = Stroke(d, width);
-            var far = Stroke(Distance(p + new float2(0f, 0.19f)), width) * math.smoothstep(1f, 1.14f, d);
-            var brightness = math.lerp(0.8f, 1f, math.saturate(0.5f + 0.45f * p.y - 0.2f * p.x));
-            var alpha = math.saturate(rim * brightness + far * 0.38f);
-            return new Color32(255, 255, 255, (byte)(255f * alpha));
+            var distance = Distance(p);
+            var across = (distance - 1f) / width;
+            var t = math.abs(across);
+            var line = 1f - math.smoothstep(1.22f, 1.99f, t);
+            var glow = 1f - math.smoothstep(0f, 3.5f, t);
+            var alpha = math.saturate(line + glow * 0.24f);
+            // Bake the contour normal and signed bevel position once. The shader lights each
+            // rotated copy independently, without a second texture or any change to coverage.
+            var normal = t < 3.5f ? Normal(p, distance) : float2.zero;
+            var rg = (normal * 0.5f + 0.5f) * 255f;
+            var bevel = math.saturate(0.5f + across * 0.25f);
+            return new Color32((byte)rg.x, (byte)rg.y, (byte)(255f * bevel), (byte)(255f * alpha));
         }
 
-        private static float Stroke(float distance, float width)
+        private float2 Normal(float2 p, float distance)
         {
-            var t = math.abs(distance - 1f) / width;
-            var line = 1f - math.smoothstep(0.38f, 1.15f, t);
-            var glow = 1f - math.smoothstep(0f, 3.5f, t);
-            return line + glow * 0.24f;
+            const float step = 0.001f;
+            var gradient = new float2(Distance(p + new float2(step, 0f)), Distance(p + new float2(0f, step))) - distance;
+            return math.normalizesafe(gradient * Padding);
         }
 
         [BurstCompile]
