@@ -39,6 +39,8 @@ On `EnemySpawnerAuthoring` in the Gameplay subscene, **Stages** controls the int
 
 **Regular:** the seed selects a hover, a rising dissolve, a glitch or a walk. Walking requires legs. The feet take turns planting on the grid as the body descends below the HUD. A small shake marks the end.
 
+The hover starts invisible, even when the game draws a frame before the first movement update. [Compare the first frames on round 25](BossHover.webp).
+
 **Major:** the centre rises through the grid. Each beat unfurls another mirrored pair, sending ripples out from both tips. The whole body lifts and slams down, sending a second large wave across the field. On dismantle rounds the centre is an empty frame.
 
 All entrance waves are safe. Shots pass through the boss until it settles. Contact, firing, hatching and attack timers start after the entrance. **Boss → Entrance** sets the timing, shake, rise, curl and spring impulse.

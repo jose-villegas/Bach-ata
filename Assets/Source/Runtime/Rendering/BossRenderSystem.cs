@@ -360,6 +360,8 @@ namespace BachAta.Rendering
             {
                 matrices = new Matrix4x4[capacity];
                 material = new Material(template) { hideFlags = HideFlags.HideAndDontSave };
+                // A hover can render at zero opacity before the first fixed step, but the template starts opaque.
+                lastReveal = material.GetVector(RevealId);
                 Tint(tint);
                 texture = outline;
                 if (outline != null)
