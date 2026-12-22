@@ -24,6 +24,69 @@ namespace BachAta.Tests.PlayMode
     internal class BossStageTests
     {
         [UnityTest]
+        public IEnumerator BridgesKeepBothPhrasesInStepThroughPitchChanges()
+        {
+            var cues = MusicFlow.Tuning.Default.BossReturnCues;
+            yield return CheckBridge(cues[2], 33.23f, 94.5f);
+            yield return CheckBridge(cues[3], 45.33f, 61.27f);
+        }
+
+        private static IEnumerator CheckBridge(MusicFlow.ReturnCue cue, float offset, float entry)
+        {
+            var host = new GameObject("Bridge test");
+            var clip = AudioClip.Create("Silent timeline", 100 * 8000, 1, 8000, false);
+            try
+            {
+                var main = host.AddComponent<AudioSource>();
+                var bridge = host.AddComponent<AudioSource>();
+                var theme = new ThemeBridge(main, bridge);
+                main.clip = clip;
+                main.loop = true;
+                main.Play();
+                theme.Begin(cue);
+                var deadline = Time.realtimeSinceStartup + GameScene.TimeoutSeconds;
+                var heardBridge = false;
+                var heardBoth = false;
+                while (bridge.clip != null && Time.realtimeSinceStartup < deadline)
+                {
+                    var position = bridge.time;
+                    theme.Update(.5f, position < cue.Exit - 1f ? 2f : .88f);
+                    if (position > cue.Start + 1f && position < cue.Exit - .3f)
+                    {
+                        Assert.That(theme.Lead, Is.SameAs(bridge));
+                        Assert.That(main.volume, Is.Zero);
+                        Assert.That(main.time - position, Is.EqualTo(offset).Within(.05f));
+                        heardBridge = true;
+                    }
+
+                    if (bridge.clip != null && main.volume > 0f && bridge.volume > 0f)
+                    {
+                        Assert.That(main.volume * main.volume + bridge.volume * bridge.volume, Is.EqualTo(.25f).Within(.001f));
+                        heardBoth = true;
+                    }
+
+                    yield return null;
+                }
+
+                Assert.That(heardBridge && heardBoth, Is.True);
+                Assert.That(bridge.clip, Is.Null);
+                Assert.That(main.time, Is.EqualTo(entry).Within(.3f));
+                Assert.That(main.isPlaying, Is.True);
+                Assert.That(main.volume, Is.EqualTo(.5f));
+                theme.Begin(cue);
+                theme.Stop();
+                yield return null;
+                Assert.That(bridge.clip, Is.Null);
+                Assert.That(bridge.isPlaying, Is.False);
+            }
+            finally
+            {
+                Object.Destroy(host);
+                Object.Destroy(clip);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator RegularRunPausesTheWarningSwitchesBothTracksAndResumesWaves()
         {
             var key = HighScores.PlayerPrefsKey;
@@ -50,12 +113,6 @@ namespace BachAta.Tests.PlayMode
                 yield return Fight(manager, 5, "Undertow");
                 yield return Fight(manager, 15, "IronChoir");
                 using var waves = manager.CreateEntityQuery(typeof(EnemySpawner));
-                var deadline = Time.realtimeSinceStartup + GameScene.TimeoutSeconds;
-                while (waves.GetSingleton<EnemySpawner>().Phase == SpawnerPhase.Break && Time.realtimeSinceStartup < deadline)
-                {
-                    yield return null;
-                }
-
                 Assert.That(waves.GetSingleton<EnemySpawner>().Phase, Is.EqualTo(SpawnerPhase.Spawning));
             }
             finally
@@ -177,9 +234,39 @@ namespace BachAta.Tests.PlayMode
             var rewardCount = 0;
             var sawFragments = false;
             var sawBlast = false;
+            var sawTail = false;
+            var paused = false;
+            var defeatedAt = Time.time;
+            deadline = Time.realtimeSinceStartup + GameScene.TimeoutSeconds;
+            AudioSource lead = null;
+            float? firstAudibleTime = null;
             while (battle.clip != null && Time.realtimeSinceStartup < deadline)
             {
                 yield return null;
+                if (lead == null)
+                {
+                    lead = round == 5 ? voices.FirstOrDefault(v => !v.loop && v.clip == main.clip) : main;
+                }
+
+                if (!firstAudibleTime.HasValue && lead != null && lead.volume > 0f)
+                {
+                    firstAudibleTime = lead.time;
+                }
+
+                // Keep round 6 off the board. Let round 16 start, then pause before the
+                // unattended ship can take damage during the rest of the fade.
+                if (!paused && firstAudibleTime.HasValue && (round == 5 || waves.GetSingleton<EnemySpawner>().Phase == SpawnerPhase.Spawning))
+                {
+                    GameScene.HudButton("OptionsButton").onClick.Invoke();
+                    paused = true;
+                }
+
+                var elapsed = Time.time - defeatedAt;
+                if (elapsed > 12f && elapsed < 13f && lead != null && lead.volume > 0f)
+                {
+                    sawTail |= battle.isPlaying && battle.volume / lead.volume is > .04f and < .13f;
+                }
+
                 rewardCount = math.max(rewardCount, rewards.CalculateEntityCount());
                 if (!debris.IsEmptyIgnoreFilter)
                 {
@@ -189,11 +276,34 @@ namespace BachAta.Tests.PlayMode
                 }
             }
 
+            Assert.That(Time.time - defeatedAt, Is.EqualTo(15f).Within(.5f));
+            Assert.That(GameScene.Paused(), Is.True);
+            if (round == 5)
+            {
+                Assert.That(lead, Is.Not.Null);
+                Assert.That(lead.isPlaying, Is.True);
+                Assert.That(main.volume, Is.Zero);
+                Assert.That(main.time - lead.time, Is.EqualTo(78.56f).Within(.05f));
+                while (lead.clip != null && Time.realtimeSinceStartup < deadline)
+                {
+                    yield return null;
+                }
+
+                Assert.That(lead.clip, Is.Null);
+                Assert.That(main.time, Is.EqualTo(94.5f).Within(.5f));
+            }
+
+            GameScene.HudButton("DoneButton").onClick.Invoke();
+            yield return null;
+
             Assert.That(sawFragments, Is.True);
             Assert.That(rewardCount, Is.InRange(round == 15 ? 3 : 1, 3));
             Assert.That(games.GetSingleton<GameState>().Score, Is.GreaterThan(before));
             Assert.That(sawBlast, Is.EqualTo(round == 15));
+            Assert.That(sawTail, Is.True, "Boss music should linger under the restored theme.");
             Assert.That(battle.clip, Is.Null);
+            var cue = round == 5 ? 0f : 49.88f;
+            Assert.That(firstAudibleTime, Is.EqualTo(cue).Within(.5f));
             Assert.That(main.pitch, Is.GreaterThanOrEqualTo(.99f));
             Assert.That(main.volume, Is.GreaterThanOrEqualTo(sounds.MusicVolume * .19f));
             Assert.That(games.GetSingleton<GameState>().IsPlaying, Is.True);

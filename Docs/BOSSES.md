@@ -15,6 +15,22 @@ After the last ordinary enemy leaves, reinforcements stop. Worms wind back into 
 - **Violet:** *Undertow* (136 BPM) signals a regular boss.
 - **Orange with a gold edge:** every third boss is a major. *Iron Choir* (150 BPM) brings in a heavier, syncopated beat. Watch for Shock Ring → Rotor on core fights and Pincers → Mines on dismantle fights with pods.
 
+[Compare 15-second and six-second fades](BossReturn.mp3) · *Iron Choir* at **0:00** and **0:25**, *Undertow* at **0:50** and **1:15**. Each pair plays the 15-second fade first. The boss falls three seconds into each example.
+
+The main theme fades back over **four seconds**. The boss music fades out over **15 seconds**, reaching half volume at 7.5 seconds and about 10% at 12 seconds. The HUD’s **Music Tuning** sets each duration separately.
+
+[Compare the opening cuts](BossOpening.mp3) · **0:00** and **0:20** cut before the drum hit at **0:16.64**. **0:10** and **0:30** keep the hit. Hear the full revised bridges at **0:40** and **1:10**.
+
+Successive wins cycle through five returns. Each jump blends the two phrases over the last 160 ms before the cut.
+
+1. Opening **0:00 → 0:15.94**, then **1:34.50**.
+2. Breakdown **0:49.88**, playing straight through.
+3. Breakdown **0:47.10 → 1:01.27**, then **1:34.50**.
+4. Opening **0:00 → 0:15.94**, then **1:01.27**.
+5. Quiet opening **0:05.57**, playing straight through.
+
+[Compare the two endings](BossReprise.mp3) · **0:00** original continuation, **0:30** new bridge. Both use the original four-second boss fade. Listen at **0:17** and **0:47** for where the paths diverge.
+
 On `EnemySpawnerAuthoring` in the Gameplay subscene, **Stages** controls the interval, warning, colours and health. **Every Rounds** below 2 disables scheduled fights. **Major Every** at 0 disables majors. Module HP grows 5% per encounter up to 1.5× base, with another 1.35× multiplier on majors. Majors request four pairs of sockets, including two brood pods when enabled. The same spacing and firing-lane checks apply.
 
 ## Entrances

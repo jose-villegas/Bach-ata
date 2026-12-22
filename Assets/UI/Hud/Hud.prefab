@@ -1896,6 +1896,29 @@ MonoBehaviour:
     TapeStopSeconds: 1.5
     FadeInSeconds: 2
     BossPitchDrop: 0.32
+    BossReturnSeconds: 4
+    BossFadeOutSeconds: 15
+    BossReturnCues:
+    - Start: 0
+      Exit: 15.94
+      Entry: 94.5
+      Overlap: 0.16
+    - Start: 49.88
+      Exit: 0
+      Entry: 0
+      Overlap: 0
+    - Start: 47.1
+      Exit: 61.27
+      Entry: 94.5
+      Overlap: 0.16
+    - Start: 0
+      Exit: 15.94
+      Entry: 61.27
+      Overlap: 0.16
+    - Start: 5.57
+      Exit: 0
+      Entry: 0
+      Overlap: 0
   flanger:
     MinDelaySeconds: 0.0003
     MaxDelaySeconds: 0.01

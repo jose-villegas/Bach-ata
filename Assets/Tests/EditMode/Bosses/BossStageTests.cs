@@ -297,11 +297,12 @@ namespace BachAta.Tests.Bosses
             var top = new float2(0, 4);
             var bottom = -top;
             var mix = new BattleMix();
+            var tuning = MusicFlow.Tuning.Default;
             var previous = 1f;
             for (var frame = 0; frame <= 240; frame++)
             {
                 stage.Warning = frame / 240f;
-                mix.Tick(new GameState { Stage = stage }, true, .01f);
+                mix.Tick(new GameState { Stage = stage }, true, 1f / 60f, tuning);
                 Assert.That(mix.Normal, Is.InRange(0f, previous));
                 Assert.That(mix.Normal * mix.Normal + mix.Boss * mix.Boss, Is.EqualTo(1f).Within(.00001f));
                 previous = mix.Normal;
@@ -313,7 +314,7 @@ namespace BachAta.Tests.Bosses
                 }
             }
 
-            mix.Tick(new GameState { Stage = stage, BossRemaining = 1 }, true, .01f);
+            mix.Tick(new GameState { Stage = stage, BossRemaining = 1 }, true, 1f / 60f, tuning);
             Assert.That(mix.Boss, Is.EqualTo(1f));
             Assert.That(mix.Normal, Is.Zero);
             stage.Warning = 1.25f / stages.Sweeps;
@@ -334,27 +335,149 @@ namespace BachAta.Tests.Bosses
         public void LateDecodeCrossfadesFromTheFallbackAndGameOverKeepsTheTapeStopOnTheBoss()
         {
             var mix = new BattleMix();
+            var tuning = MusicFlow.Tuning.Default;
             var state = new GameState { Stage = EnemySpawnerAuthoring.DefaultStages.Next(14), BossRemaining = 100 };
-            mix.Tick(state, false, .5f);
+            mix.Tick(state, false, 1f, tuning);
             Assert.That(mix.Normal, Is.EqualTo(1f));
             Assert.That(mix.Slowdown, Is.Zero);
             Assert.That(mix.Boss, Is.Zero);
-            mix.Tick(state, true, .25f);
+            mix.Tick(state, true, .5f, tuning);
             Assert.That(mix.Normal, Is.GreaterThan(mix.Boss));
             Assert.That(mix.Boss, Is.Positive);
-            mix.Tick(state, true, .75f);
+            mix.Tick(state, true, 1.5f, tuning);
             state.Phase = GamePhase.GameOver;
-            mix.Tick(state, false, .5f);
+            Assert.That(mix.Tick(state, false, 1f, tuning), Is.Null);
             Assert.That(mix.Boss, Is.EqualTo(1f));
             Assert.That(mix.Normal, Is.Zero);
+        }
+
+        [Test]
+        public void WinsAlternateQuietPhrasesAndSeekOnlyOnceWhileSilent()
+        {
+            var mix = new BattleMix();
+            var tuning = MusicFlow.Tuning.Default;
+            var fight = new GameState { Stage = EnemySpawnerAuthoring.DefaultStages.Next(4), BossRemaining = 1 };
+            var rotation = new[]
+            {
+                (0f, 94.5f), (49.88f, 0f), (47.1f, 94.5f),
+                (0f, 61.27f), (5.57f, 0f), (0f, 94.5f),
+            };
+            foreach (var (start, entry) in rotation)
+            {
+                Assert.That(mix.Tick(fight, true, 2f, tuning), Is.Null);
+                var cue = mix.Tick(default, false, .01f, tuning);
+                Assert.That(cue?.Start, Is.EqualTo(start));
+                Assert.That(cue?.Entry, Is.EqualTo(entry));
+                Assert.That(mix.Normal, Is.Zero);
+                Assert.That(mix.Slowdown, Is.Zero);
+                Assert.That(mix.Tick(default, false, 0f, tuning), Is.Null);
+                Assert.That(mix.Tick(default, false, .5f, tuning), Is.Null);
+                Assert.That(mix.Normal, Is.InRange(.01f, .05f));
+                Assert.That(mix.Boss, Is.InRange(.99f, 1f));
+                Assert.That(mix.Tick(default, false, 1.5f, tuning), Is.Null);
+                Assert.That(mix.Normal, Is.EqualTo(.5f).Within(.0001f));
+                Assert.That(mix.Boss, Is.InRange(.95f, .96f));
+                Assert.That(mix.Tick(default, false, 2f, tuning), Is.Null);
+                Assert.That(mix.Normal, Is.EqualTo(1f));
+                Assert.That(mix.Boss, Is.InRange(.82f, .83f));
+                Assert.That(mix.Tick(default, false, 3.5f, tuning), Is.Null);
+                Assert.That(mix.Boss, Is.EqualTo(.5f).Within(.0001f));
+                Assert.That(mix.Tick(default, false, 4.5f, tuning), Is.Null);
+                Assert.That(mix.Boss, Is.EqualTo(.104f).Within(.0001f));
+                Assert.That(mix.Tick(default, false, 3f, tuning), Is.Null);
+                Assert.That(mix.Normal, Is.EqualTo(1f));
+                Assert.That(mix.Boss, Is.Zero);
+            }
+        }
+
+        [TestCase(0, 94.5f)]
+        [TestCase(3, 61.27f)]
+        public void OpeningHandsOffAfterTheBossFadeAndBeforeTheDrums(int index, float entry)
+        {
+            var tuning = MusicFlow.Tuning.Default;
+            var cue = tuning.BossReturnCues[index];
+            Assert.That(cue.CanSplice(175f), Is.True);
+            Assert.That(cue.Start, Is.Zero);
+            Assert.That(cue.Exit - cue.Overlap, Is.GreaterThan(tuning.BossFadeOutSeconds * (1f + tuning.MaxSpeedUp)));
+            Assert.That(cue.Exit, Is.EqualTo(15.94f));
+            Assert.That(cue.EntryStart + cue.Exit, Is.EqualTo(entry).Within(.001f));
+            Assert.That(cue.Blend(15.77f), Is.Zero);
+            Assert.That(cue.Blend(15.86f), Is.EqualTo(.5f).Within(.001f));
+            Assert.That(cue.Blend(15.94f), Is.EqualTo(1f));
+            Assert.That(cue.Blend(16.64f), Is.EqualTo(1f));
+        }
+
+        [Test]
+        public void ThirdBridgeLinesUpThePickupEighteenBarsLater()
+        {
+            var cues = MusicFlow.Tuning.Default.BossReturnCues;
+            Assert.That(cues[1].CanSplice(175f) || cues[4].CanSplice(175f), Is.False);
+            var cue = cues[2];
+            Assert.That(cue.CanSplice(175f), Is.True);
+            Assert.That(cue.EntryStart - cue.Start, Is.EqualTo(18 * 4 * 60f / 130f).Within(.002f));
+            Assert.That(cue.EntryStart + (cue.Exit - cue.Start), Is.EqualTo(94.5f).Within(.001f));
+            Assert.That(cue.Blend(61.04f), Is.Zero);
+            Assert.That(cue.Blend(61.19f), Is.EqualTo(.5f).Within(.001f));
+            Assert.That(cue.Blend(61.27f), Is.EqualTo(1f));
+            Assert.That(cue.CanSplice(90f), Is.False);
+            cue.Overlap = 15f;
+            Assert.That(cue.CanSplice(175f), Is.False);
+        }
+
+        [Test]
+        public void PracticeVictoryUsesTheConfiguredCueAndFade()
+        {
+            var mix = new BattleMix();
+            var tuning = MusicFlow.Tuning.Default;
+            tuning.BossReturnSeconds = 6f;
+            tuning.BossFadeOutSeconds = 2f;
+            tuning.BossReturnCues = new[] { new MusicFlow.ReturnCue { Start = 12f } };
+            var state = new GameState { Practice = BossGoal.Dismantle };
+            mix.Tick(state, true, .01f, tuning);
             state.Phase = GamePhase.Victory;
-            state.Stage = default;
-            mix.Tick(state, false, .5f);
-            Assert.That(mix.Boss, Is.EqualTo(mix.Normal).Within(.0001f));
+            Assert.That(mix.Tick(state, false, .01f, tuning)?.Start, Is.EqualTo(12f));
+            Assert.That(mix.Tick(state, false, 1f, tuning), Is.Null);
+            Assert.That(mix.Boss, Is.EqualTo(.5f).Within(.0001f));
+            Assert.That(mix.Tick(state, false, 2f, tuning), Is.Null);
+            Assert.That(mix.Boss, Is.Zero);
+            Assert.That(mix.Normal, Is.EqualTo(.5f).Within(.0001f));
+        }
+
+        [Test]
+        public void GameOverKeepsTheRemainingBossMusicOnTheTapeStop()
+        {
+            var mix = new BattleMix();
+            var tuning = MusicFlow.Tuning.Default;
+            mix.Tick(new GameState { Practice = BossGoal.Core }, true, .01f, tuning);
+            mix.Tick(new GameState { Phase = GamePhase.Victory }, false, .01f, tuning);
+            mix.Tick(default, false, 12f, tuning);
+            var remaining = mix.Boss;
+            Assert.That(remaining, Is.EqualTo(.104f).Within(.0001f));
+            Assert.That(mix.Tick(new GameState { Phase = GamePhase.GameOver }, false, 2f, tuning), Is.Null);
+            Assert.That(mix.Boss, Is.EqualTo(remaining));
+            Assert.That(mix.Normal, Is.EqualTo(1f));
+        }
+
+        [Test]
+        public void AnUnloadedOrPartlyFadedBossNeverSeeksTheAudibleTheme()
+        {
+            var mix = new BattleMix();
+            var tuning = MusicFlow.Tuning.Default;
+            var fight = new GameState { Stage = EnemySpawnerAuthoring.DefaultStages.Next(14), BossRemaining = 1 };
+            var victory = new GameState { Phase = GamePhase.Victory };
+            mix.Tick(fight, false, 4f, tuning);
+            Assert.That(mix.Tick(victory, false, .1f, tuning), Is.Null);
+            mix.Tick(fight, true, 1f, tuning);
+            Assert.That(mix.Tick(victory, false, .1f, tuning), Is.Null);
+            Assert.That(mix.Slowdown, Is.InRange(.4f, .5f));
+            Assert.That(mix.Tick(victory, false, 1f, tuning), Is.Null);
             Assert.That(mix.Slowdown, Is.Zero);
-            mix.Tick(state, false, .5f);
             Assert.That(mix.Boss, Is.Zero);
             Assert.That(mix.Normal, Is.EqualTo(1f));
+            mix.Tick(fight, true, 2f, tuning);
+            Assert.That(mix.Tick(victory, false, .1f, tuning), Is.EqualTo(tuning.BossReturnCues[0]));
+            Assert.That(mix.Tick(default, false, 2f, tuning), Is.Null);
+            Assert.That(mix.Normal, Is.EqualTo(.5f).Within(.0001f));
         }
 
         [Test]

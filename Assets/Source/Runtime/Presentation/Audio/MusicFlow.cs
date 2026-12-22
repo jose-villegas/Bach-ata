@@ -50,6 +50,15 @@ namespace BachAta.Presentation.Audio
             [Tooltip("Pitch drop of the outgoing theme as the boss track fades in.")]
             [Range(0f, 0.7f)] public float BossPitchDrop;
 
+            [Tooltip("Seconds to bring the main theme back after a boss falls.")]
+            [Min(0f)] public float BossReturnSeconds;
+
+            [Tooltip("Seconds for the boss track to fade away, independent of the main theme's return.")]
+            [Min(0f)] public float BossFadeOutSeconds;
+
+            [Tooltip("Successive wins cycle through these phrases in the main clip.")]
+            public ReturnCue[] BossReturnCues;
+
             public static Tuning Default => new()
             {
                 KillGain = 0.05f,
@@ -66,7 +75,45 @@ namespace BachAta.Presentation.Audio
                 TapeStopSeconds = 1.5f,
                 FadeInSeconds = 2f,
                 BossPitchDrop = 0.32f,
+                BossReturnSeconds = 4f,
+                BossFadeOutSeconds = 15f,
+                BossReturnCues = new[]
+                {
+                    new ReturnCue { Start = 0f, Exit = 15.94f, Entry = 94.5f, Overlap = .16f },
+                    new ReturnCue { Start = 49.88f },
+                    new ReturnCue { Start = 47.1f, Exit = 61.27f, Entry = 94.5f, Overlap = .16f },
+                    new ReturnCue { Start = 0f, Exit = 15.94f, Entry = 61.27f, Overlap = .16f },
+                    new ReturnCue { Start = 5.57f },
+                },
             };
+        }
+
+        [Serializable]
+        public struct ReturnCue
+        {
+            [Tooltip("Start of the bridge in the main clip, in seconds.")]
+            [Min(0f)] public float Start;
+
+            [Tooltip("End of the bridge, in clip seconds. Leave at zero for continuous playback.")]
+            [Min(0f)] public float Exit;
+
+            [Tooltip("Position in the later phrase that lines up with Exit, in clip seconds.")]
+            [Min(0f)] public float Entry;
+
+            [Tooltip("Seconds to crossfade just before Exit.")]
+            [Min(0f)] public float Overlap;
+
+            internal readonly float EntryStart => Start + (Entry - Exit);
+
+            internal readonly bool CanSplice(float length)
+            {
+                return Start >= 0f && Overlap > 0f && Exit - Start >= Overlap && Entry > Exit && Entry < length;
+            }
+
+            internal readonly float Blend(float position)
+            {
+                return Mathf.InverseLerp(Exit - Overlap, Exit, position);
+            }
         }
 
         /// <summary>
