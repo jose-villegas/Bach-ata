@@ -298,21 +298,22 @@ flowchart LR
         Impulse[Impulse job] --> Spring[Spring job] --> Move[Move job]
     end
     Move --> Buffers[(GridDisplacement, GridVelocity)]
-    Buffers --> Render[GridRenderSystem: one line mesh, brighter where stretched]
+    Buffers --> Render["GridRenderSystem: split each square into four"]
+    Render --> Light["Dotted surface with per-vertex lighting"]
 ```
 
 | Choice | Why |
 |---|---|
-| Spring-mass points (about 1,000), three parallel Burst jobs | real overshoot and travelling waves, the Geometry Wars look; an overdamped field only dents |
+| [23 × 38 spring points drive 45 × 75 mesh vertices](GridDensity.webp) | edge and diagonal midpoints add lighting samples while preserving the original waves and web attacks |
 | Displacement and velocity in separate buffers | the spring job reads one and writes the other: no data races across threads |
 | Freezes when the round is over | the whole scene holds still behind the result dialog |
 | Scrolls down, and shifts rows on wrap | 1942's vertical flight; ripples ride the scroll instead of jumping |
 | Behind the start menu it scrolls faster (`GridCruise`), and the ship leaves a wake: the top gun's volley fired backward from its tail with no shots, each point pushing the grid as a bullet does, at a share of the top gun's push; START stops the volleys and eases the scroll back over the settle time while the wake fades | the ship reads as cruising fast; the wake is the shots' own ripple, so it looks like the game's; it fires only before the round, so the ship flying home never meets it |
-| One line mesh, vertex brightness from displacement, additive HDR shader | one draw call; ripples glow through Bloom; WebGL 2 safe |
+| [Dark blue grid](DottedGrid.webp) with faint dots inside each square, larger dots along the edges and bold intersections | one draw call; mesh UVs keep dots and scars together through ripples and scroll wraps |
 | Bullets nudge the four points around them (bilinear), in one Burst job | the grid ripples along bullet streams; a few operations per bullet, so tens of thousands stay under a millisecond |
 | Player bullets push `PlayerBulletGrowth`^weapon level harder, set once per chunk | every power-up visibly deepens the warp; no per-bullet cost |
-| Every number on `GridAuthoring` (mesh, springs, explosion push, bullets, wake, glow) | tuned in the Inspector, live with the subscene open in play mode |
-| Lines take the colour of what is above them: `GlowCapture` renders the sprites into a small HDR texture with mips, the grid shader samples it (mip level = radius) | automatic for anything drawn; cost does not grow with the bullet count (one extra low-res draw of the sprites) |
+| `GridAuthoring` controls the springs, spacing, pushes and wake. `Grid.mat` controls dots, colour and glow. | both can be tuned in the Inspector |
+| [Grid lighting](BossGridGlow.webp): `GlowCapture` renders sprites into a small HDR texture. Each vertex samples a sharp and a blurred mip. | the frame lights nearby dots blue while the grid under each weapon keeps its colour |
 
 ## Win conditions (editor-configurable)
 
