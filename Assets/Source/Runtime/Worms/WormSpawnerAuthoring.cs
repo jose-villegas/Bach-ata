@@ -119,7 +119,7 @@ namespace BachAta.Worms
         [SerializeField] private float spinDegrees = 60f;
 
         [Tooltip("Player bullet hits to bring it down, at one damage each.")]
-        [SerializeField, Min(1)] private int health = 80;
+        [SerializeField, Min(1)] private int health = 60;
         [SerializeField, Min(0)] private int score = 2500;
 
         [Header("Death")]

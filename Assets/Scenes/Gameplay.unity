@@ -180,7 +180,7 @@ MonoBehaviour:
     StartInset: 3.5
     PullRadius: 2.2
     PullStrength: 0.83
-    Health: 25
+    Health: 20
     Score: 500
   holeRadius: 2
   depth: -0.99
@@ -201,7 +201,7 @@ MonoBehaviour:
   linkRadius: 0.3
   emergeDegrees: 220
   spinDegrees: 60
-  health: 80
+  health: 60
   score: 2500
   healthPickup: {fileID: 3377966986096143855, guid: 2f58cd0c6e0665144bd0589b62f98e0b, type: 3}
   powerPickup: {fileID: 1791655477646417515, guid: 7bf7197b68348a341acedf84eccf5543, type: 3}
@@ -577,7 +577,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 45a402b7b6eb414da5f5beedd8b7ee7c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: BachAta.Runtime::BachAta.Player.ShieldAuthoring
-  pointsPerLevel: 10
+  pointsPerLevel: 12
   levels: 4
   radius: 0.65
   size: 2

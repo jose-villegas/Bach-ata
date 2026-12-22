@@ -4,6 +4,7 @@ using BachAta.Combat;
 using BachAta.Enemies;
 using BachAta.Looms;
 using BachAta.Pickups;
+using BachAta.Player;
 using BachAta.Presentation.Audio;
 using BachAta.Presentation.Hud;
 using BachAta.Presentation.Loading;
@@ -40,6 +41,15 @@ namespace BachAta.Tests.PlayMode
             Assert.That(Object.FindAnyObjectByType<SoundCues>(), Is.Not.Null, "sound cues not wired on the HUD");
             Assert.That(GameScene.Phase(), Is.EqualTo(GamePhase.Playing), "the round never left Ready");
             Assert.That(Object.FindAnyObjectByType<LoadingScreen>(), Is.Null, "loading screen still showing");
+
+            var manager = World.DefaultGameObjectInjectionWorld.EntityManager;
+            using var shields = manager.CreateEntityQuery(typeof(PlayerTag), typeof(Shield));
+            var shield = shields.GetSingleton<Shield>();
+            foreach (var expected in new[] { 12, 24, 36, 48, 48 })
+            {
+                ShieldMath.Gain(ref shield);
+                Assert.That(shield.Points, Is.EqualTo(expected));
+            }
         }
 
         [UnityTest]
@@ -92,6 +102,9 @@ namespace BachAta.Tests.PlayMode
                 Assert.That(manager.HasComponent<TurretTag>(prefabs[i].Prefab), Is.EqualTo(i == 2));
             }
 
+            var gunship = prefabs[prefabs.Length - 1].Prefab;
+            Assert.That(manager.GetComponentData<Health>(gunship).Max, Is.EqualTo(10));
+
             using var waves = manager.CreateEntityQuery(typeof(WormSpawner));
             using var game = manager.CreateEntityQuery(typeof(GameState));
             using var folds = manager.CreateEntityQuery(typeof(LoomFold));
@@ -100,6 +113,7 @@ namespace BachAta.Tests.PlayMode
             var settings = manager.GetComponentData<WormSettings>(waves.GetSingletonEntity());
             var rules = manager.GetComponentData<WinRules>(game.GetSingletonEntity());
             Assert.That(rules.HealthPity, Is.EqualTo(.3f));
+            Assert.That(settings.Health, Is.EqualTo(60));
             Assert.That(settings.Loom.Passes, Is.EqualTo(5));
             Assert.That(settings.Loom.DissolveSeconds, Is.Positive);
             Assert.That(settings.Loom.ReleaseKick, Is.Positive);
@@ -129,7 +143,7 @@ namespace BachAta.Tests.PlayMode
                 {
                     Assert.That(manager.GetComponentData<LoomFold>(core).Moving, Is.False);
                     Assert.That(manager.GetComponentData<CircleCollider>(core).Radius, Is.Zero);
-                    Assert.That(manager.GetComponentData<Health>(core).Max, Is.EqualTo(25));
+                    Assert.That(manager.GetComponentData<Health>(core).Max, Is.EqualTo(20));
                     AssertHeartDrop(manager, core, .25f);
                     var sprite = manager.GetSharedComponent<RenderSprite>(core);
                     Assert.That(sprite.Material.Value.name, Is.EqualTo("Loom"));

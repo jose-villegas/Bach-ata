@@ -62,7 +62,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f678a01fd5bd6d0449d835357da6900f, type: 3}
   m_Name: 
   m_EditorClassIdentifier: BachAta.Runtime::BachAta.Combat.HealthAuthoring
-  health: 12
+  health: 10
   hitboxRadius: 0.65
 --- !u!114 &599749221972922152
 MonoBehaviour:
