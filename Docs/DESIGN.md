@@ -461,7 +461,7 @@ flowchart LR
 Own renderer instead of Entities Graphics (no Web support). One quad mesh, one call per material,
 WebGL 2 safe. Also runs in the editor world, so baked sprites show while editing.
 
-**Neon look** (Geometry Wars style): each sprite is a white vector outline whose alpha carries a soft glow, tinted by an HDR material colour and drawn additively; URP Bloom (`NeonBloom` volume) turns the over-1.0 colours into glow. Additive blending needs no sorting, so the instanced batches stay one call per material.
+**[Neon outlines](UnitOutlines.webp)**: ships, boss parts and pickups have solid strokes, soft halos and open centres. Material queues draw the grid first, then the outlines, then additive bullets and effects. The bright HDR rims glow through URP Bloom (`NeonBloom`).
 
 **2D** is the game, not the renderer: a 2D project with an orthographic camera and everything on the XY plane.
 Sprites are ECS quads rather than `SpriteRenderer`s, because a `SpriteRenderer` needs a GameObject per bullet

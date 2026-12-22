@@ -13,7 +13,7 @@ namespace BachAta.Rendering
     [UpdateInGroup(typeof(PresentationSystemGroup))]
     public partial class LoomRenderSystem : SystemBase
     {
-        // WormBar's bright stroke covers 52 by 4 pixels of its 64-pixel quad.
+        // Keep the same reference width as the boss strokes that share the WormBar texture.
         private const float LengthScale = 64f / 52f;
         private const float WidthScale = 64f / 4f;
         private const int MaxDashes = 32;

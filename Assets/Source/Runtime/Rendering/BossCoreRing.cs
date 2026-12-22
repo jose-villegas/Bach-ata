@@ -45,10 +45,10 @@ namespace BachAta.Rendering
             var near = math.saturate(0.5f - 0.5f * point.y);
             var radius = math.length(point);
             var d = math.abs(radius - 1f);
-            var line = 1f - math.smoothstep(0.045f, 0.125f, d);
+            var line = 1f - math.smoothstep(0.094f, 0.174f, d);
             var glow = 0.32f * (1f - math.smoothstep(0f, 0.31f, d));
             var centre = 1f - math.smoothstep(0.06f, 0.34f, radius);
-            var alpha = centre + math.saturate(line + glow) * math.lerp(0.55f, 1f, near);
+            var alpha = centre + math.saturate(line + glow);
             var light = math.max(near, centre);
             return new Color32(255, (byte)(45f + 210f * light * light), (byte)(255f - 96f * near), (byte)(255f * alpha));
         }

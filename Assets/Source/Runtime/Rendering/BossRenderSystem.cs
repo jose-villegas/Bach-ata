@@ -86,14 +86,14 @@ namespace BachAta.Rendering
                 if (batches[index] == null)
                 {
                     var shape = new BossPlateShape(body.Seed, plate.Kind, plating.Profile(plate.Kind));
-                    batches[index] = new Batch(template, plating.Tint, plates.Length, shape.Texture());
+                    batches[index] = Batch.Outline(template, plating.Tint, plates.Length, shape.Texture(), Layer.Armor + (int)plate.Kind);
                 }
             }
 
             var links = new BossPlateShape(body.Seed, PlateKind.Arm, plating.Profile(PlateKind.Arm));
-            batches[Plates + (int)PlateKind.Arm] = new Batch(template, plating.Tint,
-                BossArm.MaxPlates + BossSpecial.MaxMounts * BossSpecial.Links, links.Texture());
-            batches[Ring] = new Batch(template, settings.Projector.Tint, 40);
+            batches[Plates + (int)PlateKind.Arm] = Batch.Outline(template, plating.Tint,
+                BossArm.MaxPlates + BossSpecial.MaxMounts * BossSpecial.Links, links.Texture(), Layer.Armor + (int)PlateKind.Arm);
+            batches[Ring] = Batch.Outline(template, settings.Projector.Tint, 40, null, Layer.Rings);
             batches[Guard] = new Batch(template, settings.Projector.Tint * new float3(0.35f, 0.8f, 1f), 96);
             batches[Strands] = new Batch(template, settings.Specials.WebTint, 96);
             batches[Warning] = new Batch(template, settings.Drive.Tint, 640);
@@ -103,7 +103,7 @@ namespace BachAta.Rendering
             batches[Glitch] = new Batch(template, settings.Projector.Tint, bursts);
             if (joints[0].Role == BossRole.Core)
             {
-                batches[CoreRings] = new Batch(template, settings.Core.Tint, BossCoreRing.Count, BossCoreRing.Texture());
+                batches[CoreRings] = Batch.Outline(template, settings.Core.Tint, BossCoreRing.Count, BossCoreRing.Texture(), Layer.Rings);
             }
 
             foreach (var joint in joints)
@@ -113,10 +113,10 @@ namespace BachAta.Rendering
                 {
                     var module = settings.Module(joint.Role);
                     var shape = new BossOutline(body.Seed, module);
-                    batches[index] = new Batch(template, module.Tint, joints.Length, shape.Texture());
+                    batches[index] = Batch.Outline(template, module.Tint, joints.Length, shape.Texture(), Layer.Module);
                     if (joint.Role == BossRole.Brood)
                     {
-                        batches[Flock] = new Batch(template, module.Tint, BossBrood.MaxActive, shape.Offspring().Texture());
+                        batches[Flock] = Batch.Outline(template, module.Tint, BossBrood.MaxActive, shape.Offspring().Texture(), Layer.Module);
                     }
                 }
             }
@@ -341,15 +341,28 @@ namespace BachAta.Rendering
             {
                 math.sincos((phase + k / 40f) * math.PI * 2f, out var s, out var c);
                 var next = centre + radius * new float2(c, s);
-                batches[Ring].Stroke(previous, next, radius * 0.06f);
+                batches[Ring].Stroke(previous, next, radius * 0.085f);
                 previous = next;
             }
+        }
+
+        // Grid and scars come first. Bullets and attack warnings stay additive above every rim.
+        private enum Layer
+        {
+            Armor = (int)RenderQueue.Transparent - 90,
+            Module = (int)RenderQueue.Transparent - 80,
+            Rings = (int)RenderQueue.Transparent - 70,
         }
 
         private sealed class Batch
         {
             private static readonly int RevealId = Shader.PropertyToID("_Reveal");
             private static readonly int TintId = Shader.PropertyToID("_BaseColor");
+            private static readonly int SourceId = Shader.PropertyToID("_SrcBlend");
+            private static readonly int DestinationId = Shader.PropertyToID("_DstBlend");
+            private static readonly int ShadowId = Shader.PropertyToID("_Shadow");
+            private static readonly int BevelId = Shader.PropertyToID("_Bevel");
+            private static readonly int HaloId = Shader.PropertyToID("_Halo");
             private readonly Matrix4x4[] matrices;
             private readonly Material material;
             private readonly Texture2D texture;
@@ -364,8 +377,26 @@ namespace BachAta.Rendering
                 texture = outline;
                 if (outline != null)
                 {
+                    // The halo samples coarser mips. Blend between them as the part shrinks or turns.
+                    outline.filterMode = FilterMode.Trilinear;
                     material.SetTexture("_BaseMap", outline);
                 }
+                else
+                {
+                    // Shared bar segments form continuous effects, not individual shadow casters.
+                    material.SetVector(ShadowId, Vector4.zero);
+                    material.SetFloat(HaloId, 0f);
+                }
+            }
+
+            internal static Batch Outline(Material template, float3 tint, int capacity, Texture2D texture, Layer layer)
+            {
+                var batch = new Batch(template, tint, capacity, texture);
+                batch.material.SetFloat(SourceId, (float)BlendMode.One);
+                batch.material.SetFloat(DestinationId, (float)BlendMode.OneMinusSrcAlpha);
+                batch.material.SetFloat(BevelId, layer < Layer.Module ? 1f : 0f);
+                batch.material.renderQueue = (int)layer;
+                return batch;
             }
 
             internal void Tint(float3 tint)
@@ -380,7 +411,7 @@ namespace BachAta.Rendering
 
             internal void Stroke(float2 start, float2 end, float width)
             {
-                // WormBar's bright stroke covers 52 by 4 pixels of its 64-pixel quad.
+                // Keep the 52-pixel span and the original 4-pixel width scale so the heavier WormBar rim carries through.
                 var d = end - start;
                 Add((start + end) * 0.5f, math.degrees(math.atan2(d.y, d.x)), new float2(math.length(d) * (64f / 52f), width * 16f));
             }

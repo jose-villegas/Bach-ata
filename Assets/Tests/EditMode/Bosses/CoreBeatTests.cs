@@ -51,7 +51,11 @@ namespace BachAta.Tests.Bosses
                 previous = start.Size.x;
             }
 
-            Assert.That(BossCoreRing.Paint(new float2(0f, -1f)).a, Is.GreaterThan(BossCoreRing.Paint(new float2(0f, 1f)).a));
+            var near = BossCoreRing.Paint(new float2(0f, -1f));
+            var far = BossCoreRing.Paint(new float2(0f, 1f));
+            Assert.That(near.a, Is.EqualTo(255));
+            Assert.That(far.a, Is.EqualTo(255));
+            Assert.That(near.g, Is.GreaterThan(far.g));
             Assert.That(BossCoreRing.Paint(new float2(.5f, 0f)).a, Is.Zero);
         }
 

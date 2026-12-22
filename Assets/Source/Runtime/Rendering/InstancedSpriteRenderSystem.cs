@@ -65,9 +65,8 @@ namespace BachAta.Rendering
                         shadowCastingMode = ShadowCastingMode.Off,
                         receiveShadows = false,
 
-                        // Everything lives on the playfield: one fixed box instead of bounds computed
-                        // from every instance matrix, every frame. Batches then tie in the depth sort,
-                        // which is fine while every sprite material is additive (order-independent).
+                        // The fixed playfield avoids per-instance bounds work. Material queues put
+                        // solid outlines above the grid and below additive bullets regardless of depth ties.
                         worldBounds = WorldBounds,
                     };
 
