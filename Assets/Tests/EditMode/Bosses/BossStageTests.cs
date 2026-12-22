@@ -80,6 +80,40 @@ namespace BachAta.Tests.Bosses
         }
 
         [Test]
+        public void SeedChangesTheCreatureWithoutChangingTheEncounterSchedule()
+        {
+            var stages = EnemySpawnerAuthoring.DefaultStages;
+            var seed = new RunSeed(1234);
+            var other = new RunSeed(5678);
+            for (var cleared = 0; cleared < 60; cleared++)
+            {
+                var authored = stages.Next(cleared);
+                var stage = stages.Next(cleared, seed);
+                Assert.That(stage.Active, Is.EqualTo(authored.Active));
+                if (!stage.Active)
+                {
+                    continue;
+                }
+
+                Assert.That(stage.SeedOffset, Is.Not.EqualTo(stages.Next(cleared, other).SeedOffset));
+                Assert.That(stage.Major, Is.EqualTo(authored.Major));
+                Assert.That(stage.Goal, Is.EqualTo(authored.Goal));
+                Assert.That(stage.HealthScale, Is.EqualTo(authored.HealthScale));
+            }
+
+            StageRun(3);
+            var state = ReadRun();
+            state.Seed = seed;
+            manager.SetComponentData(game, state);
+            StepRound();
+            EnterStage(false);
+            var first = bodies.GetSingleton<BossBody>().Seed;
+            Assert.That(first, Is.EqualTo(EnemySpawnerAuthoring.DefaultBoss.FirstSeed + stages.Next(4, seed).SeedOffset));
+            Assert.That(first, Is.Not.EqualTo(EnemySpawnerAuthoring.DefaultBoss.FirstSeed));
+            Assert.That(stages.Next(9, seed).SeedOffset, Is.Not.EqualTo(stages.Next(4, seed).SeedOffset));
+        }
+
+        [Test]
         public void WarningLetsExistingThreatsAndAlreadyQueuedShotsFinish()
         {
             StageRun(3);

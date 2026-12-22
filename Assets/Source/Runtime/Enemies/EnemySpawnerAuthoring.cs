@@ -27,7 +27,7 @@ namespace BachAta.Enemies
         [Tooltip("Each round rolls a spawn multiplier between 1 and a cap that grows with the player's power: 1 at the starting gun, this at max power.")]
         [SerializeField, Min(1f)] private float maxSpawnMultiplier = 3f;
 
-        // Fixed seed: the same run spawns the same enemies, which keeps play-testing reproducible.
+        // Normal runs mix this starting stream with the player's run seed.
         [SerializeField] private uint seed = 1942;
 
         [Header("Flank waves")]

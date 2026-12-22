@@ -58,7 +58,7 @@ namespace BachAta.Bosses
             var field = SystemAPI.GetSingleton<Playfield>();
             var prefabs = SystemAPI.GetSingletonBuffer<EnemyPrefabElement>(true);
             var joints = commands.AddBuffer<BossJoint>(root);
-            var seed = settings.FirstSeed + (uint)(game.Stage.Active ? game.Stage.Number - 1 : game.Wins);
+            var seed = settings.FirstSeed + (game.Stage.Active ? game.Stage.SeedOffset : (uint)game.Wins);
             var body = BossGenerator.Build(seed, game.Objective, field.HalfExtents, settings, joints, game.Stage.Major);
             var entrance = BossEntrance.Begin(body, game.Stage, settings.Entrance, joints, field.HalfExtents.y);
             if (entrance.Active)
