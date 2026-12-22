@@ -24,7 +24,14 @@ namespace BachAta.Tests.PlayMode
     internal class BossStageTests
     {
         [UnityTest]
-        public IEnumerator ThirdReturnKeepsBothPhrasesInStepThroughPitchChanges()
+        public IEnumerator BridgesKeepBothPhrasesInStepThroughPitchChanges()
+        {
+            var cues = MusicFlow.Tuning.Default.BossReturnCues;
+            yield return CheckBridge(cues[2], 33.23f, 94.5f);
+            yield return CheckBridge(cues[3], 44.4f, 61.27f);
+        }
+
+        private static IEnumerator CheckBridge(MusicFlow.ReturnCue cue, float offset, float entry)
         {
             var host = new GameObject("Bridge test");
             var clip = AudioClip.Create("Silent timeline", 100 * 8000, 1, 8000, false);
@@ -33,23 +40,22 @@ namespace BachAta.Tests.PlayMode
                 var main = host.AddComponent<AudioSource>();
                 var bridge = host.AddComponent<AudioSource>();
                 var theme = new ThemeBridge(main, bridge);
-                var cues = MusicFlow.Tuning.Default.BossReturnCues;
                 main.clip = clip;
                 main.loop = true;
                 main.Play();
-                theme.Begin(cues[2]);
+                theme.Begin(cue);
                 var deadline = Time.realtimeSinceStartup + GameScene.TimeoutSeconds;
                 var heardBridge = false;
                 var heardBoth = false;
                 while (bridge.clip != null && Time.realtimeSinceStartup < deadline)
                 {
                     var position = bridge.time;
-                    theme.Update(.5f, position < 60f ? 2f : .88f);
-                    if (position > 48f && position < 61f)
+                    theme.Update(.5f, position < cue.Exit - 1f ? 2f : .88f);
+                    if (position > cue.Start + 1f && position < cue.Exit - .3f)
                     {
                         Assert.That(theme.Lead, Is.SameAs(bridge));
                         Assert.That(main.volume, Is.Zero);
-                        Assert.That(main.time - position, Is.EqualTo(33.23f).Within(.05f));
+                        Assert.That(main.time - position, Is.EqualTo(offset).Within(.05f));
                         heardBridge = true;
                     }
 
@@ -64,10 +70,10 @@ namespace BachAta.Tests.PlayMode
 
                 Assert.That(heardBridge && heardBoth, Is.True);
                 Assert.That(bridge.clip, Is.Null);
-                Assert.That(main.time, Is.EqualTo(94.5f).Within(.3f));
+                Assert.That(main.time, Is.EqualTo(entry).Within(.3f));
                 Assert.That(main.isPlaying, Is.True);
                 Assert.That(main.volume, Is.EqualTo(.5f));
-                theme.Begin(cues[2]);
+                theme.Begin(cue);
                 theme.Stop();
                 yield return null;
                 Assert.That(bridge.clip, Is.Null);
@@ -232,13 +238,19 @@ namespace BachAta.Tests.PlayMode
             var paused = false;
             var defeatedAt = Time.time;
             deadline = Time.realtimeSinceStartup + GameScene.TimeoutSeconds;
+            AudioSource lead = null;
             float? firstAudibleTime = null;
             while (battle.clip != null && Time.realtimeSinceStartup < deadline)
             {
                 yield return null;
-                if (!firstAudibleTime.HasValue && main.volume > 0f)
+                if (lead == null)
                 {
-                    firstAudibleTime = main.time;
+                    lead = round == 5 ? voices.FirstOrDefault(v => !v.loop && v.clip == main.clip) : main;
+                }
+
+                if (!firstAudibleTime.HasValue && lead != null && lead.volume > 0f)
+                {
+                    firstAudibleTime = lead.time;
                 }
 
                 // Keep round 6 off the board. Let round 16 start, then pause before the
@@ -250,9 +262,9 @@ namespace BachAta.Tests.PlayMode
                 }
 
                 var elapsed = Time.time - defeatedAt;
-                if (elapsed > 12f && elapsed < 13f && main.volume > 0f)
+                if (elapsed > 12f && elapsed < 13f && lead != null && lead.volume > 0f)
                 {
-                    sawTail |= battle.isPlaying && battle.volume / main.volume is > .04f and < .13f;
+                    sawTail |= battle.isPlaying && battle.volume / lead.volume is > .04f and < .13f;
                 }
 
                 rewardCount = math.max(rewardCount, rewards.CalculateEntityCount());
@@ -266,6 +278,20 @@ namespace BachAta.Tests.PlayMode
 
             Assert.That(Time.time - defeatedAt, Is.EqualTo(15f).Within(.5f));
             Assert.That(GameScene.Paused(), Is.True);
+            if (round == 5)
+            {
+                Assert.That(lead, Is.Not.Null);
+                Assert.That(lead.isPlaying, Is.True);
+                Assert.That(main.volume, Is.Zero);
+                while (lead.clip != null && Time.realtimeSinceStartup < deadline)
+                {
+                    yield return null;
+                }
+
+                Assert.That(lead.clip, Is.Null);
+                Assert.That(main.time, Is.EqualTo(94.5f).Within(.5f));
+            }
+
             GameScene.HudButton("DoneButton").onClick.Invoke();
             yield return null;
 
@@ -275,7 +301,7 @@ namespace BachAta.Tests.PlayMode
             Assert.That(sawBlast, Is.EqualTo(round == 15));
             Assert.That(sawTail, Is.True, "Boss music should linger under the restored theme.");
             Assert.That(battle.clip, Is.Null);
-            var cue = round == 5 ? 49.88f : 5.57f;
+            var cue = round == 5 ? 0f : 49.88f;
             Assert.That(firstAudibleTime, Is.EqualTo(cue).Within(.5f));
             Assert.That(main.pitch, Is.GreaterThanOrEqualTo(.99f));
             Assert.That(main.volume, Is.GreaterThanOrEqualTo(sounds.MusicVolume * .19f));

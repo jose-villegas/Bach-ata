@@ -357,10 +357,17 @@ namespace BachAta.Tests.Bosses
             var mix = new BattleMix();
             var tuning = MusicFlow.Tuning.Default;
             var fight = new GameState { Stage = EnemySpawnerAuthoring.DefaultStages.Next(4), BossRemaining = 1 };
-            foreach (var cue in new[] { 49.88f, 5.57f, 47.1f, 49.88f })
+            var rotation = new[]
+            {
+                (0f, 94.5f), (49.88f, 0f), (47.1f, 94.5f),
+                (0f, 61.27f), (5.57f, 0f), (0f, 94.5f),
+            };
+            foreach (var (start, entry) in rotation)
             {
                 Assert.That(mix.Tick(fight, true, 2f, tuning), Is.Null);
-                Assert.That(mix.Tick(default, false, .01f, tuning)?.Start, Is.EqualTo(cue));
+                var cue = mix.Tick(default, false, .01f, tuning);
+                Assert.That(cue?.Start, Is.EqualTo(start));
+                Assert.That(cue?.Entry, Is.EqualTo(entry));
                 Assert.That(mix.Normal, Is.Zero);
                 Assert.That(mix.Slowdown, Is.Zero);
                 Assert.That(mix.Tick(default, false, 0f, tuning), Is.Null);
@@ -383,11 +390,25 @@ namespace BachAta.Tests.Bosses
             }
         }
 
+        [TestCase(0, 94.5f)]
+        [TestCase(3, 61.27f)]
+        public void OpeningKeepsTheLastHitAndHandsOffBeforeTheNextNote(int index, float entry)
+        {
+            var cue = MusicFlow.Tuning.Default.BossReturnCues[index];
+            Assert.That(cue.CanSplice(175f), Is.True);
+            Assert.That(cue.Start, Is.Zero);
+            Assert.That(cue.Exit, Is.EqualTo(16.87f));
+            Assert.That(cue.EntryStart + cue.Exit, Is.EqualTo(entry).Within(.001f));
+            Assert.That(cue.Blend(16.64f), Is.Zero);
+            Assert.That(cue.Blend(16.79f), Is.EqualTo(.5f).Within(.001f));
+            Assert.That(cue.Blend(16.87f), Is.EqualTo(1f));
+        }
+
         [Test]
         public void ThirdBridgeLinesUpThePickupEighteenBarsLater()
         {
             var cues = MusicFlow.Tuning.Default.BossReturnCues;
-            Assert.That(cues[0].CanSplice(175f) || cues[1].CanSplice(175f), Is.False);
+            Assert.That(cues[1].CanSplice(175f) || cues[4].CanSplice(175f), Is.False);
             var cue = cues[2];
             Assert.That(cue.CanSplice(175f), Is.True);
             Assert.That(cue.EntryStart - cue.Start, Is.EqualTo(18 * 4 * 60f / 130f).Within(.002f));

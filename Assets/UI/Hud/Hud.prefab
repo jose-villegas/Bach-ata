@@ -1899,11 +1899,11 @@ MonoBehaviour:
     BossReturnSeconds: 4
     BossFadeOutSeconds: 15
     BossReturnCues:
+    - Start: 0
+      Exit: 16.87
+      Entry: 94.5
+      Overlap: 0.16
     - Start: 49.88
-      Exit: 0
-      Entry: 0
-      Overlap: 0
-    - Start: 5.57
       Exit: 0
       Entry: 0
       Overlap: 0
@@ -1911,6 +1911,14 @@ MonoBehaviour:
       Exit: 61.27
       Entry: 94.5
       Overlap: 0.16
+    - Start: 0
+      Exit: 16.87
+      Entry: 61.27
+      Overlap: 0.16
+    - Start: 5.57
+      Exit: 0
+      Entry: 0
+      Overlap: 0
   flanger:
     MinDelaySeconds: 0.0003
     MaxDelaySeconds: 0.01
