@@ -84,6 +84,9 @@ namespace BachAta.Simulation
         // Worms reserve slots before collision; the new pickups aren't visible to DropSystem until playback.
         internal int WormDropsThisStep;
 
+        /// <summary>Damage was off, or a cheat helped, at some point in this run; a restart clears it with the rest.</summary>
+        internal bool Assisted;
+
         internal int PlayerHits;
         internal int LifeLosses;
         internal float2 LastLossPosition;
@@ -114,6 +117,9 @@ namespace BachAta.Simulation
         public int WaveKills;
 
         public readonly bool IsPlaying => Phase == GamePhase.Playing;
+
+        /// <summary>The run may go on the score boards.</summary>
+        internal readonly bool Ranked => Practice == BossGoal.None && !Assisted;
         internal readonly BossGoal Objective => Stage.Active ? Stage.Goal : Practice;
         internal readonly bool BossIncoming => IsPlaying && Stage.Active && BossRemaining == 0;
     }

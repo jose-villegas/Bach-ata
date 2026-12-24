@@ -178,6 +178,26 @@ namespace BachAta.Tests.Combat
         }
 
         [Test]
+        public void Update_StressTurnedOffAgain_RunStaysOffTheBoards()
+        {
+            var stress = entityManager.CreateSingleton(new Stress { Level = 1 });
+            Step();
+            entityManager.SetComponentData(stress, new Stress());
+            Step();
+
+            Assert.That(GetGameState().Ranked, Is.False);
+        }
+
+        [Test]
+        public void Update_NoStress_RunCounts()
+        {
+            entityManager.CreateSingleton(new Stress());
+            Step();
+
+            Assert.That(GetGameState().Ranked, Is.True);
+        }
+
+        [Test]
         public void Update_EnemyKilled_AppendsOneExplosionAtItsPosition()
         {
             var effects = entityManager.CreateEntity(typeof(ScreenShake));

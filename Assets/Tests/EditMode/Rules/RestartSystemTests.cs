@@ -56,6 +56,17 @@ namespace BachAta.Tests.Rules
         }
 
         [Test]
+        public void Update_Requested_NewRunCountsAgain()
+        {
+            entityManager.SetComponentData(rules, new GameState { Phase = GamePhase.GameOver, Assisted = true });
+            Request();
+
+            system.Update(world.Unmanaged);
+
+            Assert.That(entityManager.GetComponentData<GameState>(rules).Ranked, Is.True);
+        }
+
+        [Test]
         public void Update_Requested_ClearsLeftoverPickupsAndSparks()
         {
             entityManager.CreateEntity(typeof(Pickup));

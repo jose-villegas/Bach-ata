@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.Globalization;
 using System.Text;
 using BachAta.Benchmark;
@@ -11,12 +12,14 @@ using Unity.Entities;
 using Unity.Jobs.LowLevel.Unsafe;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using Debug = UnityEngine.Debug;
 
 namespace BachAta.Presentation.Diagnostics
 {
     /// <summary>
     /// Stats overlay and stress controls: [I] shows frame time and entity counts, [B] cycles the
-    /// <see cref="Stress"/> level, [P] benchmarks the ECS arena. "-benchmark" on a desktop player's
+    /// <see cref="Stress"/> level, [P] benchmarks the ECS arena, in the Editor and builds with checks only: under
+    /// stress nothing hurts the ship. "-benchmark" on a desktop player's
     /// command line (plus "-classic" for the GameObject version) runs it unattended, logs the table
     /// and quits; Tools/benchmark-windows.sh drives that. Its one write into the simulation is the
     /// Stress singleton.
@@ -64,9 +67,7 @@ namespace BachAta.Presentation.Diagnostics
 
         private void OnEnable()
         {
-            toggle = Key("<Keyboard>/i", () => visible = !visible);
-            cycle = Key("<Keyboard>/b", CycleStress);
-            benchmark = Key("<Keyboard>/p", () => _ = RunBenchmark(classic: false, quitWhenDone: false));
+            ListenToKeys();
         }
 
         private async Awaitable Start()
@@ -118,9 +119,9 @@ namespace BachAta.Presentation.Diagnostics
 
         private void OnDisable()
         {
-            toggle.Dispose();
-            cycle.Dispose();
-            benchmark.Dispose();
+            toggle?.Dispose();
+            cycle?.Dispose();
+            benchmark?.Dispose();
         }
 
         private void OnDestroy()
@@ -150,6 +151,15 @@ namespace BachAta.Presentation.Diagnostics
         private static string Multiplier(int level)
         {
             return "×" + new Stress { Level = level }.Multiplier.ToString(CultureInfo.InvariantCulture);
+        }
+
+        // The call is compiled out of a Release build, so players have no such keys.
+        [Conditional("UNITY_ENABLE_CHECKS")]
+        private void ListenToKeys()
+        {
+            toggle = Key("<Keyboard>/i", () => visible = !visible);
+            cycle = Key("<Keyboard>/b", CycleStress);
+            benchmark = Key("<Keyboard>/p", () => _ = RunBenchmark(classic: false, quitWhenDone: false));
         }
 
         // Each level runs on a fresh arena, warms up, then samples; the table goes to the log.
