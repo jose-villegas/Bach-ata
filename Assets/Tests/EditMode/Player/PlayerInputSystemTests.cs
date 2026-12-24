@@ -84,6 +84,33 @@ namespace BachAta.Tests.Player
         }
 
         [Test]
+        public void MenuOverTheGame_DropsTheDragAndAnchorsAnew()
+        {
+            var mouse = InputSystem.AddDevice<Mouse>();
+            Set(mouse.position, new Vector2(100f, 100f));
+            Press(mouse.leftButton);
+            Step();
+
+            PlayerInput held;
+            InputHold.Active = true;
+            try
+            {
+                Set(mouse.position, new Vector2(300f, 300f));
+                held = Step();
+            }
+            finally
+            {
+                InputHold.Active = false;
+            }
+
+            Assert.That(held.HasTarget, Is.False);
+            Assert.That(held.Fire, Is.False);
+            var after = Step();
+            Assert.That(after.Target.x, Is.EqualTo(ShipStart.x).Within(1e-3f), "no jump to where the pointer went meanwhile");
+            Assert.That(after.Target.y, Is.EqualTo(ShipStart.y).Within(1e-3f));
+        }
+
+        [Test]
         public void PointerReleased_NoTargetNoFire()
         {
             var mouse = InputSystem.AddDevice<Mouse>();

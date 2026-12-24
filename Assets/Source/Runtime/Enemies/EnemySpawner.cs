@@ -117,6 +117,13 @@ namespace BachAta.Enemies
             spawner.Carry = 0f;
         }
 
+        /// <summary>A round more: faster and bigger, up to the limits.</summary>
+        internal static void Grow(ref EnemySpawner spawner)
+        {
+            spawner.Interval = math.max(spawner.MinInterval, spawner.Interval * spawner.IntervalScalePerRound);
+            spawner.EnemiesPerRound = math.min(spawner.MaxEnemiesPerRound, spawner.EnemiesPerRound + spawner.EnemiesPerRoundGrowth);
+        }
+
         /// <summary>Advances one step. Returns how many enemies spawn this step (0 most steps).</summary>
         /// <param name="aliveEnemies">Enemies on the field at the start of the step.</param>
         /// <param name="multiplierCap">The cap for the player's power now; a round rolls it as it starts.</param>
@@ -148,8 +155,7 @@ namespace BachAta.Enemies
                     }
 
                     spawner.Phase = SpawnerPhase.Spawning;
-                    spawner.Interval = math.max(spawner.MinInterval, spawner.Interval * spawner.IntervalScalePerRound);
-                    spawner.EnemiesPerRound = math.min(spawner.MaxEnemiesPerRound, spawner.EnemiesPerRound + spawner.EnemiesPerRoundGrowth);
+                    Grow(ref spawner);
                     spawner.Timer = 0f;
                     BeginRound(ref spawner, multiplierCap);
                     return 0;

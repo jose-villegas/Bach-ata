@@ -114,10 +114,12 @@ namespace BachAta.Rules
             var wins = 0;
             var practice = BossGoal.None;
             var seed = default(RunSeed);
+            var assisted = false;
             foreach (var request in SystemAPI.Query<RefRO<RestartRequest>>())
             {
                 wins = math.max(wins, request.ValueRO.Wins);
                 practice = request.ValueRO.Practice;
+                assisted |= request.ValueRO.Assisted;
                 seed = practice == BossGoal.None ? request.ValueRO.Seed : default;
             }
 
@@ -127,6 +129,7 @@ namespace BachAta.Rules
                 gameState.ValueRW.Wins = practice == BossGoal.None ? wins : 0;
                 gameState.ValueRW.Practice = practice;
                 gameState.ValueRW.Seed = seed;
+                gameState.ValueRW.Assisted = assisted;
                 BossRequest.Post(commands, gameState.ValueRO);
             }
 

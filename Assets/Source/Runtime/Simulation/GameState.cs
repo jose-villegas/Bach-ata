@@ -149,6 +149,9 @@ namespace BachAta.Simulation
         internal BossGoal Practice;
         internal RunSeed Seed;
 
+        /// <summary>The run starts with a cheat's help, so it won't count.</summary>
+        internal bool Assisted;
+
         /// <summary>The saved win count (the UI owns persistence), so the new round's targets match it.</summary>
         public int Wins;
     }

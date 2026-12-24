@@ -126,6 +126,14 @@ namespace BachAta.Presentation.Scores
             Save();
         }
 
+        /// <summary>Reads the saved board again, after something else wrote it.</summary>
+        internal void Reload()
+        {
+            entries.Clear();
+            Wins = 0;
+            Load();
+        }
+
         private void Save()
         {
             PlayerPrefs.SetString(key, JsonUtility.ToJson(new Board { entries = entries.ToArray(), wins = Wins }));

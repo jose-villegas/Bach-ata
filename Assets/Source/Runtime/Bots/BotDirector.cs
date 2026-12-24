@@ -56,6 +56,9 @@ namespace BachAta.Bots
         /// <summary>Whether a bot is playing this game: the HUD then leaves the high-score board alone.</summary>
         internal static bool IsPlaying { get; private set; }
 
+        /// <summary>The bot that plays while <see cref="IsPlaying"/>.</summary>
+        internal static BotSkill Playing { get; private set; }
+
         private void Update()
         {
             if (!TryBind())
@@ -117,6 +120,7 @@ namespace BachAta.Bots
             // A player pauses without focus (the shipped setting); copies side by side must not.
             Application.runInBackground = true;
             IsPlaying = true;
+            Playing = launch.Skill;
             var director = new GameObject(nameof(BotDirector)).AddComponent<BotDirector>();
             DontDestroyOnLoad(director.gameObject);
             director.launch = launch;

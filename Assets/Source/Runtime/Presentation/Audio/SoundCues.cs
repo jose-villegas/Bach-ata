@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using BachAta.Combat;
 using BachAta.Effects;
+using BachAta.Input;
 using BachAta.Player;
 using BachAta.Simulation;
 using BachAta.Weapons;
@@ -193,7 +194,7 @@ namespace BachAta.Presentation.Audio
 
         private void LateUpdate()
         {
-            if (Keyboard.current != null && Keyboard.current.mKey.wasPressedThisFrame)
+            if (!InputHold.Active && Keyboard.current != null && Keyboard.current.mKey.wasPressedThisFrame)
             {
                 AudioListener.volume = AudioListener.volume > 0f ? 0f : 1f;
             }

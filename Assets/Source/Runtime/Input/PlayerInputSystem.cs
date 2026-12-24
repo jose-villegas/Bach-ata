@@ -81,6 +81,13 @@ namespace BachAta.Input
 
         protected override void OnUpdate()
         {
+            if (InputHold.Active)
+            {
+                dragPointer = null;
+                SystemAPI.SetSingleton(default(PlayerInput));
+                return;
+            }
+
             var input = new PlayerInput
             {
                 Move = move.ReadValue<UnityEngine.Vector2>(),

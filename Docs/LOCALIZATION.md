@@ -133,6 +133,6 @@ Verify that a manual selection survives restart and the longest labels fit on ev
 
 ## 8. English-only text
 
-- The diagnostics overlay (FPS, stress, benchmark). A release build has no keys for it.
+- The cheat menu and the benchmark's panel. A release build has neither the menu nor a key for them.
 - The load-failure screen shows the exception's message under its headline, in English. The headline is the
   table's; the detail stays as the exception gives it.

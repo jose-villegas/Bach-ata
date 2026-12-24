@@ -1,5 +1,6 @@
 using BachAta.Bosses;
 using BachAta.Combat;
+using BachAta.Input;
 using BachAta.Player;
 using BachAta.Presentation.Audio;
 using BachAta.Presentation.Localization;
@@ -56,6 +57,9 @@ namespace BachAta.Presentation.Hud
         private EntityQuery gameStateQuery;
         private EntityQuery playerQuery;
         private EntityQuery rulesQuery;
+
+        /// <summary>A cheat's level (from 1) for the next run only, instead of the saved one.</summary>
+        internal int? NextLevel { get; set; }
 
         // The HUD is instantiated by the loader after the world exists, and destroyed with the scene.
         private void Awake()
@@ -178,13 +182,23 @@ namespace BachAta.Presentation.Hud
 
         internal RestartRequest NewRun(BossGoal practice)
         {
+            var level = NextLevel;
+            NextLevel = null;
             return new RestartRequest
             {
-                Wins = highScores.Wins,
+                Wins = level - 1 ?? highScores.Wins,
+                Assisted = level.HasValue,
                 Practice = practice,
                 // NextUInt excludes uint.MaxValue, so shifting by one reserves zero.
                 Seed = practice == BossGoal.None ? new RunSeed(runSeeds.NextUInt() + 1u) : default,
             };
+        }
+
+        /// <summary>Shows the saved board as it is now, after something else wrote it.</summary>
+        internal void ReloadScores()
+        {
+            highScores.Reload();
+            model.SetHighScores(highScores.Entries, HighScores.NotRanked);
         }
 
         // Bots leave both the local board and the online leaderboards alone.
@@ -238,6 +252,11 @@ namespace BachAta.Presentation.Hud
 
         private void OnPauseKey(InputAction.CallbackContext context)
         {
+            if (InputHold.Active)
+            {
+                return;
+            }
+
             if (view.OptionsShown)
             {
                 view.CloseOptions();
@@ -321,12 +340,15 @@ namespace BachAta.Presentation.Hud
 
         private void OnPractice(InputAction.CallbackContext context)
         {
-            view.StartPractice(((Keyboard)context.control.device).shiftKey.isPressed);
+            if (!InputHold.Active)
+            {
+                view.StartRun(((Keyboard)context.control.device).shiftKey.isPressed ? BossGoal.Dismantle : BossGoal.Core);
+            }
         }
 
         private void OnSubmit(InputAction.CallbackContext context)
         {
-            if (!view.OptionsOpen)
+            if (!InputHold.Active && !view.OptionsOpen)
             {
                 RequestRestart();
             }

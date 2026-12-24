@@ -572,6 +572,7 @@ MonoBehaviour:
   hudShareOfProgress: 0.4
   minimumDisplaySeconds: 0.6
   localization: {fileID: 11400000, guid: 16c00b755eb24fe89cc9cc2c8eddae43, type: 2}
+  cheatSkin: {fileID: 11400000, guid: 6ecbaef6a2ca7194787f57b388feb965, type: 2}
 --- !u!4 &1274345369
 Transform:
   m_ObjectHideFlags: 0
