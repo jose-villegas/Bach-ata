@@ -253,6 +253,13 @@ namespace BachAta.Cheats
 
         private void SetAside()
         {
+            if (shelf.Aside)
+            {
+                return;
+            }
+
+            // Its entry goes with the old board, so a run that went on would come back with a second one.
+            run.Discount();
             shelf.SetAside();
             hud.ReloadScores();
         }

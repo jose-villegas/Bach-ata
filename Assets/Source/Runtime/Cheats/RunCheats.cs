@@ -39,7 +39,10 @@ namespace BachAta.Cheats
         private bool guarded;
         private float blinkInterval;
 
-        /// <summary>Nothing hurts the ship or its shield; lasts from run to run, and each of them is marked.</summary>
+        /// <summary>
+        /// Nothing hurts the ship or its shield; lasts from run to run, and each of them is marked. A shield still
+        /// strikes back at full strength and never runs dry, so the ship breaks whatever it touches.
+        /// </summary>
         internal bool Safe
         {
             get => safe;
@@ -276,6 +279,16 @@ namespace BachAta.Cheats
 
             manager.DestroyEntity(field);
             Mark();
+        }
+
+        /// <summary>The run no longer counts, nor does what follows if it goes on after a victory.</summary>
+        internal void Discount()
+        {
+            if (games.TryGetSingleton(out GameState game))
+            {
+                game.Assisted = true;
+                games.SetSingleton(game);
+            }
         }
 
         internal void Finish(bool win)

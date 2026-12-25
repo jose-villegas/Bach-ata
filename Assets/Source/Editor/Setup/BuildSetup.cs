@@ -88,8 +88,8 @@ namespace BachAta.Editor.Setup
             var cheats = report.packedAssets.SelectMany(file => file.contents).Select(asset => asset.sourceAssetPath).FirstOrDefault(IsCheat);
             if (!checks && cheats != null)
             {
-                Discard(target, output);
-                throw new InvalidOperationException("The Release build contained the cheat menu and was deleted: " + cheats);
+                var fate = Discard(target, output) ? "It was deleted. " : "IT COULD NOT BE DELETED, don't publish " + output + ". ";
+                throw new InvalidOperationException("The Release build contained the cheat menu: " + cheats + ". " + fate);
             }
 
             if (target == BuildTarget.Android && !HasEntityScenes(output))
@@ -105,10 +105,25 @@ namespace BachAta.Editor.Setup
             };
         }
 
-        /// <summary>Deletes a player, so nothing can publish it. The Windows one is the whole folder around its exe.</summary>
-        internal static void Discard(BuildTarget target, string output)
+        /// <summary>Deletes a player, so nothing can publish it; false if any of it is left. The Windows one is the whole folder around its exe.</summary>
+        internal static bool Discard(BuildTarget target, string output)
         {
-            FileUtil.DeleteFileOrDirectory(target == BuildTarget.StandaloneWindows64 ? Path.GetDirectoryName(output) : output);
+            var path = target == BuildTarget.StandaloneWindows64 ? Path.GetDirectoryName(output) : output;
+            try
+            {
+                if (Directory.Exists(path))
+                {
+                    Directory.Delete(path, true);
+                }
+
+                File.Delete(path);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                UnityEngine.Debug.LogWarning("[BuildSetup] " + exception.Message);
+            }
+
+            return !Directory.Exists(path) && !File.Exists(path);
         }
 
         /// <summary>Whether the project settings name a code variant for this platform, rather than leave it at the default.</summary>

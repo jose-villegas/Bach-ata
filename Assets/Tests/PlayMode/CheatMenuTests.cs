@@ -52,7 +52,7 @@ namespace BachAta.Tests.PlayMode
             InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             screen = InputSystem.AddDevice<Touchscreen>();
             sent.Clear();
-            PlayerPrefs.DeleteKey(BoardKey);
+            DeleteBoard();
         }
 
         [TearDown]
@@ -61,7 +61,7 @@ namespace BachAta.Tests.PlayMode
             InputSystem.RemoveDevice(screen);
             InputSystem.settings.backgroundBehavior = background;
             InputSystem.settings.editorInputBehaviorInPlayMode = routing;
-            PlayerPrefs.DeleteKey(BoardKey);
+            DeleteBoard();
             Time.timeScale = 1f;
             Application.runInBackground = true;
             foreach (var bot in Object.FindObjectsByType<BotDirector>(FindObjectsInactive.Include))
@@ -208,6 +208,34 @@ namespace BachAta.Tests.PlayMode
             yield return Press(GamePhase.Playing);
             GameScene.TryGetState(out var next);
             Assert.That(next.Ranked, Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator SetAside_InARunThatWon_BringsItBackOnce([Values(false, true)] bool onTheVictoryScreen)
+        {
+            yield return Boot();
+            yield return End(GamePhase.Victory, 500);
+            if (onTheVictoryScreen)
+            {
+                yield return PressRow("game.records", "Set aside");
+                yield return Press(GamePhase.Playing);
+            }
+            else
+            {
+                yield return Press(GamePhase.Playing);
+                yield return PressRow("game.records", "Set aside");
+            }
+
+            Assert.That(Scores(), Is.Empty);
+            yield return End(GamePhase.GameOver, 800);
+            Assert.That(Scores(), Is.Empty, "the run went aside with its first entry");
+            yield return PressRow("game.records", "Put back");
+            Assert.That(Scores(), Is.EqualTo(new[] { 500 }));
+            Assert.That(sent, Is.EqualTo(new[] { 500L }));
+
+            yield return Press(GamePhase.Playing);
+            GameScene.TryGetState(out var next);
+            Assert.That(next.Ranked, Is.True, "a new run counts again");
         }
 
         [UnityTest]
@@ -394,6 +422,7 @@ namespace BachAta.Tests.PlayMode
             board = new HighScores(BoardKey);
             typeof(HudPresenter).GetField("highScores", Hidden).SetValue(hud, board);
             typeof(HudPresenter).GetField("recorder", Hidden).SetValue(hud, new RunRecorder(board, sent.Add));
+            typeof(GameCheats).GetField("shelf", Hidden).SetValue(Cheats(), new RecordShelf(BoardKey));
             hud.ReloadScores();
         }
 
@@ -432,6 +461,12 @@ namespace BachAta.Tests.PlayMode
             GameScene.HudButton("QuitButton").onClick.Invoke();
             yield return null;
             yield return Ready();
+        }
+
+        private static void DeleteBoard()
+        {
+            PlayerPrefs.DeleteKey(BoardKey);
+            PlayerPrefs.DeleteKey(BoardKey + ".aside");
         }
 
         // Ends the round as playing would, without a cheat.
@@ -480,7 +515,15 @@ namespace BachAta.Tests.PlayMode
         {
             yield return null;
             Cheats().Menu.Close();
-            yield return null;
+
+            // The menu holds on for a few frames more, so the touch that closed it doesn't reach the game.
+            var deadline = Time.realtimeSinceStartup + GameScene.TimeoutSeconds;
+            while (InputHold.Active && Time.realtimeSinceStartup < deadline)
+            {
+                yield return null;
+            }
+
+            Assert.That(InputHold.Active, Is.False, "the menu never let the game go");
         }
 
         private static VisualElement Row(string id)

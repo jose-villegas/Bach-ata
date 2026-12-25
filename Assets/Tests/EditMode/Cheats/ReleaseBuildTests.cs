@@ -1,11 +1,14 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using BachAta.Editor.Setup;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Compilation;
+using UnityEngine;
+using UnityEngine.TestTools;
 
 namespace BachAta.Tests.Cheats
 {
@@ -64,9 +67,11 @@ namespace BachAta.Tests.Cheats
             var before = PlayerSettings.GetManagedCodeVariant(target);
             var named = BuildSetup.HasVariant(target);
 
-            var during = BuildSetup.WithVariant(target, ManagedCodeVariant.Checked, () => PlayerSettings.GetManagedCodeVariant(target));
+            var (during, namedDuring) = BuildSetup.WithVariant(target, ManagedCodeVariant.Checked,
+                () => (PlayerSettings.GetManagedCodeVariant(target), BuildSetup.HasVariant(target)));
 
             Assert.That(during, Is.EqualTo(ManagedCodeVariant.Checked));
+            Assert.That(namedDuring, Is.True, "the entry it takes out again was never found");
             Assert.That(PlayerSettings.GetManagedCodeVariant(target), Is.EqualTo(before));
             Assert.That(BuildSetup.HasVariant(target), Is.EqualTo(named));
         }
@@ -86,7 +91,7 @@ namespace BachAta.Tests.Cheats
                     File.WriteAllText(file, "x");
                 }
 
-                BuildSetup.Discard(target, Path.Combine(folder, output));
+                Assert.That(BuildSetup.Discard(target, Path.Combine(folder, output)), Is.True);
 
                 Assert.That(File.Exists(Path.Combine(folder, inside)), Is.False);
                 Assert.That(File.Exists(other), Is.True, "another build beside it stays");
@@ -94,6 +99,25 @@ namespace BachAta.Tests.Cheats
             finally
             {
                 Directory.Delete(folder, true);
+            }
+        }
+
+        [Test]
+        [UnityPlatform(RuntimePlatform.WindowsEditor)]
+        public void Discard_FileInUse_SaysItIsStillThere()
+        {
+            var file = Path.Combine(Path.GetTempPath(), "BachAta-" + Guid.NewGuid().ToString("N") + ".apk");
+            try
+            {
+                using (File.Open(file, FileMode.Create, FileAccess.Write, FileShare.None))
+                {
+                    LogAssert.Expect(LogType.Warning, new Regex("BuildSetup"));
+                    Assert.That(BuildSetup.Discard(BuildTarget.Android, file), Is.False);
+                }
+            }
+            finally
+            {
+                File.Delete(file);
             }
         }
 
