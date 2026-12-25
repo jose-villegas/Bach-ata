@@ -403,6 +403,9 @@ namespace BachAta.Tests.PlayMode
             }
 
             Assert.That(GameScene.Phase(), Is.EqualTo(expected));
+
+            // The HUD reads the phase at the end of the frame; a round ended before that never ends for it.
+            yield return null;
         }
 
         private IEnumerator Boot()
