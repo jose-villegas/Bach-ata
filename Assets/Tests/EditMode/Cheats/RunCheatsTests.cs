@@ -103,16 +103,45 @@ namespace BachAta.Tests.Cheats
             Assert.That(manager.GetComponentData<Invulnerability>(ship).Remaining, Is.GreaterThan(0.5f));
         }
 
-        [TestCase(0f)]
-        [TestCase(0.06f)]
-        [TestCase(0.1f)]
-        [TestCase(0.25f)]
-        public void SafeTime_AnyBlink_KeepsTheShipInSight(float interval)
+        // 1 step a frame is normal play at 60 fps; 8 is four times the speed at 30 fps; 80 is a hitch on top.
+        [TestCase(1)]
+        [TestCase(8)]
+        [TestCase(80)]
+        public void Safe_ManyStepsAFrame_KeepsTheShipUnhurtAndInSight(int steps)
         {
-            var remaining = RunCheats.SafeTime(interval);
+            cheats.Safe = true;
+            for (var frame = 0; frame < 30; frame++)
+            {
+                cheats.Tick(false);
+                var protection = manager.GetComponentData<Invulnerability>(ship);
+                protection.Remaining -= steps / 60f;
+                manager.SetComponentData(ship, protection);
 
-            Assert.That(remaining, Is.GreaterThanOrEqualTo(1f));
-            Assert.That(PlayerBlinkSystem.IsHidden(remaining, interval), Is.False);
+                Assert.That(protection.Remaining, Is.Positive);
+                Assert.That(PlayerBlinkSystem.IsHidden(protection.Remaining, protection.BlinkInterval), Is.False);
+            }
+        }
+
+        [Test]
+        public void Safe_OnAndOffTwice_KeepsTheShieldThenLetsItGo()
+        {
+            cheats.Shield = 1;
+            for (var time = 0; time < 2; time++)
+            {
+                cheats.Safe = true;
+                cheats.Tick(false);
+                var kept = manager.GetComponentData<Shield>(ship);
+                Assert.That(ShieldMath.Spend(ref kept, 40), Is.EqualTo(12), "it still hits back with what it holds");
+                Assert.That(kept.Points, Is.EqualTo(12));
+                Assert.That(kept.Level, Is.EqualTo(1));
+
+                cheats.Safe = false;
+                Assert.That(manager.GetComponentData<Invulnerability>(ship).BlinkInterval, Is.EqualTo(0.1f));
+                Assert.That(manager.GetComponentData<Invulnerability>(ship).Remaining, Is.Zero);
+                var shield = manager.GetComponentData<Shield>(ship);
+                ShieldMath.Spend(ref shield, 5);
+                Assert.That(shield.Points, Is.EqualTo(7));
+            }
         }
 
         [Test]
@@ -139,24 +168,23 @@ namespace BachAta.Tests.Cheats
             Assert.That(Game().Score - Game().LevelStartScore, Is.EqualTo(400));
         }
 
-        [Test]
-        public void GoToRound_Later_GrowsTheSpawnerAsPlayingThereWould()
+        // Worked out by hand: 5 enemies a second apart, 2 more and twice as fast each round, but not in boss rounds 4 and 8.
+        [TestCase(2, 7, 0.5f)]
+        [TestCase(3, 9, 0.25f)]
+        [TestCase(5, 11, 0.125f)]
+        [TestCase(6, 13, 0.1f)]
+        [TestCase(9, 17, 0.1f)]
+        public void GoToRound_Later_GrowsTheSpawnerAsPlayingThereWould(int round, int enemies, float interval)
         {
-            var played = manager.GetComponentData<InitialEnemySpawner>(spawner).Value;
-            for (var round = 1; round < 6; round++)
-            {
-                SpawnerRounds.Grow(ref played);
-            }
-
-            cheats.GoToRound(6);
+            cheats.GoToRound(round);
             var jumped = manager.GetComponentData<EnemySpawner>(spawner);
             Assert.That(jumped.Phase, Is.EqualTo(SpawnerPhase.Break));
             SpawnerRounds.Step(ref jumped, jumped.Timer, 0, 1f, out _);
 
-            Assert.That(cheats.Round, Is.EqualTo(6));
+            Assert.That(cheats.Round, Is.EqualTo(round));
             Assert.That(jumped.Phase, Is.EqualTo(SpawnerPhase.Spawning));
-            Assert.That(jumped.EnemiesPerRound, Is.EqualTo(played.EnemiesPerRound));
-            Assert.That(jumped.Interval, Is.EqualTo(played.Interval).Within(1e-5f));
+            Assert.That(jumped.EnemiesPerRound, Is.EqualTo(enemies));
+            Assert.That(jumped.Interval, Is.EqualTo(interval).Within(1e-5f));
             Assert.That(Game().RoundsCleared - Game().LevelStartRounds, Is.EqualTo(1), "skipped rounds don't win the level");
         }
 
@@ -177,6 +205,26 @@ namespace BachAta.Tests.Cheats
             Assert.That(Game().Stage.Active, Is.False);
             Assert.That(Game().BossRemaining, Is.EqualTo(0));
             Assert.That(Game().Practice, Is.EqualTo(BossGoal.None));
+        }
+
+        [TestCase(BossGoal.Core)]
+        [TestCase(BossGoal.Dismantle)]
+        public void ClearField_InBossPractice_WinsItAndLeavesNoHalfBoss(BossGoal goal)
+        {
+            var game = Game();
+            game.Practice = goal;
+            game.BossRemaining = 40;
+            manager.SetComponentData(rules, game);
+            var body = manager.CreateEntity(typeof(BossBody));
+            var part = manager.CreateEntity(typeof(BossPart), typeof(EnemyTag));
+            manager.AddBuffer<BossJoint>(body).Add(new BossJoint { Part = part });
+
+            cheats.ClearField();
+
+            Assert.That(Count<BossPart>(), Is.EqualTo(0));
+            Assert.That(Count<BossBody>(), Is.EqualTo(0), "a body without its parts reads entities that are gone");
+            Assert.That(Game().Phase, Is.EqualTo(GamePhase.Victory));
+            Assert.That(Game().Practice, Is.EqualTo(goal));
         }
 
         [Test]

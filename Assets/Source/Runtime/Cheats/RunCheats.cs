@@ -21,8 +21,8 @@ namespace BachAta.Cheats
     /// </summary>
     internal sealed class RunCheats : IDisposable
     {
-        // At least this much time without damage is left after every frame, so no step ever runs without it.
-        private const float SafeSeconds = 1f;
+        // More than the steps of any one frame use up, at the highest speed too, so none runs without it.
+        private const float SafeSeconds = 5f;
         private const float BreakSeconds = 0.5f;
 
         private readonly World world;
@@ -35,8 +35,23 @@ namespace BachAta.Cheats
         private readonly EntityQuery field;
         private readonly EntityQuery bosses;
 
-        /// <summary>Nothing hurts the ship; lasts from run to run, and each of them is marked.</summary>
-        internal bool Safe { get; set; }
+        private bool safe;
+        private bool guarded;
+        private float blinkInterval;
+
+        /// <summary>Nothing hurts the ship or its shield; lasts from run to run, and each of them is marked.</summary>
+        internal bool Safe
+        {
+            get => safe;
+            set
+            {
+                safe = value;
+                if (!safe)
+                {
+                    Unguard();
+                }
+            }
+        }
 
         internal bool Playing => games.TryGetSingleton(out GameState game) && game.IsPlaying;
 
@@ -174,22 +189,13 @@ namespace BachAta.Cheats
 
             if (Safe && TryShip(out var ship))
             {
-                var invulnerability = manager.GetComponentData<Invulnerability>(ship);
-                invulnerability.Remaining = math.max(invulnerability.Remaining, SafeTime(invulnerability.BlinkInterval));
-                manager.SetComponentData(ship, invulnerability);
+                Guard(ship);
             }
 
             if (Safe || helped)
             {
                 Mark();
             }
-        }
-
-        /// <summary>Time without damage that ends in the shown part of a blink, or the ship could stay hidden all along.</summary>
-        internal static float SafeTime(float blinkInterval)
-        {
-            var period = 2f * blinkInterval;
-            return period > 0f ? period * (math.ceil(SafeSeconds / period) + 0.45f) : SafeSeconds;
         }
 
         /// <summary>
@@ -220,8 +226,9 @@ namespace BachAta.Cheats
             spawner.Random = manager.GetComponentData<EnemySpawner>(entity).Random;
             if (cleared > 0)
             {
-                // The break before the round makes its last step of growth itself.
-                for (var grown = 1; grown < cleared; grown++)
+                // A boss round grows nothing, and the break before the round makes the last step itself.
+                var every = stages.TryGetSingleton(out BossStages settings) && settings.EveryRounds >= 2 ? settings.EveryRounds : int.MaxValue;
+                for (var grown = 1; grown < cleared - cleared / every; grown++)
                 {
                     SpawnerRounds.Grow(ref spawner);
                 }
@@ -246,7 +253,7 @@ namespace BachAta.Cheats
             GoToRound((from + settings.EveryRounds - 1) / settings.EveryRounds * settings.EveryRounds);
         }
 
-        /// <summary>Removes everything that flies; a boss round counts as done.</summary>
+        /// <summary>Removes everything that flies; a boss counts as beaten: its round is done, its practice won.</summary>
         internal void ClearField()
         {
             if (!Playing)
@@ -254,7 +261,14 @@ namespace BachAta.Cheats
                 return;
             }
 
-            if (games.GetSingleton<GameState>().Stage.Active)
+            var game = games.GetSingleton<GameState>();
+            if (game.Practice != BossGoal.None)
+            {
+                Finish(true);
+                return;
+            }
+
+            if (game.Stage.Active)
             {
                 GoToRound(Round + 1);
                 return;
@@ -277,6 +291,47 @@ namespace BachAta.Cheats
                 game.Phase = win ? GamePhase.Victory : GamePhase.GameOver;
                 game.Lives = win ? game.Lives : 0;
             });
+        }
+
+        // Without its blink, or the ship could stay hidden: how far a frame's steps count down isn't known here.
+        private void Guard(Entity ship)
+        {
+            var invulnerability = manager.GetComponentData<Invulnerability>(ship);
+            if (!guarded)
+            {
+                guarded = true;
+                blinkInterval = invulnerability.BlinkInterval;
+                KeepShield(ship, true);
+            }
+
+            invulnerability.BlinkInterval = 0f;
+            invulnerability.Remaining = math.max(invulnerability.Remaining, SafeSeconds);
+            manager.SetComponentData(ship, invulnerability);
+        }
+
+        private void Unguard()
+        {
+            if (!guarded || !TryShip(out var ship))
+            {
+                return;
+            }
+
+            guarded = false;
+            var invulnerability = manager.GetComponentData<Invulnerability>(ship);
+            invulnerability.BlinkInterval = blinkInterval;
+            invulnerability.Remaining = math.min(invulnerability.Remaining, invulnerability.OnRespawn);
+            manager.SetComponentData(ship, invulnerability);
+            KeepShield(ship, false);
+        }
+
+        private void KeepShield(Entity ship, bool kept)
+        {
+            if (manager.HasComponent<Shield>(ship))
+            {
+                var shield = manager.GetComponentData<Shield>(ship);
+                shield.Kept = kept;
+                manager.SetComponentData(ship, shield);
+            }
         }
 
         // The field and any boss with it, so a round that follows never finds two.

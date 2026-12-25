@@ -1,3 +1,5 @@
+using System;
+using System.IO;
 using System.Linq;
 using BachAta.Editor.Setup;
 using NUnit.Framework;
@@ -55,11 +57,53 @@ namespace BachAta.Tests.Cheats
         }
 
         [Test]
+        public void WithVariant_LeavesTheProjectSettingsAsTheyWere()
+        {
+            // Not the active platform, whose variant would compile the scripts again.
+            var target = EditorUserBuildSettings.activeBuildTarget == BuildTarget.WebGL ? NamedBuildTarget.Android : NamedBuildTarget.WebGL;
+            var before = PlayerSettings.GetManagedCodeVariant(target);
+            var named = BuildSetup.HasVariant(target);
+
+            var during = BuildSetup.WithVariant(target, ManagedCodeVariant.Checked, () => PlayerSettings.GetManagedCodeVariant(target));
+
+            Assert.That(during, Is.EqualTo(ManagedCodeVariant.Checked));
+            Assert.That(PlayerSettings.GetManagedCodeVariant(target), Is.EqualTo(before));
+            Assert.That(BuildSetup.HasVariant(target), Is.EqualTo(named));
+        }
+
+        [TestCase(BuildTarget.StandaloneWindows64, "Windows/Game.exe", "Windows/Game_Data/level0")]
+        [TestCase(BuildTarget.WebGL, "WebGL", "WebGL/index.html")]
+        [TestCase(BuildTarget.Android, "Android/Game.apk", "Android/Game.apk")]
+        public void Discard_LeavesNothingToPublish(BuildTarget target, string output, string inside)
+        {
+            var folder = Path.Combine(Path.GetTempPath(), "BachAta-" + Guid.NewGuid().ToString("N"));
+            try
+            {
+                var other = Path.Combine(folder, "Android", "Other.apk");
+                foreach (var file in new[] { Path.Combine(folder, inside), other })
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(file));
+                    File.WriteAllText(file, "x");
+                }
+
+                BuildSetup.Discard(target, Path.Combine(folder, output));
+
+                Assert.That(File.Exists(Path.Combine(folder, inside)), Is.False);
+                Assert.That(File.Exists(other), Is.True, "another build beside it stays");
+            }
+            finally
+            {
+                Directory.Delete(folder, true);
+            }
+        }
+
+        [Test]
         public void ChecksBuilds_LandApartFromPublicOnes()
         {
             Assert.That(BuildSetup.WebGLChecksOutput, Is.Not.EqualTo(BuildSetup.WebGLOutput));
             Assert.That(BuildSetup.WindowsChecksOutput, Is.Not.EqualTo(BuildSetup.WindowsOutput));
             Assert.That(BuildSetup.AndroidChecksOutput, Is.Not.EqualTo(BuildSetup.AndroidOutput));
+            Assert.That(BuildSetup.AndroidChecksId, Is.Not.EqualTo(ProjectSetup.AndroidId), "it would replace the installed game");
         }
     }
 }

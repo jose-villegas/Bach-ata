@@ -1,4 +1,6 @@
+using BachAta.Simulation;
 using BachAta.Weapons;
+using Unity.Entities;
 using UnityEngine;
 
 namespace BachAta.Benchmark
@@ -40,6 +42,15 @@ namespace BachAta.Benchmark
         public static float FirstVolleyDelay(int index)
         {
             return index * VolleyInterval / EnemyCount;
+        }
+
+        /// <summary>
+        /// Restarts the round as one that doesn't count. The score board still holds the player's own run, and an
+        /// ordinary round ending here would take that run's place.
+        /// </summary>
+        internal static void Restart(EntityManager manager)
+        {
+            manager.AddComponentData(manager.CreateEntity(), new RestartRequest { Assisted = true });
         }
     }
 }

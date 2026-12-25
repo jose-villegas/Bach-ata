@@ -25,6 +25,8 @@ namespace BachAta.Editor.Setup
         internal const string WindowsChecksOutput = "Builds/Windows-checks/" + ProjectSetup.PublicName + ".exe";
         internal const string AndroidChecksOutput = "Builds/Android/" + ProjectSetup.PublicName + "-checks.apk";
 
+        internal const string AndroidChecksId = ProjectSetup.AndroidId + ".cheats";
+
         private const string CheatsPackage = "Packages/com.sharedkit.cheats/";
         private const string CheatsDefine = "CHEATS_IN_RELEASE";
         private const string ChecksHelp = "Build with checks and the cheat menu, for testing, into a place of its own (default false).";
@@ -47,7 +49,7 @@ namespace BachAta.Editor.Setup
             "Build the Android (ARM64, debug-signed) release APK into Builds/Android. Takes minutes; run with --detach.")]
         public static object BuildAndroidCommand([CliArg("checks", ChecksHelp)] bool checks = false)
         {
-            return Build(BuildTarget.Android, checks ? AndroidChecksOutput : AndroidOutput, BuildOptions.None, checks: checks);
+            return checks ? BuildAndroidChecks() : Build(BuildTarget.Android, AndroidOutput, BuildOptions.None);
         }
 
         /// <summary>Builds the player; <paramref name="setup"/> applies <see cref="ProjectSetup"/> first, which a caller that has set its own player settings skips. Release unless <paramref name="checks"/>.</summary>
@@ -86,7 +88,8 @@ namespace BachAta.Editor.Setup
             var cheats = report.packedAssets.SelectMany(file => file.contents).Select(asset => asset.sourceAssetPath).FirstOrDefault(IsCheat);
             if (!checks && cheats != null)
             {
-                throw new InvalidOperationException("The Release build contains the cheat menu: " + cheats);
+                Discard(target, output);
+                throw new InvalidOperationException("The Release build contained the cheat menu and was deleted: " + cheats);
             }
 
             if (target == BuildTarget.Android && !HasEntityScenes(output))
@@ -100,6 +103,46 @@ namespace BachAta.Editor.Setup
                 sizeMegabytes = Math.Round(summary.totalSize / (1024.0 * 1024.0), 1),
                 seconds = Math.Round(summary.totalTime.TotalSeconds),
             };
+        }
+
+        /// <summary>Deletes a player, so nothing can publish it. The Windows one is the whole folder around its exe.</summary>
+        internal static void Discard(BuildTarget target, string output)
+        {
+            FileUtil.DeleteFileOrDirectory(target == BuildTarget.StandaloneWindows64 ? Path.GetDirectoryName(output) : output);
+        }
+
+        /// <summary>Whether the project settings name a code variant for this platform, rather than leave it at the default.</summary>
+        internal static bool HasVariant(NamedBuildTarget target)
+        {
+            return VariantIndex(Variants(), target) >= 0;
+        }
+
+        /// <summary>Runs with a code variant and leaves the project settings as they were, without even an entry for the default.</summary>
+        internal static T WithVariant<T>(NamedBuildTarget target, ManagedCodeVariant wanted, Func<T> run)
+        {
+            var before = PlayerSettings.GetManagedCodeVariant(target);
+            if (before == wanted)
+            {
+                return run();
+            }
+
+            var named = HasVariant(target);
+            PlayerSettings.SetManagedCodeVariant(target, wanted);
+            try
+            {
+                return run();
+            }
+            finally
+            {
+                PlayerSettings.SetManagedCodeVariant(target, before);
+                var variants = Variants();
+                var index = VariantIndex(variants, target);
+                if (!named && index >= 0)
+                {
+                    variants.DeleteArrayElementAtIndex(index);
+                    variants.serializedObject.ApplyModifiedPropertiesWithoutUndo();
+                }
+            }
         }
 
         internal static bool IsCheat(string assetPath)
@@ -122,23 +165,54 @@ namespace BachAta.Editor.Setup
                 throw new InvalidOperationException(CheatsDefine + " is set: a Release build would contain the cheat menu.");
             }
 
-            var before = PlayerSettings.GetManagedCodeVariant(target);
-            var wanted = checks ? ManagedCodeVariant.Checked : ManagedCodeVariant.Release;
-            if (before == wanted)
-            {
-                // Setting even the same value writes it into ProjectSettings.asset.
-                return BuildPipeline.BuildPlayer(options);
-            }
-
-            PlayerSettings.SetManagedCodeVariant(target, wanted);
             try
             {
-                return BuildPipeline.BuildPlayer(options);
+                return WithVariant(target, checks ? ManagedCodeVariant.Checked : ManagedCodeVariant.Release, () => BuildPipeline.BuildPlayer(options));
             }
             finally
             {
-                PlayerSettings.SetManagedCodeVariant(target, before);
+                AssetDatabase.SaveAssets();
             }
+        }
+
+        // An app of its own, so it installs beside the game and never touches the game's scores.
+        private static object BuildAndroidChecks()
+        {
+            ProjectSetup.Run();
+            var android = NamedBuildTarget.Android;
+            var id = PlayerSettings.GetApplicationIdentifier(android);
+            var product = PlayerSettings.productName;
+            try
+            {
+                PlayerSettings.SetApplicationIdentifier(android, AndroidChecksId);
+                PlayerSettings.productName = ProjectSetup.PublicName + " Cheats";
+                return Build(BuildTarget.Android, AndroidChecksOutput, BuildOptions.None, setup: false, checks: true);
+            }
+            finally
+            {
+                PlayerSettings.SetApplicationIdentifier(android, id);
+                PlayerSettings.productName = product;
+                AssetDatabase.SaveAssets();
+            }
+        }
+
+        // No public API takes a platform's variant out again; this is the list the inspector writes.
+        private static SerializedProperty Variants()
+        {
+            return new SerializedObject(Unsupported.GetSerializedAssetInterfaceSingleton("PlayerSettings")).FindProperty("managedCodeVariant");
+        }
+
+        private static int VariantIndex(SerializedProperty variants, NamedBuildTarget target)
+        {
+            for (var i = 0; i < variants.arraySize; i++)
+            {
+                if (variants.GetArrayElementAtIndex(i).FindPropertyRelative("first").stringValue == target.TargetName)
+                {
+                    return i;
+                }
+            }
+
+            return -1;
         }
 
         // The first build after a code change can come out without the baked gameplay scene: the

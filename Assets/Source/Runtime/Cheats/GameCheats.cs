@@ -70,6 +70,11 @@ namespace BachAta.Cheats
             InputHold.Active = false;
             Time.timeScale = 1f;
             run?.Dispose();
+            if (bot != null)
+            {
+                Destroy(bot.gameObject);
+            }
+
             if (world != null && world.IsCreated)
             {
                 bullets.Dispose();

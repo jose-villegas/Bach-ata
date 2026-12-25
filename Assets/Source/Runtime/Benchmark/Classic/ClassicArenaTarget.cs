@@ -100,7 +100,7 @@ namespace BachAta.Benchmark.Classic
             if (world.IsCreated)
             {
                 stress.SetSingleton(default(Stress));
-                world.EntityManager.CreateEntity(typeof(RestartRequest));
+                BenchmarkArena.Restart(world.EntityManager);
                 gameState.Dispose();
                 stress.Dispose();
             }
@@ -136,7 +136,7 @@ namespace BachAta.Benchmark.Classic
             }
 
             stress.SetSingleton(new Stress { Arena = true });
-            world.EntityManager.CreateEntity(typeof(RestartRequest));
+            BenchmarkArena.Restart(world.EntityManager);
             GameState state;
             do
             {

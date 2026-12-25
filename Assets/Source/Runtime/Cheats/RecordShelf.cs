@@ -1,11 +1,12 @@
 #if UNITY_ENABLE_CHECKS
+using BachAta.Presentation.Scores;
 using UnityEngine;
 
 namespace BachAta.Cheats
 {
     /// <summary>
-    /// Sets the saved scores aside, word for word, so tests start from an empty board, and puts them back. A copy
-    /// already set aside is never written over.
+    /// Sets the saved scores aside, word for word, so tests start from an empty board, and puts them back
+    /// beside any earned since. A copy already set aside is never written over.
     /// </summary>
     internal sealed class RecordShelf
     {
@@ -41,7 +42,13 @@ namespace BachAta.Cheats
                 return;
             }
 
-            var records = PlayerPrefs.GetString(asideKey);
+            var records = HighScores.Merge(PlayerPrefs.GetString(asideKey), PlayerPrefs.GetString(key, string.Empty));
+            if (records == null)
+            {
+                Debug.LogWarning("[RecordShelf] One of the two boards can't be read; both stay where they are.");
+                return;
+            }
+
             if (string.IsNullOrEmpty(records))
             {
                 PlayerPrefs.DeleteKey(key);
