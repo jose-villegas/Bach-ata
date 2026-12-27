@@ -3,7 +3,7 @@ using Unity.Entities;
 namespace BachAta.Simulation
 {
     /// <summary>
-    /// Diagnostics load, written by the stats overlay. Every enemy volley and the player's fan carry
+    /// Diagnostics load, written by the cheat menu and the benchmark. Every enemy volley and the player's fan carry
     /// <see cref="Multiplier"/> times the bullets, and the player fires on its own. Collision still
     /// runs in full, but no damage is applied and the round cannot end, so the load holds steady
     /// for as long as it is measured. Absent singleton = level 0 = normal play.

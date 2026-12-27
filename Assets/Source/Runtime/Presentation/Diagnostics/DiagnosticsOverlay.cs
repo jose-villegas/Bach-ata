@@ -3,70 +3,40 @@ using System.Globalization;
 using System.Text;
 using BachAta.Benchmark;
 using BachAta.Benchmark.Classic;
-using BachAta.Combat;
 using BachAta.Simulation;
 using TMPro;
 using Unity.Burst;
 using Unity.Entities;
 using Unity.Jobs.LowLevel.Unsafe;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace BachAta.Presentation.Diagnostics
 {
     /// <summary>
-    /// Stats overlay and stress controls: [I] shows frame time and entity counts, [B] cycles the
-    /// <see cref="Stress"/> level, [P] benchmarks the ECS arena. "-benchmark" on a desktop player's
+    /// The benchmark of the ECS arena, from the cheat menu. "-benchmark" on a desktop player's
     /// command line (plus "-classic" for the GameObject version) runs it unattended, logs the table
-    /// and quits; Tools/benchmark-windows.sh drives that. Its one write into the simulation is the
-    /// Stress singleton.
+    /// and quits; Tools/benchmark-windows.sh drives that.
     /// </summary>
     public class DiagnosticsOverlay : MonoBehaviour
     {
         [SerializeField] private GameObject panel;
         [SerializeField] private TMP_Text statsText;
-        [SerializeField] private float refreshSeconds = 0.5f;
         [SerializeField] private float warmupSeconds = 2f;
         [SerializeField] private float sampleSeconds = 5f;
 
         [Tooltip("A level averaging slower frames than this ends the run early.")]
         [SerializeField] private float giveUpMilliseconds = 250f;
 
-        private readonly StringBuilder text = new();
-
-        private InputAction toggle;
-        private InputAction cycle;
-        private InputAction benchmark;
         private World world;
         private EntityQuery gameState;
-        private EntityQuery stressQuery;
-        private EntityQuery bullets;
-        private EntityQuery enemies;
-        private bool visible;
-        private bool benchmarking;
-        private float frameMilliseconds;
-        private int frames;
-        private float nextRefresh;
+
+        internal bool Benchmarking { get; private set; }
 
         // The HUD prefab that carries this is instantiated after the world exists and is destroyed with the scene.
         private void Awake()
         {
             world = World.DefaultGameObjectInjectionWorld;
-            var entityManager = world.EntityManager;
-            gameState = entityManager.CreateEntityQuery(ComponentType.ReadOnly<GameState>());
-            stressQuery = entityManager.CreateEntityQuery(ComponentType.ReadWrite<Stress>());
-            bullets = entityManager.CreateEntityQuery(new EntityQueryDesc
-            {
-                Any = new[] { ComponentType.ReadOnly<EnemyBulletTag>(), ComponentType.ReadOnly<PlayerBulletTag>() },
-            });
-            enemies = entityManager.CreateEntityQuery(ComponentType.ReadOnly<EnemyTag>());
-        }
-
-        private void OnEnable()
-        {
-            toggle = Key("<Keyboard>/i", () => visible = !visible);
-            cycle = Key("<Keyboard>/b", CycleStress);
-            benchmark = Key("<Keyboard>/p", () => _ = RunBenchmark(classic: false, quitWhenDone: false));
+            gameState = world.EntityManager.CreateEntityQuery(ComponentType.ReadOnly<GameState>());
         }
 
         private async Awaitable Start()
@@ -94,73 +64,23 @@ namespace BachAta.Presentation.Diagnostics
             }
         }
 
-        private void Update()
-        {
-            frameMilliseconds += Time.unscaledDeltaTime * 1000f;
-            frames++;
-            if (benchmarking || Time.unscaledTime < nextRefresh)
-            {
-                return;
-            }
-
-            nextRefresh = Time.unscaledTime + refreshSeconds;
-            var shown = visible || StressLevel() > 0;
-            panel.SetActive(shown);
-            if (shown)
-            {
-                Describe();
-                statsText.SetText(text);
-            }
-
-            frameMilliseconds = 0f;
-            frames = 0;
-        }
-
-        private void OnDisable()
-        {
-            toggle.Dispose();
-            cycle.Dispose();
-            benchmark.Dispose();
-        }
-
         private void OnDestroy()
         {
             if (world.IsCreated)
             {
                 gameState.Dispose();
-                stressQuery.Dispose();
-                bullets.Dispose();
-                enemies.Dispose();
             }
         }
 
-        private static InputAction Key(string binding, Action onPress)
-        {
-            var action = new InputAction(binding: binding);
-            action.performed += _ => onPress();
-            action.Enable();
-            return action;
-        }
-
-        private static string Platform()
-        {
-            return Application.platform + " · " + JobsUtility.JobWorkerCount + " job workers · Burst " + (BurstCompiler.IsEnabled ? "on" : "off");
-        }
-
-        private static string Multiplier(int level)
-        {
-            return "×" + new Stress { Level = level }.Multiplier.ToString(CultureInfo.InvariantCulture);
-        }
-
         // Each level runs on a fresh arena, warms up, then samples; the table goes to the log.
-        private async Awaitable RunBenchmark(bool classic, bool quitWhenDone)
+        internal async Awaitable RunBenchmark(bool classic, bool quitWhenDone)
         {
-            if (benchmarking)
+            if (Benchmarking)
             {
                 return;
             }
 
-            benchmarking = true;
+            Benchmarking = true;
             IBenchmarkTarget target = null;
             var report = new StringBuilder();
 
@@ -192,7 +112,11 @@ namespace BachAta.Presentation.Diagnostics
                 target?.Shutdown();
                 QualitySettings.vSyncCount = vSyncBefore;
                 Application.targetFrameRate = frameRateBefore;
-                benchmarking = false;
+                Benchmarking = false;
+                if (panel != null)
+                {
+                    panel.SetActive(false);
+                }
             }
 
             Debug.Log("[Benchmark]\n" + report);
@@ -200,6 +124,16 @@ namespace BachAta.Presentation.Diagnostics
             {
                 Application.Quit();
             }
+        }
+
+        private static string Platform()
+        {
+            return Application.platform + " · " + JobsUtility.JobWorkerCount + " job workers · Burst " + (BurstCompiler.IsEnabled ? "on" : "off");
+        }
+
+        private static string Multiplier(int level)
+        {
+            return "×" + new Stress { Level = level }.Multiplier.ToString(CultureInfo.InvariantCulture);
         }
 
         // Fresh arena, warm-up, then sample. Returns false once a level is too slow to be worth going higher.
@@ -235,42 +169,6 @@ namespace BachAta.Presentation.Diagnostics
         {
             using var playfield = world.EntityManager.CreateEntityQuery(ComponentType.ReadOnly<Playfield>());
             return playfield.GetSingleton<Playfield>().HalfExtents;
-        }
-
-        private void Describe()
-        {
-            var average = frames > 0 ? frameMilliseconds / frames : 0f;
-            text.Clear();
-            text.Append("FPS ").Append(average > 0f ? (1000f / average).ToString("0", CultureInfo.InvariantCulture) : "-")
-                .Append("   ").Append(average.ToString("0.0", CultureInfo.InvariantCulture)).Append(" ms");
-            text.Append("\nbullets ").Append(bullets.CalculateEntityCountWithoutFiltering().ToString("N0", CultureInfo.InvariantCulture))
-                .Append("   enemies ").Append(enemies.CalculateEntityCountWithoutFiltering().ToString(CultureInfo.InvariantCulture));
-            text.Append("\nstress ").Append(Multiplier(StressLevel())).Append("   [B] more  [P] benchmark  [I] hide");
-            text.Append('\n').Append(Platform());
-        }
-
-        // The benchmark owns the level while it runs.
-        private void CycleStress()
-        {
-            if (!benchmarking)
-            {
-                SetStress((StressLevel() + 1) % (Stress.MaxLevel + 1));
-            }
-        }
-
-        private int StressLevel()
-        {
-            return stressQuery.TryGetSingleton(out Stress stress) ? stress.Level : 0;
-        }
-
-        private void SetStress(int level)
-        {
-            if (stressQuery.IsEmptyIgnoreFilter)
-            {
-                world.EntityManager.CreateEntity(typeof(Stress));
-            }
-
-            stressQuery.SetSingleton(new Stress { Level = level });
         }
     }
 }

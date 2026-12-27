@@ -59,6 +59,9 @@ namespace BachAta.Player
 
         /// <summary>Its outlines from running dry still to leave.</summary>
         public int BreakScarsLeft;
+
+        /// <summary>Hits cost it nothing (the cheat menu's no damage).</summary>
+        internal bool Kept;
     }
 
     /// <summary>The outline a hit on the shield leaves on the grid, in the shield quad's space.</summary>

@@ -42,11 +42,16 @@ namespace BachAta.Player
 
         /// <summary>
         /// Takes up to <paramref name="points"/> from its pool and returns how many it took. Run dry,
-        /// it is gone: its level goes with it.
+        /// it is gone: its level goes with it. A <see cref="Shield.Kept"/> one loses nothing.
         /// </summary>
         internal static int Spend(ref Shield shield, int points)
         {
             var spent = Exchange(shield.Points, points);
+            if (shield.Kept)
+            {
+                return spent;
+            }
+
             shield.Points -= spent;
             if (shield.Points <= 0)
             {

@@ -420,13 +420,15 @@ namespace BachAta.Combat
             {
                 // Stress mode: every overlap was still found and every hitting bullet marked dead;
                 // only the outcome is skipped, so nothing dies and the load stays steady.
+                var gameState = GameState.GetRefRW(GameStateEntity);
                 if (!ResolveDamage)
                 {
+                    // Survived for free, so the run no longer counts, even once damage is back on.
+                    gameState.ValueRW.Assisted = true;
                     Hits.Clear();
                     return;
                 }
 
-                var gameState = GameState.GetRefRW(GameStateEntity);
                 while (Hits.TryDequeue(out var hit))
                 {
                     Apply(hit, gameState);

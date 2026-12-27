@@ -59,6 +59,7 @@ Use the `unity-cli` skill (Unity plugin, project-local). `unity status` first.
 | `unity command bachata_build_webgl --detach` + `unity job wait <id>` | — (batch can't open the project while the editor has it) |
 | `unity command bachata_build_windows --detach` (target Windows first) | — |
 | `unity command bachata_build_android --detach` (target Android first) | — |
+| `--checks true` on any of the three builds: with checks and the cheat menu, into its own `-checks` place; on Android an app of its own, beside the game. Without it the build is Release and fails if it holds any of the menu | — |
 | `unity command bachata_build_studio_intro` | rebuilds the studio logo into Game.unity |
 | `Tools/benchmark-windows.sh`: ECS vs classic GameObjects, 2 runs of the Windows build, one merged table (`--merge` re-merges) | same |
 | `Tools/publish-webgl.sh` (build → public Pages repo) | same |

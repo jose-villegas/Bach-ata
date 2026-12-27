@@ -15,6 +15,7 @@
         "UnityEditor.TestRunner",
         "UnityEngine.TestRunner",
         "UnityEngine.UI",
+        "Shared.Cheats",
         "Shared.Haptics",
         "Shared.Leaderboards",
         "Shared.Localization"

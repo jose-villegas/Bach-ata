@@ -3,6 +3,7 @@
     "rootNamespace": "BachAta.Tests",
     "references": [
         "BachAta.Runtime",
+        "Shared.Cheats",
         "Shared.Localization",
         "Unity.Collections",
         "Unity.Entities",

@@ -110,8 +110,7 @@ namespace BachAta.Presentation.Scores
         public int Replace(in HighScoreEntry previous, in HighScoreEntry entry)
         {
             var old = previous;
-            var index = entries.FindLastIndex(existing => existing.Score == old.Score && existing.Rounds == old.Rounds &&
-                existing.Victory == old.Victory && existing.Kills == old.Kills && existing.Seconds == old.Seconds && existing.Date == old.Date);
+            var index = entries.FindLastIndex(existing => Same(existing, old));
             if (index >= 0)
             {
                 entries.RemoveAt(index);
@@ -126,26 +125,73 @@ namespace BachAta.Presentation.Scores
             Save();
         }
 
+        /// <summary>
+        /// Two saved boards as one, best first; a run on both counts once, and the levels won are the higher of the two.
+        /// With one empty it is the other, word for word. Null when either can't be read, so nothing is lost.
+        /// </summary>
+        internal static string Merge(string older, string newer)
+        {
+            if (string.IsNullOrEmpty(newer))
+            {
+                return older ?? string.Empty;
+            }
+
+            if (string.IsNullOrEmpty(older))
+            {
+                return newer;
+            }
+
+            var first = Read(older);
+            var second = Read(newer);
+            if (first?.entries == null || second?.entries == null)
+            {
+                return null;
+            }
+
+            var both = first.entries.Concat(second.entries.Where(entry => !first.entries.Any(earlier => Same(earlier, entry))));
+            return JsonUtility.ToJson(new Board
+            {
+                entries = both.OrderByDescending(entry => entry.Score).Take(Capacity).ToArray(),
+                wins = Mathf.Max(first.wins, second.wins),
+            });
+        }
+
+        /// <summary>Reads the saved board again, after something else wrote it.</summary>
+        internal void Reload()
+        {
+            entries.Clear();
+            Wins = 0;
+            Load();
+        }
+
         private void Save()
         {
             PlayerPrefs.SetString(key, JsonUtility.ToJson(new Board { entries = entries.ToArray(), wins = Wins }));
             PlayerPrefs.Save();
         }
 
-        // Missing or corrupt data starts an empty board rather than breaking the game.
-        private void Load()
+        private static bool Same(in HighScoreEntry a, in HighScoreEntry b)
         {
-            Board board = null;
+            return a.Score == b.Score && a.Rounds == b.Rounds && a.Victory == b.Victory && a.Kills == b.Kills && a.Seconds == b.Seconds && a.Date == b.Date;
+        }
+
+        private static Board Read(string json)
+        {
             try
             {
-                var json = PlayerPrefs.GetString(key, string.Empty);
-                board = string.IsNullOrEmpty(json) ? null : JsonUtility.FromJson<Board>(json);
+                return string.IsNullOrEmpty(json) ? null : JsonUtility.FromJson<Board>(json);
             }
             catch (ArgumentException exception)
             {
                 Debug.LogWarning("[HighScores] Ignoring unreadable board: " + exception.Message);
+                return null;
             }
+        }
 
+        // Missing or corrupt data starts an empty board rather than breaking the game.
+        private void Load()
+        {
+            var board = Read(PlayerPrefs.GetString(key, string.Empty));
             if (board?.entries == null)
             {
                 return;

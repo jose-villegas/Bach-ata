@@ -57,7 +57,7 @@ namespace BachAta.Benchmark
         public async Awaitable Reset(int level, CancellationToken cancellation)
         {
             SetStress(new Stress { Level = level, Arena = true });
-            world.EntityManager.CreateEntity(typeof(RestartRequest));
+            BenchmarkArena.Restart(world.EntityManager);
             do
             {
                 await Awaitable.NextFrameAsync(cancellation);
@@ -85,7 +85,7 @@ namespace BachAta.Benchmark
             var playerEntity = player.GetSingletonEntity();
             entityManager.SetComponentData(playerEntity, originalWeapon);
             entityManager.SetComponentData(playerEntity, originalHitbox);
-            entityManager.CreateEntity(typeof(RestartRequest));
+            BenchmarkArena.Restart(entityManager);
             gameState.Dispose();
             stress.Dispose();
             spawner.Dispose();

@@ -133,7 +133,6 @@ Verify that a manual selection survives restart and the longest labels fit on ev
 
 ## 8. English-only text
 
-- The diagnostics overlay (FPS, stress, benchmark) isn't gated: a release build on a keyboard shows it on I, B
-  or P. It stays English either way; gating it behind `UNITY_ENABLE_CHECKS` is a separate change.
+- The cheat menu and the benchmark's panel. A release build has neither the menu nor a key for them.
 - The load-failure screen shows the exception's message under its headline, in English. The headline is the
   table's; the detail stays as the exception gives it.

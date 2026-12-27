@@ -52,9 +52,13 @@ namespace BachAta.Bots
         private float roundOverAt = -1f;
         private int runsPlayed;
         private bool requested;
+        private bool ranInBackground;
 
         /// <summary>Whether a bot is playing this game: the HUD then leaves the high-score board alone.</summary>
         internal static bool IsPlaying { get; private set; }
+
+        /// <summary>The bot that plays while <see cref="IsPlaying"/>.</summary>
+        internal static BotSkill Playing { get; private set; }
 
         private void Update()
         {
@@ -96,6 +100,7 @@ namespace BachAta.Bots
         private void OnDestroy()
         {
             IsPlaying = false;
+            Application.runInBackground = ranInBackground;
             if (world == null || !world.IsCreated)
             {
                 return;
@@ -115,11 +120,14 @@ namespace BachAta.Bots
         internal static BotDirector Install(BotLaunch launch)
         {
             // A player pauses without focus (the shipped setting); copies side by side must not.
+            var ranInBackground = Application.runInBackground;
             Application.runInBackground = true;
             IsPlaying = true;
+            Playing = launch.Skill;
             var director = new GameObject(nameof(BotDirector)).AddComponent<BotDirector>();
             DontDestroyOnLoad(director.gameObject);
             director.launch = launch;
+            director.ranInBackground = ranInBackground;
             director.pilot = new BotPilot(launch.Skill, (uint)System.Environment.TickCount);
             director.report = new BotReport(Path.Combine(Application.persistentDataPath, "bots"), launch);
             Debug.Log($"[Bot] {launch.Skill.Name} playing {(launch.Runs > 0 ? launch.Runs.ToString() : "endless")} runs, reports in {Application.persistentDataPath}/bots");
@@ -374,7 +382,7 @@ namespace BachAta.Bots
             }
 
             requested = true;
-            entityManager.AddComponentData(entityManager.CreateEntity(), new RestartRequest { Wins = 0 });
+            entityManager.AddComponentData(entityManager.CreateEntity(), new RestartRequest { Wins = 0, Assisted = true });
         }
     }
 }

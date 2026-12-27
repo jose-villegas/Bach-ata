@@ -1793,7 +1793,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: BachAta.Runtime::BachAta.Presentation.Diagnostics.DiagnosticsOverlay
   panel: {fileID: 5728176908918318974}
   statsText: {fileID: 2994666786868506292}
-  refreshSeconds: 0.5
   warmupSeconds: 2
   sampleSeconds: 5
   giveUpMilliseconds: 250

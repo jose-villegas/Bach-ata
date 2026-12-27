@@ -35,6 +35,12 @@ namespace BachAta.Presentation.Loading
         [Tooltip("The string tables and script fonts, set up before the loading screen writes a word.")]
         [SerializeField] private LocalizationSettings localization;
 
+#if UNITY_ENABLE_CHECKS
+        // Only here, and only with checks, so a Release build finds no way to the menu's assets.
+        [SerializeField] private Shared.Cheats.CheatSkin cheatSkin;
+        private Cheats.GameCheats cheats;
+#endif
+
         private AsyncOperationHandle<GameObject> hudHandle;
         private SoundCues sounds;
         private World world;
@@ -45,6 +51,9 @@ namespace BachAta.Presentation.Loading
         private void Awake()
         {
             GameLanguage.Install(localization);
+#if UNITY_ENABLE_CHECKS
+            cheats = cheatSkin != null ? Cheats.GameCheats.Mount(gameObject, cheatSkin) : null;
+#endif
         }
 
         private async Awaitable Start()
@@ -62,6 +71,9 @@ namespace BachAta.Presentation.Loading
                     await Awaitable.NextFrameAsync(destroyCancellationToken);
                 }
 
+#if UNITY_ENABLE_CHECKS
+                cheats?.Attach(hudHandle.Result);
+#endif
                 loadingScreen.SetProgress(1f);
                 await Awaitable.WaitForSecondsAsync(Mathf.Max(0f, minimumDisplaySeconds - (Time.unscaledTime - shownAt)), destroyCancellationToken);
                 var request = await WaitForStart();

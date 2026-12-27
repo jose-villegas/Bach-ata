@@ -146,6 +146,9 @@ namespace BachAta.Presentation.Hud
 
         public event Action SignInPressed;
 
+        /// <summary>The start menu is up.</summary>
+        internal bool Starting => starting;
+
         /// <summary>The options pop-up is open (or still fading out), so Enter doesn't reach the screen behind it.</summary>
         internal bool OptionsOpen => optionsOpen || optionsPopup.alpha > 0f;
 
@@ -292,12 +295,16 @@ namespace BachAta.Presentation.Hud
             vibrationSlider.SetValueWithoutNotify(intensity);
         }
 
-        internal void StartPractice(bool dismantle)
+        /// <summary>Starts from the start menu as its button does; false while it can't be pressed.</summary>
+        internal bool StartRun(BossGoal goal)
         {
-            if (starting && resultDialog.interactable && !OptionsOpen)
+            if (!starting || !resultDialog.interactable || OptionsOpen)
             {
-                StartClicked?.Invoke(dismantle ? BossGoal.Dismantle : BossGoal.Core);
+                return false;
             }
+
+            StartClicked?.Invoke(goal);
+            return true;
         }
 
         internal void HideStart()
