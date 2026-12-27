@@ -58,7 +58,6 @@
   "testables": [
     "com.unity.inputsystem",
     "com.sharedkit.baiyuandian",
-    "com.sharedkit.cheats",
     "com.sharedkit.haptics",
     "com.sharedkit.introvideo",
     "com.sharedkit.leaderboards",
