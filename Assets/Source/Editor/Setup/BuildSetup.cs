@@ -27,6 +27,9 @@ namespace BachAta.Editor.Setup
 
         internal const string AndroidChecksId = ProjectSetup.AndroidId + ".cheats";
 
+        // The Android resolver writes the app id of every build into it.
+        internal const string ResolverFile = "ProjectSettings/AndroidResolverDependencies.xml";
+
         private const string CheatsPackage = "Packages/com.sharedkit.cheats/";
         private const string CheatsDefine = "CHEATS_IN_RELEASE";
         private const string ChecksHelp = "Build with checks and the cheat menu, for testing, into a place of its own (default false).";
@@ -49,7 +52,7 @@ namespace BachAta.Editor.Setup
             "Build the Android (ARM64, debug-signed) release APK into Builds/Android. Takes minutes; run with --detach.")]
         public static object BuildAndroidCommand([CliArg("checks", ChecksHelp)] bool checks = false)
         {
-            return checks ? BuildAndroidChecks() : Build(BuildTarget.Android, AndroidOutput, BuildOptions.None);
+            return checks ? Keeping(ResolverFile, BuildAndroidChecks) : Build(BuildTarget.Android, AndroidOutput, BuildOptions.None);
         }
 
         /// <summary>Builds the player; <paramref name="setup"/> applies <see cref="ProjectSetup"/> first, which a caller that has set its own player settings skips. Release unless <paramref name="checks"/>.</summary>
@@ -124,6 +127,20 @@ namespace BachAta.Editor.Setup
             }
 
             return !Directory.Exists(path) && !File.Exists(path);
+        }
+
+        /// <summary>Runs something that rewrites a file, then puts the file back as it was, also after a failure.</summary>
+        internal static T Keeping<T>(string path, Func<T> run)
+        {
+            var before = File.ReadAllBytes(path);
+            try
+            {
+                return run();
+            }
+            finally
+            {
+                File.WriteAllBytes(path, before);
+            }
         }
 
         /// <summary>Whether the project settings name a code variant for this platform, rather than leave it at the default.</summary>

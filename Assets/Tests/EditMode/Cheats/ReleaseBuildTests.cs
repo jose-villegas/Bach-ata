@@ -121,6 +121,38 @@ namespace BachAta.Tests.Cheats
             }
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void Keeping_PutsTheFileBack(bool fails)
+        {
+            Assert.That(BuildSetup.ResolverFile, Does.Exist, "the file the Android build keeps");
+            var file = Path.Combine(Path.GetTempPath(), "BachAta-" + Guid.NewGuid().ToString("N") + ".xml");
+            try
+            {
+                File.WriteAllText(file, "game");
+                Func<string> build = () =>
+                {
+                    File.WriteAllText(file, "cheats");
+                    return fails ? throw new InvalidOperationException() : File.ReadAllText(file);
+                };
+
+                if (fails)
+                {
+                    Assert.Throws<InvalidOperationException>(() => BuildSetup.Keeping(file, build));
+                }
+                else
+                {
+                    Assert.That(BuildSetup.Keeping(file, build), Is.EqualTo("cheats"));
+                }
+
+                Assert.That(File.ReadAllText(file), Is.EqualTo("game"));
+            }
+            finally
+            {
+                File.Delete(file);
+            }
+        }
+
         [Test]
         public void ChecksBuilds_LandApartFromPublicOnes()
         {
